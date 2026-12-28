@@ -1,0 +1,44 @@
+# romanised Korean and Japanese
+sun: taeyang haessal taiyou taiyo natsu
+sun-horizon: achim saebyeok yoake yuugure asahi
+moon: dalbit tsuki tsukiyo mangetsu
+moon-stars: oneulbam yozora konya mayonaka
+cloud-moon: kkum kkumsok yume
+star: byeolbit byeol hoshi hoshizora
+sparkle: banjjak kirakira kagayaku kagayaki kiseki
+globe-hemisphere-west: sesang sekai chikyuu
+cloud: gureum kumo
+cloud-sun: haneul sora aozora
+cloud-rain: sonagi
+snowflake: nunkkot gyeoul yuki fuyu
+wind: baram kaze
+waves: bada pado umi
+drop: nunmul namida
+fire: bulkkot honoo
+flower: kkot kkotgil jangmi hana hanabira sakura
+hourglass: gidaryeo gidarilge matteru
+clock: jikan
+infinity: yeongwon yeongwonhi eien
+eye: nunbit nundongja hitomi mitsumete
+hand: sonkkeut yubisaki
+person-arms-spread: anajwo dakishimete dakishimetai
+hand-waving: annyeong annyeonghi sayonara sayounara konnichiwa mata-ne
+handshake: yaksok yakusoku
+users: chingu tomodachi nakama
+heartbeat: dugeun dugeundugeun inochi jinsei
+heart: sarang saranghae saranghaeyo saranghaneun maeum gaseum simjang sarangeul sarangi sarangeun kokoro aishiteru aishite koibito daisuki sarangiya
+smiley: utgo haengbok egao shiawase waratte warau hohoemi
+smiley-sad: seulpeo seulpeun kanashii kanashimi naite nakanaide
+bandaids: sangcheo apeum itami kizu
+bird: nalgae tsubasa jiyuu tori
+butterfly: choucho
+music-notes: norae uta ongaku
+microphone-stage: moksori utau utatte
+images: chueok gieok omoide kioku
+disco-ball: odoru odorou
+road-horizon: michi
+magic-wand: mahou
+chat-circle-dots: kotoba
+lightbulb: hikari hikaru
+car: kuruma
+cat: neko goyangi

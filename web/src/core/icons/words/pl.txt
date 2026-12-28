@@ -1,0 +1,82 @@
+sun: słońce słońca słońcu słoneczko dzień dnia dni lato
+sun-horizon: ranek poranek świt wschód zachód wieczór wieczorem horyzont
+moon: księżyc księżyca
+moon-stars: noc nocy nocą noce północ ciemność ciemności mrok
+cloud-moon: sny snów snach śnić śnię marzenie marzenia marzeń koszmar
+star: gwiazda gwiazdy gwiazd gwiazdka gwiazdą
+globe-hemisphere-west: świat świata świecie ziemia ziemi
+cloud: chmura chmury chmur
+cloud-sun: niebo nieba niebie
+cloud-rain: deszcz deszczu deszczem pada
+cloud-lightning: burza burze grzmot
+lightning: błyskawica piorun
+snowflake: śnieg śniegu zima zimy zimno lód mróz
+cloud-fog: mgła
+wind: wiatr wiatru wiatrem oddech oddychać oddycham powietrze
+rainbow: tęcza
+waves: morze morza woda wody wodą ocean fale rzeka rzeki jezioro
+drop: łza łzy łez krew krwi krople
+fire: ogień ognia ogniem płomień płonie płonę płomienie piekło
+tree: drzewo drzewa
+tree-evergreen: lesie święta
+island: wyspa plaża
+flower: kwiat kwiaty kwiatów róża róże wiosna wiosny ogród
+leaf: jesień liść liście
+mountains: góra góry gór
+hourglass: czekam czekać czekasz czekaj chwila chwili chwile chwilę
+clock: czas czasu godzina godziny minuta minut zegar
+infinity: wieczność wieczny nieskończoność wiecznie
+calendar-blank: dzisiaj dziś jutro tydzień miesiąc poniedziałek piątek sobota niedziela
+clock-counter-clockwise: wczoraj
+eye: oczy oczu oczach oko oczami patrzę patrz patrzeć patrzysz spojrzenie widzę widzisz
+ear: ucho słuchać słuchaj słucham słyszę
+hand: ręka ręce rękę dłoń dłonie rąk palce
+person-arms-spread: przytul ramiona ramionach
+hand-waving: cześć żegnaj
+hands-praying: bóg boże boga modlitwa modlę
+users: przyjaciel przyjaciele przyjaźń
+users-three: ludzie ludzi rodzina
+footprints: kroki krok stopy
+person-simple-run: biegnę biec biegnij biegać
+baby: dziecko dzieci
+brain: myśli myślę myśleć myśl
+skull: śmierć śmierci umrzeć umieram
+heartbeat: życie życia życiu żyć żyję
+heart: serce serca sercu sercem miłość miłości kocham kochać kochasz kochana kochany kochanie pocałunek całuj całować zakochany zakochana
+smiley: uśmiech uśmiechu szczęście szczęścia szczęśliwy radość śmiech
+smiley-sad: płacz płakać płaczę smutek smutna smutny
+smiley-nervous: strach boję
+confetti: impreza
+crown: król królowa korona
+sword: wojna wojny miecz
+bandaids: ból bólu rany boli
+airplane-tilt: samolot
+car: samochód auto
+train: pociąg
+boat: statek łódź
+road-horizon: droga drogi drogą ulica ulice ulicy
+house: dom domu
+buildings: miasto miasta mieście
+door-open: drzwi
+key: klucz
+bed: łóżko spać śpię śpij
+lightbulb: światło światła
+music-notes: piosenka piosenki muzyka muzyki muzykę melodia
+microphone-stage: śpiewać śpiewam śpiewaj głos
+speaker-slash: cisza ciszy ciszę cicho
+disco-ball: taniec tańcz tańczyć tańczę tańczymy
+images: wspomnienia wspomnień
+chat-circle-dots: słowa słowo słów rozmowa
+megaphone: krzyk krzyczeć krzyczę
+money: pieniądze kasa hajs
+coins: złoto
+wine: wino
+beer-bottle: piwo pijany
+brandy: wódka
+martini: pić
+bird: ptak ptaki latać skrzydła lecę wolność
+butterfly: motyl motyle
+
+cat: kot
+horse: koń
+peace: pokój

@@ -1,0 +1,86 @@
+sun: zon dag zonneschijn dagen zomer
+sun-horizon: ochtend avond morgen
+moon: maan maanlicht
+moon-stars: nacht nachten vannacht middernacht donker duisternis
+cloud-moon: droom dromen droomde
+star: ster sterren
+sparkle: schijnt stralen
+globe-hemisphere-west: wereld aarde
+cloud: wolk wolken
+cloud-sun: hemel paradijs lucht
+cloud-rain: regen regent
+cloud-lightning: storm onweer donder
+lightning: bliksem
+snowflake: sneeuw winter ijs koud
+wind: wind adem ademen
+rainbow: regenboog
+waves: zee water oceaan golven rivier
+drop: traan tranen bloed
+fire: vuur vlam vlammen brandt branden
+thermometer-hot: heet
+tree: bomen
+tree-evergreen: kerstmis
+island: strand eiland
+flower: bloem bloemen roos rozen lente tuin
+mountains: berg bergen
+hourglass: wachten wacht gewacht moment
+clock: tijd uur uren minuut minuten
+infinity: eeuwig eeuwigheid voorgoed
+calendar-blank: vandaag week weken maand jaar jaren maandag vrijdag zaterdag zondag
+clock-counter-clockwise: gisteren
+eye: oog ogen kijk kijken kijkt zien
+ear: oor oren luister luisteren horen
+hand: hand handen vingers
+person-arms-spread: armen omhels
+hand-waving: hallo doei vaarwel
+hands-praying: god bidden gebed geloof
+users: vriend vrienden vriendin vriendschap
+users-three: mensen familie
+person-simple-walk: lopen wandelen
+person-simple-run: rennen
+baby: kinderen
+brain: denken denk gedachten hoofd
+skull: dood sterven
+heartbeat: leven leef
+heart: hart harten liefde liefste verliefd kus kussen
+smiley: lach lachen glimlach gelukkig geluk blij
+smiley-sad: verdriet huilen huil huilt verdrietig
+smiley-nervous: bang angst
+confetti: feest feesten
+crown: koning koningin kroon
+sword: oorlog strijd
+bandaids: pijn
+airplane-tilt: vliegtuig
+car: auto rijden
+train: trein
+boat: schip
+road-horizon: straat straten snelweg
+suitcase-rolling: reis reizen
+house: huis thuis
+buildings: stad steden
+door-open: deur deuren
+key: sleutel
+bed: slapen slaap slaapt
+lightbulb: licht lichten
+music-notes: liedje liedjes liederen muziek
+microphone-stage: zingen zing zingt
+speaker-slash: stilte
+disco-ball: dansen dans danst
+images: herinnering herinneringen
+chat-circle-dots: praten praat woorden woord
+envelope: brief
+magnifying-glass: zoeken zoek
+money: geld
+coins: goud
+sketch-logo: diamant
+coffee: koffie
+wine: wijn
+beer-bottle: bier fles dronken
+martini: drinken drink
+bird: vogel vogels vliegen vlieg vleugels vrijheid
+butterfly: vlinder vlinders
+dog: hond
+cat: kat
+horse: paard
+peace: vrede
+game-controller: spel

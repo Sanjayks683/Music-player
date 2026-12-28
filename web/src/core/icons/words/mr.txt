@@ -1,0 +1,48 @@
+# Marathi and Nepali (Devanagari words Hindi does not share)
+sun: सूर्य दिवस घाम दिन
+sun-horizon: सकाळ संध्याकाळ पहाट बिहान साँझ
+moon: चंद्र चांदणे चांदणं चन्द्रमा जुन
+moon-stars: रात्र रात्री रात्रीच्या काळोख अंधार
+cloud-moon: स्वप्न स्वप्ने स्वप्नात सपनाहरू
+star: तारे चांदणी
+globe-hemisphere-west: संसार
+cloud: ढग बादल
+cloud-sun: आभाळ आकाश आभाळात
+cloud-rain: पाऊस पावसात पावसाळा झरी 
+cloud-lightning: वादळ
+lightning: वीज
+wind: वारा वाऱ्यावर श्वास हावा
+waves: पाणी समुद्र नदी लाटा पानी
+drop: अश्रू आसवे रक्त आँसु
+fire: आगो जाळ
+tree: झाड झाडे रुख
+flower: फूल फुले गुलाब फुलं
+mountains: डोंगर पहाड हिमाल
+hourglass: क्षण पर्खी पर्खिरहेछु
+clock: वेळ समय
+eye: डोळे डोळा डोळ्यात डोळ्यांत डोळ्यांनी नजर आँखा
+hand: हात हातात
+person-arms-spread: मिठी मिठीत अँगालो
+hands-praying: देव देवा प्रार्थना विठ्ठल भगवान देवाचा
+handshake: मैत्री
+users: मित्र साथीहरू
+heartbeat: जीवन आयुष्य जिन्दगी जिंदगी
+heart: प्रेम हृदय माया मुटु प्रीत काळीज मायालु प्रिय
+smiley: हसू आनंद खुशी मुस्कान हाँसो
+smiley-sad: दुःख रडू रडते रडतो रुन्छ
+crown: राजा राणी रानी
+sword: युद्ध तलवार
+bandaids: वेदना पीडा घाऊ
+road-horizon: रस्ता बाटो रस्त्यावर
+house: घर 
+door-open: ढोका
+bed: झोप निद्रा निन्द्रा
+lightbulb: प्रकाश उजेड दिवा उज्यालो
+music-notes: गाणे गाणं गाणी संगीत गीत
+microphone-stage: आवाज
+disco-ball: नृत्य नाच
+images: आठवण आठवणी आठवणीत सम्झना सम्झनाहरू यादहरू
+chat-circle-dots: शब्द
+money: पैसे पैसा
+bird: पक्षी पाखरू पाखरा पंख चरी चरा
+butterfly: फुलपाखरू

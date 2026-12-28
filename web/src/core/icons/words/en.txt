@@ -1,0 +1,279 @@
+sun: sun suns sunny sunshine sunlight sunlit daylight daytime day days summer summers summertime summertimes solar
+sun-horizon: sunrise sunset sunsets sundown dawn dusk daybreak twilight morning mornings mornin evening evenings horizon horizons
+moon: moon moons moonlight moonlit moonshine lunar crescent
+moon-stars: night nights tonight tonite nite midnight nighttime nightfall overnight nightlife dark darkness darker darkest starlight
+cloud-moon: dream dreams dreaming dreamin dreamt dreamed dreamer dreamers dreamland dreamy nightmare nightmares daydream daydreams daydreaming daydreamer
+star: star stars starry superstar superstars popstar rockstar rockstars stardust
+shooting-star: wish wishes wishing wishin wished
+meteor: comet comets meteor meteors asteroid
+sparkle: sparkle sparkles sparkling sparkled shine shines shining shinin shone shined shiny glow glows glowing glowin glitter glitters glittering twinkle twinkling shimmer shimmering gleam gleaming dazzle dazzling bling blingin spark sparks firework fireworks miracle miracles
+planet: ufo planet planets universe galaxy galaxies saturn jupiter venus cosmos cosmic space spaceship astronaut orbit orbiting
+globe-hemisphere-west: world worlds worldwide earth globe global
+cloud: cloud clouds cloudy
+cloud-sun: sky skies heaven heavens heavenly paradise
+cloud-rain: rain rains raining rainin rained rainy raindrop raindrops rainfall drizzle downpour
+cloud-lightning: storm storms stormy storming thunder thunders thundering thunderstorm thunderstorms thunderbolt
+lightning: lightning lightnin electric electricity electrify electrified bolt bolts voltage power powers powerful energy
+snowflake: snow snows snowing snowed snowy snowflake snowflakes snowfall winter winters ice icy frost frosty frozen freeze freezes freezing freezin froze blizzard cold colder coldest
+cloud-fog: fog foggy mist misty haze hazy smog
+wind: wind winds windy breeze breezy air breath breaths breathe breathes breathing breathin breathed breathless blowing blowin inhale exhale
+tornado: tornado tornadoes whirlwind twister
+hurricane: hurricane hurricanes cyclone typhoon
+rainbow: rainbow rainbows
+waves: wave waves water waters ocean oceans sea seas seaside river rivers riverside lake lakes stream streams tide tides flood floods flooded flooding drown drowning drownin drowned drowns surf surfing surfer splash waterfall waterfalls puddle puddles creek underwater
+drop: tear tears teardrop teardrops droplet blood bloody bleed bleeds bleeding bleedin bled bloodstream sweat sweating sweatin
+fire: fire fires fiery flame flames flaming burn burns burning burnin burned burnt lit blaze blazing blazin ignite ignited inferno hell hellfire wildfire wildfires torch ember embers ash ashes
+campfire: campfire bonfire camping
+thermometer-hot: hot hotter hottest heat heatwave fever feverish boiling
+umbrella: umbrella umbrellas
+tree: tree trees treetops branches
+tree-evergreen: forest forests woods pine pines jungle wilderness christmas xmas evergreen
+tree-palm: tropical tropics
+island: island islands beach beaches shore shores seashore coast
+leaf: leaf autumn
+plant: plant plants planted seed seeds grow grows growing growin root roots rooted grass vine vines sprout
+flower: flower flowers rose roses blossom blossoms bloom blooms blooming bloomin bouquet petal petals daisy daisies lily lilies sunflower sunflowers orchid orchids violets spring springtime garden gardens
+flower-tulip: tulip tulips
+flower-lotus: lotus
+clover: clover luck lucky luckiest
+cactus: cactus desert deserts
+mountains: mountain mountains mountaintop hill hills hilltop peak peaks valley valleys cliff cliffs canyon climb climbs climbing climbin climbed everest volcano summit
+grains: wheat field fields harvest meadow meadows
+barn: farm farms farmer
+hourglass: wait waits waiting waitin waited awaiting hourglass moment moments patience patient patiently
+clock: clock clocks time hour hours minute minutes o'clock
+timer: seconds timer countdown stopwatch
+alarm: alarm alarms wake wakes waking wakin woke woken awake awaken awakened
+watch: rolex rollie wristwatch patek
+calendar-blank: calendar calendars today tomorrow week weeks weekend weekends month months year years monday mondays tuesday tuesdays wednesday wednesdays thursday thursdays friday fridays saturday saturdays sunday sundays january february april june july august september october november december
+calendar-heart: anniversary valentine valentines
+clock-counter-clockwise: yesterday yesterdays
+infinity: forever forevermore eternity eternal eternally endless endlessly infinite infinitely infinity everlasting neverending never-ending immortal evermore unending
+eye: eye eyes see sees seeing seein look looks looking lookin looked stare stares staring starin stared gaze gazing gazed watch watching watchin watched watches view views vision visions sight sights eyesight glance glances glancing glimpse peek
+eye-slash: blind blinded blinding blindfold blindfolded invisible unseen hide hides hiding hidin hidden vanish vanished vanishing disappear disappeared disappearing disappears
+eye-closed: blink blinks blinking blinked
+ear: ear ears hear hears hearing hearin heard listen listens listening listenin listened
+hand: hand hands finger fingers fingertip fingertips
+hand-grabbing: hold holds holding holdin held grab grabs grabbing grabbed grip gripping catch catches catching caught clutch squeeze
+hand-fist: fist fists punch punched punches punching
+hand-heart: kindness compassion caress
+hand-waving: hello goodbye goodbyes bye byebye bye-bye farewell hi
+hand-tap: touch touches touching touchin touched
+hands-clapping: clap claps clapping clappin clapped applause
+hands-praying: pray prays praying prayin prayed prayer prayers god gods goddess lord bless blessed blesses blessing blessings holy amen hallelujah halleluiah faith worship divine gospel
+cross: jesus christ crucifix crucified
+handshake: friendship promise promises promised promisin trust trusted trusting loyal loyalty
+users: friend friends homie homies buddy buddies bestie besties
+users-three: family families people crowd crowds crew squad gang team
+thumbs-up: thumbs
+footprints: step steps steppin stepping stepped footstep footsteps footprint footprints foot feet barefoot
+person-simple-walk: walk walks walking walkin walked stroll strolling wander wandering wanderer wandered
+person-simple-run: run runs running runnin ran runner runaway runaways race racing chase chases chasing chasin chased escape escaped escaping hurry
+person-simple-swim: swim swims swimming swimmin swam dive dives diving divin dived diver
+person-arms-spread: hug hugs hugging hugged embrace embraced embracing arms
+baby: baby babies newborn infant child children kid kids childhood
+brain: brain brains mind minds think thinks thinking thinkin thought thoughts genius
+bone: bone bones skeleton skeletons
+tooth: tooth teeth fangs
+skull: skull skulls death deaths deadly dead died dying dyin kill kills killing killin killed killer killers murder murdered murderer poison poisoned poisonous toxic venom graves graveyard coffin cemetery
+heartbeat: heartbeat heartbeats pulse alive life lifeline lives
+heart: heart hearts love loves loving lovin loved lover lovers lovely lovesick beloved sweetheart sweethearts kiss kisses kissing kissin kissed darling darlin romance romantic affection adore adored passion cupid soulmate soulmates xoxo valentino
+heart-break: heartbreak heartbreaks heartbreaker heartbreakers heartbroken heartache heartaches heartless brokenhearted broken
+gift: gift gifts gifted surprise surprises
+smiley: smile smiles smiling smilin smiled happy happier happiest happiness happily joy joyful laugh laughs laughing laughin laughed laughter grin grinning cheerful giggle giggles
+smiley-sad: sad sadder saddest sadness sadly cry cries crying cryin cried sorrow sorrows sorry weep weeps weeping sob sobbing unhappy misery miserable grief grieving mourn mourning tearful depressed depression melancholy
+smiley-angry: angry anger mad madness rage raging furious fury hate hates hated hatred hater haters
+smiley-wink: wink winks winking winked
+smiley-nervous: afraid scared scary fear fears fearing frightened terrified terror nervous anxiety anxious worry worried worries worrying panic
+smiley-x-eyes: dizzy wasted hungover
+mask-happy: mask masks masquerade theatre theater clown
+mask-sad: tragedy
+confetti: party parties partying partyin partied celebrate celebrates celebrating celebration celebrations carnival festival confetti
+crown: king kings queen queens crown crowns crowned prince princess royal royalty throne kingdom majesty majesties empress emperor
+sword: sword swords wars warrior warriors battle battles battlefield weapon weapons soldier soldiers knight knights dagger
+knife: knife knives blade blades razor
+shield: rescue rescued shield shields protect protects protected protecting protection defend armor armour
+bomb: bomb bombs explode explodes exploding exploded explosion explosions explosive dynamite kaboom grenade tnt
+target: target targets bullseye aim aiming arrow arrows
+flag: flag flags
+flag-checkered: finish-line
+trophy: trophy trophies win wins winning winnin winner winners won victory victorious champion champions champ champs championship
+medal: medal medals
+barbell: strong stronger strongest strength muscle muscles gym workout
+boxing-glove: fight fights fighting fightin fought fighter fighters knockout boxer
+hammer: hammer hammers
+wrench: fix fixes fixed fixing repair
+gear: machine machines engine engines machinery
+magnet: magnet magnets magnetic
+siren: siren sirens police cops emergency
+warning: danger dangerous dangerously warning warnings beware
+prohibit: forbidden
+bandaids: pain pains painful hurt hurts hurting hurtin wound wounds wounded scar scars scarred heal heals healing healed healer ache aches aching bruise bruises bruised bandage bandaid agony
+airplane-tilt: airplane airplanes aeroplane plane planes jet jets airport flight flights
+paper-plane-tilt: paper-plane
+rocket-launch: rocket rockets
+car: wheel wheels tires car cars drive drives driving drivin drove driven driver ride rides riding ridin rode rider riders whip whips lambo lamborghini ferrari porsche mercedes benz bentley maserati bugatti chevy cadillac mustang limo limousine automobile bmw audi tesla corvette
+taxi: taxi taxis cab uber
+bus: bus buses
+truck: truck trucks pickup
+train: train trains railroad railway locomotive
+subway: subway metro
+motorcycle: motorcycle motorcycles motorbike harley
+bicycle: cycling cyclist bicycle bicycles bike bikes
+boat: boat boats ship ships shipwreck titanic
+sailboat: lifeboat sail sails sailing sailin sailed sailor sailors captain yacht yachts
+anchor: anchor anchors harbor harbour
+parachute: parachute parachutes
+road-horizon: road roads highway highways street streets freeway avenue boulevard alley path paths pathway crossroads interstate
+bridge: bridge bridges
+speedometer: speed speeding speedin fast faster fastest
+gas-pump: gasoline fuel
+compass: compass
+map-trifold: map maps journey journeys adventure adventures
+map-pin: destination
+suitcase-rolling: suitcase suitcases travel travels traveling travelin travelled traveler traveller travelling luggage baggage vacation holiday holidays
+ticket: ticket tickets
+tent: tent tents circus
+lighthouse: lighthouse
+balloon: balloon balloons
+house: house houses home homes homeless homesick homeland hometown homecoming roof roofs rooftop rooftops mansion
+buildings: city cities town towns downtown uptown skyline skyscraper skyscrapers building buildings
+building-apartment: apartment apartments hotel hotels motel penthouse
+castle-turret: castle castles palace fortress tower towers
+church: church churches chapel cathedral
+hospital: hospital hospitals ambulance
+factory: factory
+storefront: store stores shop shops
+door-open: door doors doorway doorstep doorbell
+key: key keys
+lock-key: lock locks locked locking password padlock
+lock-key-open: unlock unlocked unlocks unlocking
+bed: bed beds bedroom sleep sleeps sleeping sleepin slept asleep sleepy sleepless pillow pillows blanket blankets nap mattress lullaby insomnia bedtime bedsheets
+couch: couch sofa
+chair: chair chairs seat seats
+lamp: lamp lamps
+lightbulb: light lights lightbulb idea ideas neon streetlight streetlights streetlamp headlights spotlight spotlights limelight
+flashlight: flashlight lantern lanterns
+stairs: stairs staircase stairway upstairs downstairs
+ladder: ladder ladders
+bathtub: bath bathtub
+shower: shower showers showering
+trash: trash garbage
+broom: broom
+wall: wall walls brick bricks
+music-notes: music musical song songs melody melodies harmony tune tunes sing-along anthem anthems symphony chorus lyric lyrics ballad
+microphone-stage: sing sings singing singin sang sung singer singers microphone microphones mic mics karaoke voice voices choir concert concerts serenade rapper rappers stage
+headphones: headphones earphones airpods headphone
+guitar: guitar guitars guitarist banjo violin violins ukulele
+piano-keys: piano pianos keyboard
+vinyl-record: vinyl jukebox deejay dj dj's
+radio: radio radios stereo
+speaker-high: loud louder loudest loudly volume speaker speakers sound sounds noise noises
+speaker-hifi: bass subwoofer boombox amplifier
+speaker-slash: silence silent silently quiet quietly mute muted hush
+cassette-tape: cassette mixtape mixtapes
+metronome: rhythm rhythms tempo metronome
+disco-ball: dance dances dancing dancin danced dancer dancers disco dancefloor dance-floor nightclub nightclubs ballroom ballerina boogie discotheque
+film-slate: movie movies film films cinema hollywood scene scenes
+television: television televisions tv tvs netflix
+camera: camera cameras photo photos photograph photographs photographer polaroid polaroids kodak selfie selfies paparazzi
+image: picture pictures portrait
+images: memory memories memorize
+megaphone: scream screams screaming screamin screamed shout shouts shouting shoutin shouted yell yelling yelled megaphone
+bell-ringing: bell bells ringing ringin
+paint-brush: paint paints painted painting paintings painter paintbrush
+palette: color colors colour colours colorful colourful coloured artist
+pencil: pencil pencils
+pen-nib: pen pens write writes writing writin wrote written writer ink poem poems poet poetry signature
+book-open: book books read reads reading readin page pages story stories chapter chapters novel fairytale fairytales diary library bible
+newspaper: news newspaper newspapers headline headlines
+envelope: letter letters mail email envelope envelopes postcard postcards
+chat-circle-dots: talk talks talking talkin talked speak speaks speaking speakin spoke spoken word words conversation conversations message messages texting texted dialogue
+phone-call: call calls calling callin called caller telephone hotline voicemail dial dialed dialing dialtone
+device-mobile: phone phones cellphone iphone smartphone cellular
+laptop: laptop computer computers
+wifi-high: wifi wi-fi internet bluetooth
+link: chain chains chained shackles handcuffs handcuffed
+magnifying-glass: search searching searchin searched find finds finding findin seek seeking discover
+question: question questions wonder wondering wonders wondered mystery mysteries confused confusion
+graduation-cap: school schools teacher teachers student students college university class classroom graduation homework lesson lessons learn learned learning
+backpack: backpack
+briefcase: job jobs business office briefcase
+scales: justice
+gavel: judge judges judged judging jury verdict lawyer
+robot: robot robots
+battery-full: battery batteries
+money: money cash dollar dollars bands moolah paper-chasing rich richer richest wealth wealthy millionaire billionaire million millions billion billions cheddar guap dinero racks currency paid paycheck payday bankroll
+coins: coin coins gold golden penny pennies silver
+piggy-bank: savings
+wallet: wallet
+credit-card: amex mastercard
+sketch-logo: diamond diamonds jewel jewels jewelry jewellery gem gems ruby rubies emerald sapphire crystal crystals pearl pearls
+treasure-chest: treasure treasures pirate pirates
+shopping-cart: shopping shoppin buy buys buying buyin bought purchase
+coffee: coffee tea latte espresso caffeine cappuccino starbucks
+wine: wine wines merlot rosé
+beer-bottle: bottle bottles beer beers drunk drunken
+martini: cocktail cocktails martini margarita mojito drink drinks drinking drinkin drank
+champagne: champagne toast 
+brandy: whiskey whisky vodka tequila liquor bourbon brandy cognac henny hennessy bartender alcohol alcoholic
+fork-knife: eat eats eating eatin ate hungry hunger food dinner lunch breakfast supper feast restaurant
+chef-hat: cook cooking cookin cooked chef kitchen
+cake: cake cakes birthday birthdays
+cookie: cookie cookies
+popsicle: popsicle
+ice-cream: ice-cream icecream
+pizza: pizza
+hamburger: hamburger burger burgers
+bread: bread
+cherries: cherry cherries
+pepper: spicy
+popcorn: popcorn
+cigarette: smoke smokes smoking smokin smoked smoky cigarette cigarettes cigar cigars nicotine marlboro tobacco
+pill: pill pills drug drugs drugged medicine medication prozac xanax 
+syringe: heroin vaccine
+first-aid-kit: doctor doctors cure cured remedy medic
+bird: bird birds fly flies flying flyin flew flown wing wings soar soaring soars doves nightingale sparrow eagle eagles raven freedom
+butterfly: butterfly butterflies
+cat: cat cats kitten kittens kitty
+dog: dog dogs dogg puppy puppies hound hounds
+fish: fish fishes fishing shark sharks
+horse: horse horses pony ponies stallion rodeo
+rabbit: rabbit rabbits bunny
+cow: cow cows cattle
+bug: bug bugs insect insects
+paw-print: lion lions tiger tigers wolf wolves bears animal animals beast beasts panther
+feather: feather feathers
+ghost: ghost ghosts haunt haunts haunted haunting hauntin halloween
+alien: alien aliens
+dress: dress dresses gown skirt
+t-shirt: shirt shirts t-shirt tee clothes
+pants: jeans pants trousers denim
+hoodie: hoodie hoodies jacket sweater coat
+sock: sock socks
+sneaker: shoe shoes sneaker sneakers jordans nikes adidas yeezys
+high-heel: heels stiletto stilettos louboutins
+boot: boots
+cowboy-hat: cowboy cowboys cowgirl hats
+sunglasses: sunglasses shades raybans ray-bans
+eyeglasses: eyeglasses
+handbag: purse handbag gucci prada chanel birkin
+needle: needle needles stitch stitches
+scissors: scissors cut cuts cutting
+magic-wand: magic magical magician wizard spell spells witch witches enchanted enchanting
+puzzle-piece: puzzle puzzles puzzled jigsaw
+game-controller: game games gaming nintendo playstation xbox
+dice-five: dice gamble gambling gambler casino vegas
+cards-three: cards joker poker
+soccer-ball: soccer
+basketball: basketball
+football: football touchdown
+baseball: baseball
+swimming-pool: pool pools poolside
+detective: detective spy spies
+peace: peace peaceful
+spiral: spin spins spinning spinnin spiral spiraling spiralling whirl whirling hypnotize hypnotized hypnotic
+repeat: repeat repeats repeating rewind
+pause: pause paused
+signpost: direction directions
+waveform: frequency

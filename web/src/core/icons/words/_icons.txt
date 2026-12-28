@@ -1,0 +1,307 @@
+# phosphor name [=id]: emoji whose CLDR short names feed this icon. "+" before an emoji = take its keywords as well.
+# --- sky, weather, nature
+sun: ☀
+sun-horizon: 🌅 🌇
+moon: +🌙
+moon-stars:
+cloud-moon:
+star: ⭐
+shooting-star: 🌠
+sparkle: ✨
+planet: 🪐
+meteor: ☄
+globe-hemisphere-west: 🌍 🌎 🌏 🌐
+cloud: ☁
+cloud-sun:
+cloud-rain: +🌧
+cloud-lightning: +⛈ 🌩
+lightning: ⚡
+snowflake: +❄
+cloud-fog: 🌫
+wind: +🌬 💨
+tornado: 🌪
+hurricane: 🌀
+rainbow: 🌈
+waves: +🌊
+drop: 💧
+fire: +🔥
+campfire: 🏕
+thermometer-hot:
+thermometer-cold:
+umbrella: ☂
+tree: 🌳
+tree-evergreen: 🌲 🎄
+tree-palm: 🌴
+island: 🏝 🏖
+leaf: 🍃 🍂 🍁
+plant: 🌱 🌿
+potted-plant: 🪴
+flower: 🌸 🌺 🌹 🌼 +💐 🥀
+flower-tulip: 🌷
+flower-lotus: 🪷
+clover: 🍀
+cactus: 🌵 🏜
+mountains: ⛰ 🏔 🗻
+grains: 🌾
+farm: 🚜
+# --- time
+hourglass: ⌛ ⏳
+clock: +🕰
+timer: ⏱
+alarm: ⏰
+watch: ⌚
+calendar-blank: 📅
+calendar-heart:
+infinity: ♾
+# --- body and people
+eye: 👁 +👀
+eye-closed:
+eye-slash:
+ear: 👂
+hand: ✋
+hand-grabbing:
+hand-fist: ✊ 👊
+hand-heart:
+hand-waving: 👋
+hand-tap:
+hands-clapping: +👏
+hands-praying: 🙏
+handshake: 🤝
+thumbs-up: 👍
+thumbs-down: 👎
+footprints: 👣
+person-simple-walk: +🚶
+person-simple-run: +🏃
+person-simple-swim: +🏊
+person-arms-spread:
+baby: 👶
+users:
+users-three: 👪
+brain: 🧠
+bone: 🦴
+tooth: 🦷
+skull: +💀
+heartbeat:
+# --- love and feelings
+heart: +❤ +💕 😘 💋
+heart-break: 💔
+gift: 🎁
+smiley: +😃
+smiley-sad: +😢
+smiley-angry: +😠
+smiley-wink: 😉
+smiley-nervous: +😨
+smiley-x-eyes:
+mask-happy: 🎭
+mask-sad:
+confetti: 🎉
+# --- royalty, power, conflict
+crown: +👑 👸
+sword: ⚔ 🗡
+knife: 🔪
+shield: 🛡
+bomb: 💣 💥
+target: 🎯
+flag: 🏴 🚩
+flag-checkered: 🏁
+trophy: 🏆
+medal: 🏅 🥇
+barbell: 🏋
+boxing-glove: 🥊
+hammer: 🔨
+wrench: 🔧
+gear: ⚙
+magnet: 🧲
+siren: 🚨
+warning: ⚠
+prohibit: 🚫
+bandaids: 🩹
+# --- travel
+airplane-tilt: +✈
+rocket-launch: 🚀
+car: +🚗
+taxi: 🚕
+bus: 🚌
+truck: 🚚
+train: 🚆 🚂
+subway: 🚇
+motorcycle: 🏍
+bicycle: +🚲
+boat: 🚤 🚢
+sailboat: ⛵
+anchor: ⚓
+parachute: 🪂
+road-horizon: 🛣
+bridge: 🌉
+signpost:
+speedometer:
+gas-pump: ⛽
+compass: 🧭
+map-trifold: +🗺
+map-pin: 📍
+suitcase-rolling: 🧳
+ticket: 🎫 🎟
+tent: ⛺
+lighthouse:
+balloon: 🎈
+# --- city and home
+house: +🏠
+buildings: +🏙
+building-apartment: 🏢
+castle-turret: 🏰
+church: ⛪
+mosque: 🕌
+hospital: 🏥
+factory: 🏭
+bank: 🏦
+storefront: 🏪
+barn:
+door-open: 🚪
+key: 🔑
+lock-key: 🔒
+lock-key-open: 🔓
+bed: 🛏
+couch: 🛋
+chair: 🪑
+lamp:
+lightbulb: 💡
+flashlight: 🔦
+stairs:
+ladder: 🪜
+bathtub: 🛁
+shower: 🚿
+trash: 🗑
+broom: 🧹
+wall: 🧱
+# --- music and media
+music-note: +🎵
+music-notes:
+microphone-stage: 🎤
+headphones: 🎧
+guitar: 🎸
+piano-keys: 🎹
+vinyl-record: 💿
+radio: 📻
+speaker-high: 🔊
+speaker-hifi:
+speaker-slash: 🔇
+cassette-tape:
+metronome:
+disco-ball: 🪩 +💃 🕺
+waveform:
+film-slate: 🎬 +🎥
+film-strip: 🎞
+television: 📺
+camera: 📷
+image: 🖼
+images:
+megaphone: 📣
+bell: 🔔
+bell-ringing:
+paint-brush: 🖌
+palette: 🎨
+# --- words and tech
+pencil: ✏
+pen-nib: 🖊
+book-open: 📖 +📚
+newspaper: 📰
+envelope: +✉
+paper-plane-tilt:
+chat-circle-dots: 💬
+phone: 📞
+phone-call:
+device-mobile: 📱
+laptop: 💻
+wifi-high: 🛜
+link: ⛓
+magnifying-glass: 🔍
+question: ❓
+graduation-cap: 🎓
+backpack: 🎒
+briefcase: 💼
+scales: ⚖
+gavel:
+robot: 🤖
+battery-full: 🔋
+# --- money
+money: +💵
+coins: 🪙
+piggy-bank:
+wallet: 👛
+credit-card: 💳
+sketch-logo=gem: +💎
+treasure-chest:
+shopping-bag: 🛍
+shopping-cart: 🛒
+# --- food and drink
+coffee: +☕ 🍵
+wine: +🍷
+beer-stein: +🍺
+beer-bottle:
+martini: 🍸 🍹
+champagne:
+brandy: 🥃
+fork-knife: 🍴
+chef-hat:
+cake: +🎂 🍰
+cookie: 🍪
+ice-cream: 🍦
+popsicle:
+pizza: 🍕
+hamburger: 🍔
+bread: 🍞
+cherries: 🍒
+pepper: 🌶
+popcorn: 🍿
+cigarette: +🚬
+pill: 💊
+syringe: 💉
+first-aid-kit:
+# --- animals and creatures
+bird: 🐦 🕊
+butterfly: 🦋
+cat: 🐈
+dog: 🐕
+fish: 🐟 🐠
+horse: 🐎
+rabbit: 🐇
+cow: 🐄
+bug: 🐛
+paw-print: 🐾 🦁 🐅 🐺 🐻
+feather: 🪶
+ghost: 👻
+alien: 👽
+# --- clothes and things
+dress: 👗
+t-shirt: +👕
+pants: +👖
+hoodie: 🧥
+sock: 🧦
+sneaker: +👟
+high-heel: 👠
+boot: +👢
+cowboy-hat:
+sunglasses: 🕶
+eyeglasses: 👓
+handbag: +👜
+needle: 🪡
+scissors: ✂
+magic-wand: +🪄
+puzzle-piece: 🧩
+game-controller: +🎮
+dice-five: 🎲
+cards-three: 🃏
+soccer-ball: ⚽
+basketball: 🏀
+football: 🏈
+baseball: ⚾
+swimming-pool:
+detective: 🕵
+peace: ☮
+yin-yang: ☯
+cross: ✝
+spiral:
+repeat: 🔁
+pause: ⏸
+
+clock-counter-clockwise:

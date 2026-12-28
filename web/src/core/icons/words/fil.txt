@@ -1,0 +1,49 @@
+sun: araw 
+sun-horizon: umaga umagang 
+moon: buwan buwang
+moon-stars: gabi gabing hatinggabi dilim
+cloud-moon: panaginip pangarap pangarapin managinip panaginipan
+star: bituin tala bituing
+globe-hemisphere-west: mundo mundong daigdig
+cloud: ulap
+cloud-sun: langit
+cloud-rain: ulan umuulan ulan-ulan
+cloud-lightning: bagyo kulog
+lightning: kidlat
+wind: hangin hininga
+rainbow: bahaghari
+waves: dagat alon tubig ilog
+drop: luha dugo luhang
+fire: apoy
+flower: bulaklak rosas
+mountains: bundok
+hourglass: maghihintay hintay naghihintay hihintayin maghintay
+clock: oras orasan panahon
+eye: mata tingin tingnan titigan tingin titig mga-mata
+hand: kamay kamay-ko
+person-arms-spread: yakap yakapin yayakapin
+hands-praying: diyos panginoon dasal panalangin
+handshake: pangako
+users: kaibigan
+baby: bata sanggol
+brain: isip isipan
+heartbeat: buhay
+heart: puso pusong pag-ibig pagibig mahal minamahal mahalin nagmamahal pagmamahal iibigin iniibig umiibig halik sinta minahal
+smiley: ngiti ngiting masaya ligaya tawa
+smiley-sad: iyak umiiyak umiyak lungkot malungkot iiyak
+smiley-nervous: takot
+crown: reyna prinsesa
+bandaids: sakit masakit sugat
+road-horizon: daan kalsada
+house: bahay tahanan
+door-open: pinto
+bed: tulog matulog natutulog
+lightbulb: ilaw liwanag
+music-notes: awit kanta musika himig awitin
+microphone-stage: kumanta umawit kantahin tinig boses
+speaker-slash: tahimik katahimikan
+disco-ball: sayaw sumayaw isayaw magsayaw
+images: alaala
+money: pera
+coins: ginto
+bird: ibon lumipad pakpak lipad

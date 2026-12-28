@@ -1,0 +1,27 @@
+# romanised Arabic, Persian and Turkish-style spellings
+sun: shams shamsi shamsy shames
+sun-horizon: sobh subh
+moon: qamar alamar ya-amar gamar
+moon-stars: leil layl leyl lail leili layali layaly laylat laylati
+cloud-moon: helm ahlam ahlami holm hilm
+star: nojoum nojoom nujoom negma najma negoum setareh
+globe-hemisphere-west: dunya donya dounia dunia donia
+cloud-sun: samaya
+cloud-rain: baroon baran
+wind: hawa
+waves: bahr albahr darya
+drop: dumoo3 domou3 dumou3 dam3 dam3a dmou3
+flower: warda wardi wardeh
+clock: waqt wa2t zaman
+eye: ayn 3ein 3ain ayni 3eini 3ini 3ayni 3youni 3yoon 3eyoun oyoun oyouni 3younik 3enayk eineik einaik ayouni ayouny cheshm cheshmat cheshmaye chesham
+hands-praying: allah rabbi yarab yarabb inshallah inshalla alhamdulillah
+heartbeat: hayat hayati hayaty hayatik 7ayati rouhi 3omri zendegi
+heart: habibi habibti habiby habibty habib habibi's 7abibi 7abibti 7abib 7abiby 7abeebi habeebi albi alby qalb qalbi 2albi galbi kalbi albak 2albak qalbak qalbik hob hobb hobbi houb houbi hubb hubbi hobak hobbak hobik 7ob 7obi 7obak 7obb bahebak bahebek bahibak bahibbak ba7ebak ba7ebek b7ebak bhebak bhebbak bhebik uhibbuka uhibbuki ohebak ahebak ahebbak gharam eshgh eshq asheghetam delam ghalb ghalbam 3eshq 3ishq 3eshk galbak habayeb habibna
+smiley: dehka de7ka
+smiley-sad: hozn huzn
+road-horizon: tareeq tari2
+house: beit beity bayti betna khooneh
+music-notes: oghniya ughniya ahang
+bandaids: garh gar7 jarh jorouh jrouh
+crown: malika sultan
+butterfly: farasha

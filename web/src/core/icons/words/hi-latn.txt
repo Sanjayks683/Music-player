@@ -1,0 +1,96 @@
+# romanised Hindi, Urdu and Punjabi
+sun: suraj sooraj suraaj dhoop dhup dinon
+sun-horizon: subah subha savera sawera shaam saanjh sanjh bhor
+moon: chaand chand chanda chandni chaandni chandrama mahtab mehtaab poonam chann
+moon-stars: raat raaton raatein raatan raatein raina rainaa andhera andhere andheron
+cloud-moon: sapna sapne sapnon sapno khwab khwaab khwabon khwaabon khaab supna supne
+star: sitara sitare sitaare sitaron sitaaron taare taara taaron taron
+sparkle: chamak chamke chamkila chamkeela jhilmil
+globe-hemisphere-west: duniya duniyaa jahaan dharti zameen zamin sansaar
+cloud: baadal badal badalon badra badariya megha ghata ghatayein
+cloud-sun: aasman aasmaan asman asmaan aasmaa ambar gagan aakash akash jannat falak
+cloud-rain: baarish barish baarishein barishein baarishon barsaat barsaatein barsat sawan saawan saavan barkha rimjhim meenh
+cloud-lightning: toofan toofaan tufaan aandhi
+lightning: bijli bijuriya bijlee
+snowflake: baraf thandi sardi sardiyan
+wind: hawa hawaa hava hawaon hawayein hawaein hawaaon pawan purvai saans saansein saanson saanse saansen sanson
+waves: paani pani samandar samundar samunder saagar sagar dariya nadiya lehar lehrein leher lehron
+drop: aansu aansoo aansuon ashk ashq khoon lahu hanju
+fire: aag aagg agni shola shole sholay angaare chingari jalta jalti jalaa
+tree-evergreen: jungal
+flower: phool phoolon phul gulab gulaab kaliyan kaliyaan bahaar bahaaron baharein chaman gulshan basant phull
+mountains: pahaad pahad parbat pahadon
+hourglass: intezaar intezar intzaar intzar intazaar lamha lamhe lamhaa lamhon udeek
+clock: waqt vaqt samay ghadi ghanta
+eye: aankh aankhen aankhein aankhon ankh ankhein ankhon ankhiyan ankhiyaan akhiyan akhiyaan akhiyon ankhiyon akhaan akhan akh nain naina nainon naino nainaa nayan nazar nazrein nazron nazaron nazaara nazara nazare nazaare nigah nigahein nigahon nigaahein nigaahon dekha dekho dekhun dekhoon dekhe dekhi dekhna dekhta deedar didar jhalak dekhke
+eye-slash: andha chhupa
+ear: suno sunna kaanon
+hand: haath haathon hath hathon hathan ungli
+hand-grabbing: thaam thaamo pakad
+person-arms-spread: baahon bahon baahein bahein baanhon baahan jhappi jaffi
+hand-waving: alvida
+hands-praying: khuda khudaa bhagwan bhagwaan ishwar rabb rabba duaa duaayein dua duaein duaon allah maula pooja puja ibadat ibaadat prabhu waheguru ardaas ardas sajda namaste mannat
+handshake: dosti yaari vaada wada waada vaade waade kasam
+users: dost doston yaaron yaaran dostan sakhi saheli dostaan
+footprints: kadam qadam kadmon kadmo
+baby: bacha bachcha bachpan bachche bacche
+brain: soch socha sochun sochu sochta dimaag dimag khayal khayaal khayalon khayaalon
+skull: maut zeher zehar zehr katil qatil marna
+heartbeat: zindagi jindagi zindagani zindgi zindagaani zindaginama dhadkan dhadkane dhadkanein dhadkanon dhadke jeevan zinda dharkan dhadkano jindgi
+heart: dil dilon dilbar dilruba dildar dildaar dilwale hriday jigar jiyara pyaar pyar piyar pyaara pyari pyaari pyare pyaare mohabbat muhabbat mohabbatein mohobbat ishq ishqa ishqaa prem premi preet chahat chaahat chahatein ulfat aashiq ashiq aashiqui ashiqui aashiqi mehboob mehbooba mehbub sanam janam jaanam saajan sajan sajna sajnaa sajni sajjan sajjna saiyaan saiyan saiyyan soniye sohniye piya piyaa mahi maahi mahiya maahiya jaaneman janeman jaanejaan chumma bosa isqh ishqe heeriye humnava humnavaa
+heart-break: bewafa bewafaa bewafai judaai judai
+gift: tohfa
+smiley: hasi hansi hasna muskaan muskan muskurahat muskura muskurana muskuraye khushi khushiyan khushiyaan khushiyon khush khusiyan hansna
+smiley-sad: gham udaas udas udaasi rona roya roye royi dukh dukhi
+smiley-angry: gussa nafrat
+smiley-nervous: darr darna khauf
+confetti: jashn diwali
+crown: raja raaja rani raani maharaja maharani shehzada shehzadi shahzada badshah baadshah taaj nawab rajkumari
+sword: talwar talwaar
+bomb: dhamaka
+target: teer
+trophy: jeet
+bandaids: dard dardon zakhm zakhmon zakham
+car: gaadi gadi gaddi gaddiyan gaadiyan
+boat: naav kashti naiya
+road-horizon: raasta rasta raaste raste rasto raaston raah raahein raahon rahon rahein sadak galiyan galiyon galiyaan galli raahan
+suitcase-rolling: safar musafir musaafir musafiron
+map-pin: manzil manzilein manzilen
+house: ghar gharon aangan angana makaan ashiyana aashiyana
+buildings: shehar sheher shahar shehron nagar dilli bombay mumbai delhi
+door-open: darwaza darwaaza darwaze
+key: chaabi
+bed: neend neendein neendon neendein nindiya neendh nindra bistar neendra
+lightbulb: roshni roshani raushni chirag chiraag deepak ujala ujaala ujale noor
+music-notes: geet gaana gaane geeton sangeet nagma naghma nagme sargam dhun tarana taraana ghazal raag raagini
+microphone-stage: gaata gaaye awaaz awaz aawaz avaaz aawaaz
+speaker-high: shor
+speaker-slash: khamoshi khamosh khaamoshi khamoshiyan khamoshiyaan chup chupke
+disco-ball: naach nachle nachna thumka thumke jhoom jhoome nachdi nachan bhangra nachdi nachde nachenge nachange giddha
+image: tasveer tasvir tasveerein taswir
+images: yaad yaadein yaadon yaadan yaden yaadein
+palette: rang rangeela rangeen rangon
+pen-nib: likha shayari shayar kavita
+book-open: kitaab kitab kahani kahaani kahaniyan kahaniyaan qissa afsana dastaan dastan panne
+envelope: chitthi chithi chithiyan chitthiyan khat
+chat-circle-dots: baatein baaton baatan gallan gallaan batein baatein lafz alfaaz alfaz
+link: zanjeer zanjeerein
+magnifying-glass: talaash talash dhoondh dhundh dhoonde dhoondhe
+question: sawaal sawal paheli
+money: paisa paise paisaa daulat rupaiya rupaya rupiya
+sketch-logo: heera moti motiyan heere
+treasure-chest: khazana
+coffee: chai
+wine: sharab sharaab nasha nashaa nashe nashedi madira maikhana mehkhana maikhane saaqi saqi daaru daru madhosh jaam sharabi sharaabi
+beer-bottle: bottal botal
+bird: panchhi panchi parinda parinde parindey udta udti udna udaan udja koyal bulbul azaadi azadi aazadi aazaadi chidiya panchhiyon parinday
+butterfly: titli parwana parwaana parwane
+paw-print: sher sheron
+cat: billi
+horse: ghoda ghodi
+dress: lehenga lehnga ghagra ghaghra
+sneaker: jutti joota jooti joote
+sunglasses: chashma kala-chashma
+magic-wand: jaadu jadu jaadugar jadugar
+game-controller: khel khelo khela
+peace: shanti

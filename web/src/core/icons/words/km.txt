@@ -1,0 +1,24 @@
+sun: ព្រះអាទិត្យ
+moon: ព្រះចន្ទ ច័ន្ទ
+moon-stars: យប់ រាត្រី
+cloud-moon: សុបិន យល់សប្តិ
+star: ផ្កាយ
+globe-hemisphere-west: ពិភពលោក លោកា
+cloud: ពពក
+cloud-sun: មេឃ
+cloud-rain: ភ្លៀង
+wind: ខ្យល់ ដង្ហើម
+waves: ទឹក សមុទ្រ ទន្លេ រលក
+drop: ទឹកភ្នែក ឈាម
+fire: ភ្លើង
+flower: ផ្កា បុប្ផា
+clock: ពេលវេលា នាឡិកា
+eye: ភ្នែក
+hand: ដៃ
+heartbeat: ជីវិត
+heart: បេះដូង ស្នេហា ស្រលាញ់ ស្នេហ៍ ដួងចិត្ត
+smiley: ញញឹម
+road-horizon: ផ្លូវ
+house: ផ្ទះ
+music-notes: ចម្រៀង បទចម្រៀង
+bird: បក្សី

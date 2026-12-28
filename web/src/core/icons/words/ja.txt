@@ -1,0 +1,133 @@
+sun: 太陽 日差し 陽射し 夏 陽だまり 真夏 お日様 日向 陽 夏の日
+sun-horizon: 朝 夜明け 夕焼け 夕日 夕陽 朝日 夕暮れ 黄昏 朝焼け 夕方 地平線 明け方 今朝 水平線
+moon: 月 月明かり 月光 満月 三日月 お月様 月夜 月影 月灯り
+moon-stars: 夜 夜空 今夜 真夜中 闇 暗闇 一晩 夜中 夜更け 今宵 宵 暗い
+cloud-moon: 夢 夢中 悪夢 夢見て 夢見る ユメ 夢物語
+star: 星 星空 星屑 星たち 一番星 星座 スター
+shooting-star: 流れ星 流星 願い 願う 願い事 願って
+sparkle: 輝く 輝き 輝いて きらきら キラキラ 煌めき 煌めく 光る 光って 輝いた 奇跡 花火 瞬く 眩しい 輝ける 煌めいて きらめき ミラクル キラめく
+planet: 宇宙 銀河 惑星
+globe-hemisphere-west: 世界 地球 世界中 この世
+cloud: 雲 雲間
+cloud-sun: 空 青空 大空 天国 空へ 晴れ 晴れた 晴天
+cloud-rain: 雨 雨上がり 雨音 大雨 雨粒 梅雨 土砂降り 雨模様
+cloud-lightning: 嵐 雷雨 雷鳴
+lightning: 雷 稲妻 電気 エネルギー
+snowflake: 雪 冬 氷 粉雪 吹雪 初雪 凍える 真冬 寒い 冷たい 冷たく
+cloud-fog: 霧
+wind: 風 息 そよ風 呼吸 吐息 溜息 ため息 春風 夜風
+rainbow: 虹
+waves: 海 波 水 川 波打ち際 湖 海辺 水面 海岸 波音 溺れ 溺れて 溺れる 河 渚
+drop: 涙 血 涙色 雫 しずく 一粒 ナミダ 汗 なみだ
+fire: 火 炎 燃える 燃えて 燃やして 焔 燃やす 地獄 燃え上がる 燃え尽き
+thermometer-hot: 熱い 暑い 熱
+umbrella: 傘
+tree: 木 木々 大樹 木漏れ日
+tree-evergreen: 森 クリスマス
+tree-palm: 南国
+island: 島 砂浜 浜辺
+flower: 花 花びら 桜 薔薇 春 花束 バラ 向日葵 さくら 桜色 桜舞う サクラ 咲く 咲いて 咲いた 咲き誇る 花咲く 紫陽花 庭
+leaf: 秋 葉 枯葉 落ち葉 紅葉
+plant: 種 芽
+mountains: 山 丘
+cactus: 砂漠
+hourglass: 待って 待つ 待っている 瞬間 一瞬 待ち 刹那 待ってる 待ち続け 待ってて
+clock: 時計 時間 時 分針 秒針
+infinity: 永遠 永久 無限 永遠に 果てしない
+alarm: 目覚め 目覚めて 目覚まし 目覚める
+calendar-blank: 今日 明日 週末 日曜日 月曜日 金曜日 土曜日 日曜 月曜 火曜日 水曜日 木曜日 来年 毎日
+clock-counter-clockwise: 昨日
+eye: 目 瞳 眼 見て 見つめて 見つめる 見つめ 見える 見えない まなざし 眼差し 見た 見る 視線 目を 目の前 見つめ合う 見てる
+eye-closed: まぶた 瞼
+ear: 耳 聞いて 聴いて 聞こえる 聞こえて 耳元 聞く 聞かせて 聴こえる
+hand: 手 指 手のひら 指先 両手 手を 掌 右手 左手
+hand-grabbing: 握る 握って 握りしめ 掴む 掴んで 掴み 
+person-arms-spread: 抱きしめ 抱きしめて 抱いて 腕 ハグ 抱き合う 抱きしめたい
+hand-waving: さよなら さようなら こんにちは バイバイ またね サヨナラ
+hand-tap: 触れて 触れる 触れた
+hands-praying: 祈り 神様 祈る 祈って 神 祈り続け
+handshake: 約束 友情 誓い 誓う 
+users: 友達 仲間 友 ともだち 親友
+users-three: 家族 人々
+footprints: 足跡 足音 足 裸足 一歩
+person-simple-walk: 歩いて 歩く 歩き出す 歩こう 歩いた 歩き 歩んで
+person-simple-run: 走る 走って 走り出す 駆け抜け 駆け出し 駆け抜けて 走れ 走り 駆ける
+person-simple-swim: 泳ぐ 泳いで
+baby: 子供 赤ちゃん 子ども 子供たち
+brain: 頭 考えて 考える 頭の中 脳 思考
+skull: 死 死ぬ 死んで 毒 死にたい 骸骨 死んだ
+heartbeat: 命 鼓動 生きる 生きて 人生 生命 いのち 生きてる ドキドキ 生きた
+heart: 心 愛 恋 胸 愛して 愛してる 恋人 心臓 キス ハート 愛する 口づけ 愛しい 恋して くちづけ 初恋 恋する 愛情 ラブ 真心 ココロ 愛された 愛した 心の中 片想い 恋しい 愛おしい こころ 恋心
+heart-break: 失恋 失恋した
+gift: 贈り物 プレゼント
+smiley: 笑顔 笑って 幸せ 笑う 微笑み 笑った 微笑んで スマイル しあわせ 喜び 笑おう 笑い 笑える 嬉しい 嬉しくて
+smiley-sad: 泣いて 悲しい 悲しみ 泣く 泣いた 泣きたい 泣かない 哀しみ 泣き 泣かないで 泣き虫 悲しく 悲しくて 泣ける
+smiley-angry: 怒り 憎しみ
+smiley-nervous: 怖い 恐れ 不安 怖く 怖くて
+confetti: パーティー お祭り 祭り パーティ
+crown: 王様 女王 王子様 お姫様 姫 王冠 王子 王
+sword: 戦い 戦争 剣 戦う 刀 戦って
+bomb: 爆弾 爆発
+target: 目標 矢
+bandaids: 傷 痛み 痛い 傷跡 傷つけ 傷ついて 傷だらけ 傷つく
+airplane-tilt: 飛行機 空港
+rocket-launch: ロケット
+car: 車 ドライブ クルマ
+bus: バス
+train: 電車 列車 汽車 最終電車 終電
+bicycle: 自転車
+boat: 船 舟
+anchor: 港
+road-horizon: 道 坂道 帰り道 旅路
+suitcase-rolling: 旅 旅立ち 旅人 旅立つ
+house: 家 我が家 おうち
+buildings: 街 都会 東京 街中 街角 町 ビル
+door-open: 扉 ドア 玄関
+key: 鍵
+bed: 眠る 眠り 眠って ベッド 眠れない 眠れる おやすみ 寝 枕 眠い 毛布 眠れ 寝て 子守唄
+lightbulb: 光 灯り 明かり ひかり 灯火 街灯 街明かり
+stairs: 階段
+music-notes: 歌 音楽 メロディー メロディ 曲 旋律 リズム 音色 ミュージック 唄
+microphone-stage: 歌う 歌って 声 マイク 歌声 歌おう 歌い 歌え 歌った 歌える
+guitar: ギター
+piano-keys: ピアノ
+speaker-slash: 静寂 静か 沈黙 静けさ 静かに 静かな
+megaphone: 叫ぶ 叫んで 叫び 叫んだ
+disco-ball: 踊る 踊って 踊ろう ダンス 踊り 踊れ ダンサー 踊ら
+film-slate: 映画
+camera: 写真 カメラ
+images: 思い出 記憶 想い出 思い出す 思い出して
+pen-nib: 書いて 書く
+envelope: 手紙
+book-open: 物語 ページ 絵本
+chat-circle-dots: 言葉 話して 話す 話 会話 言葉に コトバ
+device-mobile: 電話 携帯 スマホ
+magnifying-glass: 探して 探す 探し 探してた 探し続け
+question: 質問 謎
+graduation-cap: 学校 卒業 教室
+money: お金
+coins: 黄金
+sketch-logo: 宝石 ダイヤモンド ダイヤ 真珠
+treasure-chest: 宝物 宝箱
+coffee: コーヒー 珈琲
+wine: ワイン
+beer-bottle: ビール お酒
+cake: ケーキ 誕生日
+cigarette: 煙草 タバコ 煙
+bird: 鳥 翼 飛ぶ 羽ばたく 飛んで 小鳥 自由 鳥たち 羽ばたいて 飛び立つ 羽ばたき 飛べる 飛べ 渡り鳥
+feather: 羽 羽根
+butterfly: 蝶 蝶々
+cat: 猫 ネコ
+dog: 犬 子犬
+fish: 魚 金魚
+horse: 馬
+rabbit: うさぎ 兎
+paw-print: ライオン 虎 狼
+ghost: 幽霊 お化け
+dress: ドレス
+sneaker: 靴
+magic-wand: 魔法 魔法使い 呪文
+game-controller: ゲーム
+peace: 平和
+bell-ringing: 鐘 鈴
+link: 鎖

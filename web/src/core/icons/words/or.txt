@@ -1,0 +1,28 @@
+sun: ସୂର୍ଯ୍ୟ ଦିନ
+sun-horizon: ସକାଳ ସନ୍ଧ୍ୟା
+moon: ଚାନ୍ଦ ଜହ୍ନ ଚନ୍ଦ୍ର
+moon-stars: ରାତି ରାତ୍ରି ଅନ୍ଧାର
+cloud-moon: ସ୍ୱପ୍ନ ସପନ
+star: ତାରା
+globe-hemisphere-west: ଦୁନିଆ ପୃଥିବୀ
+cloud: ମେଘ ବାଦଲ
+cloud-sun: ଆକାଶ
+cloud-rain: ବର୍ଷା
+wind: ପବନ ନିଶ୍ୱାସ
+waves: ପାଣି ସାଗର ନଦୀ ସମୁଦ୍ର
+drop: ଲୁହ ରକ୍ତ
+fire: ନିଆଁ
+flower: ଫୁଲ ଗୋଲାପ
+clock: ସମୟ
+eye: ଆଖି ନୟନ
+hand: ହାତ
+hands-praying: ପ୍ରଭୁ ଭଗବାନ ଜଗନ୍ନାଥ
+heartbeat: ଜୀବନ
+heart: ହୃଦୟ ପ୍ରେମ ଦିଲ
+smiley: ହସ
+road-horizon: ରାସ୍ତା
+house: ଘର
+bed: ନିଦ
+music-notes: ଗୀତ ସଙ୍ଗୀତ
+bird: ପକ୍ଷୀ
+crown: ରାଜା ରାଣୀ

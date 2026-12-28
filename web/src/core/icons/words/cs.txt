@@ -1,0 +1,66 @@
+sun: slunce sluníčko dny léto
+sun-horizon: ráno svítání západ večer
+moon: měsíc
+moon-stars: noc noci půlnoc tma tmou tmě
+cloud-moon: sny snů snění snít sním
+star: hvězda hvězdy hvězd
+globe-hemisphere-west: svět světa světě země
+cloud: mraky oblak oblaky
+cloud-sun: nebe nebi nebesa ráj obloha
+cloud-rain: déšť deště prší
+cloud-lightning: bouře bouřka hrom
+lightning: blesk
+snowflake: sníh sněží zima mráz
+wind: vítr vítrem větru dech dýchat vzduch
+rainbow: duha
+waves: moře voda vody oceán vlny vlna řeka řeky
+drop: slza slzy slzí krev krve
+fire: oheň ohně plamen plameny hoří peklo
+tree: strom stromy
+tree-evergreen: vánoce
+flower: květ květy květina růže jaro zahrada
+mountains: hory
+hourglass: čekám čekat čekáš chvíle okamžik
+clock: čas času hodina hodiny minuta
+infinity: věčnost navždy věčně nekonečno
+calendar-blank: dnes zítra týden neděle sobota pátek pondělí
+clock-counter-clockwise: včera
+eye: oči očí očích oko očima vidím dívám pohled
+ear: ucho slyším poslouchej poslouchám
+hand: ruka ruce ruku rukou
+person-arms-spread: obejmi náruč
+hands-praying: bůh bože modlitba
+users: přítel přátelé kamarád
+users-three: lidé lidi rodina
+person-simple-run: běžím běžet utíkej
+skull: smrt smrti umírám zemřít
+heartbeat: život života životě žít žiju
+heart: srdce srdci srdcem láska lásky lásku miluju miluji milovat milá polibek líbat zamilovaný
+smiley: úsměv štěstí šťastný radost smích
+smiley-sad: pláč plakat pláču smutek smutný smutná
+smiley-nervous: strach bojím
+crown: král královna koruna
+sword: válka války meč
+bandaids: bolest bolí rány
+car: auto
+train: vlak
+boat: loď
+road-horizon: cesta cesty silnice ulice
+house: dům domov domů
+buildings: město města městě
+door-open: dveře
+key: klíč
+bed: postel spát spím spánek
+lightbulb: světlo světla
+music-notes: píseň písnička písničky hudba melodie
+microphone-stage: zpívat zpívám zpívej hlas
+speaker-slash: ticho tiše
+disco-ball: tanec tančit tančím
+images: vzpomínky vzpomínka
+chat-circle-dots: slova slovo slov
+money: peníze prachy
+coins: zlato
+wine: víno
+beer-bottle: pivo opilý
+bird: pták ptáci létat křídla letím svoboda
+butterfly: motýl motýli

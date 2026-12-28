@@ -1,0 +1,21 @@
+# Words that must never show an icon, listed under a language of the same script. In languages with joined endings a
+# blocked stem also stops the ending rules (ta: கண்ட நேரில் நேருக்கு நேராக நேரே நேரா காலில் காலால் வெள்ளை சாதன ராகுல் விஷால் தங்கை தங்கும் தங்கி ஓடும் ஓடு ஓடி ஓடா எண்ணை அண்டை சித்திரை நிறை கோபால் பயிலும் சிரியா மாதா ஓட்டை போன கண்ணா கண்ணன் கண்ணம்மா காட்டிலும் இல்லை உள்ளே keeps கண்டேன், "I saw", from reading as கண், "eye").
+en: hi tune sang main die dies war hat bad pen boot dove boom lied men not the and you was sen sale mars vers stop varm hranice vát picie pośpiech romans męska panjang seram sambutan masal pasta gorąca bó chưng kann hier dort laut links kosten kost strom baden arme armes armee bot horst chaos kurt golf marco sänger ma at uni due dio sino os aires orden ordens dado dados dice dices sala puso sola premio premi roja planes puto temporal guarda não nao foi onde sobre nada bom lá sob livre livres cima troca cá dito palco dom voce você prata fale reis tente dans ses mes donner bas basi avis sorte sortes pièces pieces vente ventes vis principe divers bel tort rennes julien julie montage verte dira sono stare lato tue conte chat resa carino fiera gia già leer naar tot samen vinden vind vindt minder soms som reden vlak redden sint kamp pad telt gave gaven eller mot ur tog ville kallar kaller kalder kaldet kalla tala stolt fria sade ar gang store vinder fjern fjerne ku ko ano ví bere sis tai saatu saatiin ilman voit nainen samaa tee kappale ama kalan kala pada ulang banget cuma kung kapag salamat handa kanina kani kanin sukat moises vine lumina ot sota better along range piece wanna estate motion mess hanging tone gotten jordan stolen pace bang pin skip pie jam ours morris pile ali
+ru: движения красота короткие рукава разрешено жуть украшение рисунок цена снова семь цвет цвета ради летию летия дорого дорогой метр метров метра метры метри
+hi: आगे हाथी प्रवाह वर्ष वर्षों दिलाने दिलाना दिलाया मनाने मनाना गोला गोले पक्ष घन पीस साले किलो बसे राणा रुख जियो हवाले
+pa: ਹੀਰ ਅੱਗੇ ਅਗੇ ਅੱਗੋਂ ਤਾਜ਼ਾ
+te: చేయడం కొట్టడం పొర మిద్దె కారము కారమైన కారే కారా కాలు అన్నా అన్న అన్నే కన్నా కలవా కేకలు గానే తీరా
+kn: ನಡೆ ಕಾಡುವ
+ml: വിനോദം
+gu: પેય ઉકળતું
+bn: চলা বিষয় দিলে
+lo: ໃບໜ້າ ບາ
+km: ល្អណាស់ ស្វាគមន៍ រាងកាយ
+my: တန်ဆာပလာ အငွေ့ထွက် အပူ
+ko: 신체 보행자용 촬영 별로 강의 불과 불만 강도 귀가 물론 아프리카 뛰어난 뛰어나 별도 불가 불가능 스타일
+he: דקורטיבי לבין לבן חברה חברת משנה מעולם בעצם לאורך אורך אורן מידי שירות מאמן מחבר מחברת מערב ערבי ערבים להעיר מנצח להרים משמש לשמש להטיל המדבר במדבר מספרים
+ja: 空っぽ 空い 空く 空け 空し 空か 足り 足ら 足す 足し 曲がっ 曲がり 曲がる 曲がら 曲げ 本当
+zh: 马上 馬上 花了 火了 光了 路过 路過 眼下
+ta: கண்ட நேரில் நேருக்கு நேராக நேரே நேரா காலில் காலால் வெள்ளை சாதன ராகுல் விஷால் தங்கை தங்கும் தங்கி ஓடும் ஓடு ஓடி ஓடா எண்ணை அண்டை சித்திரை நிறை கோபால் பயிலும் சிரியா மாதா ஓட்டை போன கண்ணா கண்ணன் கண்ணம்மா காட்டிலும் இல்லை உள்ளே
+el: τραπέζι μέτρα μέτρων μετράει ανοιξ
+ar: كان نفس فيديو سلم الامم الامه الامام المهم المهام الامين الامان سيدي بس عربي عربية كره كرة بإذن لابد روح روحي هوية مكان كافي كافية طريقة خيلي كار داره داري دارن كنار كلي برد برده فشار سن ورود گوشت شير شيرين شهرت دم بهارت بهاري جنهون جنهين در بال بالون پرست نما سازش دولت لاك سوري پوده بخار لجنة كمية كميات كشفت بانك نمره بايد ايده ويديو امنيتي كميته ريشه ماسك كباب فاسد فايده عارضي ضمني كالم

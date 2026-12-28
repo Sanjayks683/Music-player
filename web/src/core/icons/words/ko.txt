@@ -1,0 +1,121 @@
+sun: 태양 햇살 햇빛 햇볕 해가 해를 여름 여름날 한여름 햇님
+sun-horizon: 아침 새벽 노을 석양 저녁 해질녘 일출 저녁노을 황혼 지평선
+moon: 달 달빛 월광 초승달 보름달 달님 반달
+moon-stars: 밤 밤하늘 오늘밤 한밤 어둠 깜깜 새벽밤 밤새 어두운 캄캄
+cloud-moon: 꿈 꿈속 악몽 꿈꾸 꿈결 꿈꿔
+star: 별 별빛 별들 별자리 스타
+shooting-star: 별똥별 유성 소원
+sparkle: 반짝 반짝이는 반짝반짝 빛나 빛나는 빛나고 눈부신 눈부셔 기적 불꽃놀이 빛났 빛날 빛을 빛이 불꽃
+planet: 우주 은하 은하수 행성
+globe-hemisphere-west: 세상 세계 지구 온세상
+cloud: 구름 뭉게구름 먹구름
+cloud-sun: 하늘 천국 푸른하늘
+cloud-rain: 비 빗물 소나기 빗속 장마 빗소리 빗방울 비가 비는 비를 비처럼 봄비
+cloud-lightning: 폭풍 태풍 천둥 폭풍우
+lightning: 번개 전기 벼락 에너지
+snowflake: 눈꽃 겨울 첫눈 얼음 함박눈 눈송이 추운 추위 눈사람 눈보라 차가운 차갑
+cloud-fog: 안개
+wind: 바람 숨 숨결 숨쉬 공기 바람결 산들바람 봄바람 한숨 숨이 숨을
+rainbow: 무지개
+waves: 바다 물 파도 강 강물 호수 물결 강가 한강 바닷가 물속 바닷물
+drop: 눈물 핏물 땀 눈물이 눈물을 핏빛
+fire: 불 불길 불타 불타는 불타오르 타오르 타올라 불장난 지옥 불태워
+thermometer-hot: 뜨거운 뜨겁 더위 뜨거워
+umbrella: 우산
+tree: 나무
+tree-evergreen: 숲 숲속 크리스마스
+island: 섬 해변 백사장
+flower: 꽃 꽃잎 장미 벚꽃 꽃길 봄 봄날 꽃들 들꽃 꽃향기 꽃다발 봄이 해바라기 진달래 꽃밭 정원 피어나
+leaf: 가을 낙엽 단풍 나뭇잎
+mountains: 산 산을 언덕 산이 산속
+cactus: 사막 선인장
+hourglass: 기다려 기다릴 기다리 기다림 기다렸 순간 기다린 순간들 기다릴게 찰나
+clock: 시간 시계 시곗바늘 몇시
+infinity: 영원 영원히 영원한
+calendar-blank: 오늘 내일 주말 월요일 토요일 일요일 금요일 달력
+clock-counter-clockwise: 어제
+eye: 눈 눈빛 눈동자 눈을 눈이 눈앞 눈에 눈길 눈가 바라봐 바라보 시선 두눈 바라볼 쳐다봐
+eye-closed: 눈감 눈감아
+ear: 귀 귓가 들어봐 귀를 들려
+hand: 손 손을 손길 두손 손끝 손가락 손잡 손에 손바닥
+hand-grabbing: 잡아 붙잡 잡고 잡을 붙잡아 움켜
+person-arms-spread: 안아 안아줘 품에 품속 포옹 껴안 끌어안 안아줄
+hand-waving: 안녕 안녕히 잘가
+hands-praying: 기도 신이여 하나님 하느님 축복
+handshake: 약속 우정 약속해
+users: 친구 친구들
+users-three: 가족 사람들
+footprints: 발걸음 발자국 걸음 발끝
+person-simple-walk: 걸어 걷고 걸어가 걷다 걸었 걸을 걸어도
+person-simple-run: 달려 달리 뛰어 달려가 도망 뛰어가 달릴
+baby: 아기 어린아이 아이들
+brain: 생각 머릿속 생각해 생각나
+skull: 죽음 죽어 죽을 죽도록 해골
+heartbeat: 생명 심장박동 살아있 두근 두근두근 두근거려 심장소리 인생 삶
+heart: 사랑 마음 가슴 심장 사랑해 맘 키스 입맞춤 연인 맘이 맘을 뽀뽀 첫사랑 설레 설렘 사랑하는 내맘 그대맘
+heart-break: 이별
+gift: 선물
+smiley: 미소 웃음 웃어 웃고 웃는 행복 행복해 웃을 웃던 웃으며 스마일 기쁨 웃었
+smiley-sad: 슬픔 울어 울고 슬픈 울지 울었 슬퍼 울던 우는 눈물나 울면서
+smiley-angry: 미워 분노 화가나 미운
+smiley-nervous: 두려워 두려움 무서워 겁이 두려운
+confetti: 파티 축제
+crown: 왕 여왕 왕관 왕자 공주 왕이 왕자님 공주님
+sword: 전쟁 싸움
+bomb: 폭탄 폭발
+target: 화살
+bandaids: 아픔 상처 아파 아픈 고통 아프 아팠
+airplane-tilt: 비행기 비행
+rocket-launch: 로켓
+car: 자동차 차를 드라이브 운전
+bus: 버스
+train: 기차 열차
+subway: 지하철
+bicycle: 자전거
+boat: 돛단배
+road-horizon: 길 골목 길을 길이 거리에 거리를 골목길 길가 길거리 길모퉁이
+suitcase-rolling: 여행
+house: 집 집에 집으로 우리집
+buildings: 도시 서울 빌딩 도시의
+door-open: 문을 문이 현관 방문을
+key: 열쇠
+bed: 잠 침대 잠들 잠이 잠에 잠든 이불 베개 잠도 자장가 잠들어 잠못
+lightbulb: 불빛 빛 가로등 조명 등불 촛불
+music-notes: 노래 음악 멜로디 노랫소리 선율 리듬 노래를 노랫말
+microphone-stage: 목소리 노래해 노래하 마이크 목소리가
+piano-keys: 피아노
+speaker-slash: 침묵 조용히 조용한 고요
+disco-ball: 춤 춤을 춤춰 춤추 댄스 춤춰라
+film-slate: 영화
+camera: 사진 카메라
+images: 추억 기억 기억해 기억나 기억들
+envelope: 편지
+book-open: 책 이야기 일기장 이야기를 책장
+chat-circle-dots: 말해 말해줘 말했 대화
+device-mobile: 전화 핸드폰 폰
+phone-call: 전화해 전화벨
+magnifying-glass: 찾아 찾고 찾아봐 찾을 찾아가
+question: 물음표 질문
+money: 돈
+coins: 황금 동전
+sketch-logo: 다이아몬드 보석 다이아
+treasure-chest: 보물
+coffee: 커피
+wine: 와인 술잔
+beer-bottle: 맥주 소주 취해 취한
+cake: 케이크 생일
+cigarette: 담배 연기
+bird: 새들 날개 날아 새처럼 날아가 날아올라 날아갈 날아서 자유 자유롭 날갯짓
+butterfly: 나비 나비처럼
+cat: 고양이
+dog: 강아지
+fish: 물고기
+paw-print: 사자 호랑이 늑대
+ghost: 유령
+dress: 드레스 치마
+sneaker: 신발 운동화
+magic-wand: 마법 마술
+game-controller: 게임
+peace: 평화
+spiral: 빙빙 빙글빙글
+building-apartment: 아파트

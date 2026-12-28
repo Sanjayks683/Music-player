@@ -1,0 +1,67 @@
+sun: שמש יום ימים קיץ השמש
+sun-horizon: בוקר שקיעה זריחה שחר ערב
+moon: ירח הירח
+moon-stars: לילה לילות הלילה חושך
+cloud-moon: חלום חלומות חולם חולמת
+star: כוכב כוכבים
+globe-hemisphere-west: עולם העולם אדמה
+cloud: ענן עננים
+cloud-sun: שמיים שמים השמיים גן-עדן
+cloud-rain: גשם הגשם גשמים
+cloud-lightning: סערה רעם
+lightning: ברק
+snowflake: שלג חורף קר
+wind: רוח הרוח נשימה לנשום אוויר נושם
+rainbow: קשת
+waves: ים הים מים גלים גל נהר
+drop: דמעה דמעות דם
+fire: אש להבה בוער שורף
+tree: עץ עצים
+flower: פרח פרחים ורד שושנה אביב
+mountains: הר הרים
+hourglass: מחכה חיכיתי לחכות רגע
+clock: זמן שעה שעות דקה שעון
+infinity: לנצח נצח 
+calendar-blank: מחר שבוע שנה שבת
+clock-counter-clockwise: אתמול
+eye: עין עיניים עיני עינייך עיניך העיניים מבט להביט רואה לראות
+ear: שומע שומעת לשמוע אוזן
+hand: יד ידיים ידי ידיך היד
+person-arms-spread: חיבוק חבק חבקי
+hands-praying: אלוהים תפילה מתפלל אלוהי אמן הללויה
+users: חבר חברים
+users-three: אנשים משפחה
+person-simple-run: רץ לרוץ
+baby: ילד ילדה ילדים תינוק
+brain: מחשבות חושב לחשוב
+skull: מוות
+heartbeat: חיים החיים חיי לחיות
+heart: לב הלב לבי ליבי לבבות אהבה האהבה אוהב אוהבת אהבת לאהוב אהוב אהובה נשיקה נשיקות אהבתי מאוהב
+smiley: חיוך שמחה שמח מחייך צחוק אושר
+smiley-sad: בוכה לבכות עצוב עצב בכי
+smiley-nervous: פחד מפחד
+crown: מלך מלכה כתר נסיכה
+sword: מלחמה חרב
+bandaids: כאב כואב פצע
+road-horizon: רחוב כביש
+house: בית הביתה הבית
+buildings: עיר העיר תל-אביב
+door-open: דלת
+key: מפתח
+bed: לישון ישן ישנה מיטה שינה
+lightbulb: אור האור אורות
+music-notes: שיר שירים מוזיקה מנגינה
+microphone-stage: לשיר קול
+guitar: גיטרה
+speaker-slash: שקט דממה
+disco-ball: לרקוד רוקד רוקדת ריקוד
+images: זיכרון זיכרונות
+chat-circle-dots: מילים מילה לדבר מדבר
+money: כסף
+coins: זהב
+wine: יין
+bird: ציפור ציפורים לעוף כנפיים חופש עפה
+butterfly: פרפר פרפרים
+airplane-tilt: מטוס
+car: מכונית אוטו
+envelope: מכתב

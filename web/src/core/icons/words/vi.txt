@@ -1,0 +1,44 @@
+# sung one syllable at a time, so only syllables that keep their picture on their own
+sun: nắng
+moon: trăng
+moon-stars: đêm khuya
+cloud-moon: mơ mộng
+cloud: mây
+cloud-rain: mưa
+cloud-lightning: bão sấm
+snowflake: tuyết
+wind: gió
+waves: biển sóng sông
+drop: lệ máu
+fire: lửa cháy
+flower: hoa hồng
+leaf: lá
+mountains: núi
+tree: cây
+hourglass: chờ đợi
+eye: mắt nhìn ngắm
+ear: nghe
+hand: tay
+person-arms-spread: ôm
+heart: tim yêu hôn thương
+smiley: cười
+smiley-sad: khóc buồn
+bandaids: đau
+skull: chết
+bird: chim
+butterfly: bướm
+cat: mèo
+dog: chó
+house: nhà
+door-open: cửa
+bed: ngủ giường gối
+lightbulb: đèn
+music-notes: nhạc
+microphone-stage: hát
+disco-ball: nhảy múa
+boat: thuyền
+envelope: thư
+money: tiền
+wine: rượu
+person-simple-run: chạy
+person-simple-swim: bơi

@@ -1,0 +1,43 @@
+sun: jua
+sun-horizon: asubuhi jioni
+moon: mwezi
+moon-stars: usiku giza
+cloud-moon: ndoto naota
+star: nyota
+globe-hemisphere-west: dunia ulimwengu
+cloud: wingu mawingu
+cloud-sun: mbingu mbinguni
+cloud-rain: mvua
+wind: upepo pumzi
+waves: bahari maji
+drop: machozi damu chozi
+fire: moto
+flower: maua waridi
+mountains: mlima milima
+hourglass: subiri nasubiri kusubiri
+clock: wakati dakika
+infinity: milele
+eye: macho jicho tazama
+hand: mkono mikono
+hands-praying: mungu maombi omba
+users: rafiki marafiki
+users-three: watu familia
+heartbeat: maisha uhai
+heart: moyo upendo mapenzi nakupenda penzi moyoni mpenzi pendo busu kupenda
+smiley: furaha tabasamu
+smiley-sad: huzuni nalia
+smiley-nervous: hofu
+crown: mfalme malkia
+sword: vita
+bandaids: maumivu uchungu
+car: gari
+road-horizon: barabara
+house: nyumba nyumbani
+door-open: mlango
+bed: lala kulala usingizi
+lightbulb: mwanga nuru taa
+music-notes: wimbo muziki nyimbo
+microphone-stage: imba kuimba sauti
+disco-ball: densi ngoma
+money: pesa
+bird: ndege

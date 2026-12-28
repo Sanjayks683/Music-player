@@ -1,0 +1,70 @@
+sun: aurinko auringon aurinkoa auringossa auringonvalo päivä päivän päivää päivät kesä kesän kesää kesällä
+sun-horizon: aamu aamun aamulla aamuun auringonlasku auringonnousu iltaa illalla illan
+moon: kuu kuun kuutamo kuutamossa
+moon-stars: yö yön yöllä yöt yötä yössä keskiyö pimeys pimeyden pimeään pimeässä
+cloud-moon: uni unen unelma unelmat unelmia unelmissa unia unissa painajainen
+star: tähti tähden tähdet tähtiä tähdenlento tähtien
+globe-hemisphere-west: maailma maailman maailmaa maailmassa
+cloud: pilvi pilvet pilvien pilviä pilven
+cloud-sun: taivas taivaan taivaalla taivasta taivaalle paratiisi
+cloud-rain: sade sateen sataa sateessa sadetta
+cloud-lightning: myrsky myrskyn ukkonen
+lightning: salama salamat sähkö
+snowflake: lumi lumen lunta talvi talven talvella jäätä kylmä kylmää pakkanen
+wind: tuuli tuulen tuulessa tuulta hengitä hengittää hengitys ilma ilmaa
+rainbow: sateenkaari
+waves: meren merta merellä vesi veden vettä aalto aallot aaltojen joki joen järvi järven
+drop: kyynel kyyneleet kyyneleen kyyneleitä veren verta
+fire: tulta liekki liekit polttaa helvetti helvetin
+tree: puu puun puut puiden
+tree-evergreen: metsä metsän metsässä metsään joulu
+island: ranta rannalla rannan saari
+flower: kukka kukat kukkia kukkien ruusu ruusut kevät kevään
+leaf: syksy syksyn
+mountains: vuori vuoret
+hourglass: odota odotan odottaa odottaen odotin hetki hetken hetkeä
+clock: ajan aikaa kello kellon tunti tunnin
+infinity: ikuisesti ikuinen ikuisuus ikuisuuden
+calendar-blank: tänään viikko kuukausi vuosi vuoden maanantai perjantai lauantai sunnuntai
+clock-counter-clockwise: eilen
+eye: silmä silmät silmiin silmäsi silmäni silmissä silmien katso katson katsoo katse katseen
+ear: korva kuuntele kuuntelen kuulen
+hand: käsi käden kädet käsiä kädessä käteni kätesi
+person-arms-spread: syli syliin sylissä halaa halaus
+hand-waving: hyvästi moikka näkemiin
+hands-praying: jumala jumalan rukoilen rukous
+users: ystävä ystävät ystävän
+users-three: perhe ihmiset
+person-simple-run: juosta juoksen juoksee
+skull: kuolema kuoleman kuolla kuolen kuollut
+heartbeat: elämä elämän elämää elämässä elämäni elää elän
+heart: sydän sydämen sydämeni sydämeen sydämessä sydämesi sydäntä rakkaus rakkauden rakkautta rakastan rakastaa rakastat rakas rakkaani suudelma suudella suutele
+smiley: hymy hymyn hymyile hymyillä nauraa naurua onni onnen onnellinen ilo iloa
+smiley-sad: itkeä itken itke itkua surun surullinen
+smiley-nervous: pelko pelkoa pelkään
+confetti: juhla juhlat
+crown: kuningas kuningatar
+sword: sota sodan
+bandaids: kipu kipua haava haavat
+airplane-tilt: lentokone
+car: auto auton autoni
+train: juna junan
+boat: laiva laivan vene veneen
+road-horizon: tiellä katu kadulla kadun maantie
+house: koti kotiin kotona kodin talo talon
+buildings: kaupunki kaupungin kaupungissa
+door-open: ovi oven
+key: avain
+bed: sänky sängyssä nukkua nukun nuku
+lightbulb: valo valot valon valoa valossa
+music-notes: laulu laulun laulut musiikki musiikin sävel
+microphone-stage: laulaa laulan laula laulaen ääni äänen
+speaker-slash: hiljaisuus hiljaisuuden hiljaa hiljaisuutta
+disco-ball: tanssi tanssia tanssin tanssii tanssimaan
+images: muisto muistot muistoja
+chat-circle-dots: sanoja sanaa puhua puhu
+money: raha rahaa
+coins: kulta
+martini: juoda juon
+bird: lintu linnut lentää lennän siivet siipi vapaus
+butterfly: perhonen

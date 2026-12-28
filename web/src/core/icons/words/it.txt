@@ -1,0 +1,123 @@
+sun: sole giorno giorni estate
+sun-horizon: alba tramonto tramonti mattina mattino aurora orizzonte
+moon: luna
+moon-stars: notte notti stanotte mezzanotte buio oscurità
+cloud-moon: sogno sogni sognare sognando sognavo incubo
+star: stella stelle
+shooting-star: desiderio desideri
+sparkle: brilla brillare brillano splende miracolo
+planet: pianeta universo galassia spazio
+globe-hemisphere-west: mondo terra
+cloud: nuvola nuvole
+cloud-sun: cielo cieli paradiso
+cloud-rain: pioggia piove piovere
+cloud-lightning: tempesta temporale tuono
+lightning: fulmine lampo energia
+snowflake: neve inverno ghiaccio freddo fredda
+cloud-fog: nebbia
+wind: vento respiro respirare respira aria
+hurricane: uragano
+rainbow: arcobaleno
+waves: mare acqua oceano onda onde fiume lago marea
+drop: lacrima lacrime goccia gocce sangue
+fire: fuoco fiamma fiamme brucia bruciare inferno cenere
+thermometer-hot: caldo calore febbre
+umbrella: ombrello
+tree: albero alberi
+tree-evergreen: foresta bosco natale
+island: isola spiaggia
+leaf: autunno foglia foglie
+plant: seme radici
+flower: fiore fiori rosa primavera giardino
+clover: fortuna quadrifoglio
+cactus: deserto
+mountains: montagna montagne collina
+hourglass: aspetta aspettare aspetto aspettando aspetterò attesa momento attimo istante pazienza
+clock: tempo ore minuto minuti orologio
+timer: secondi
+alarm: sveglia svegliarsi svegliarmi
+calendar-blank: oggi domani settimana mese mesi anno anni lunedì venerdì sabato domenica gennaio febbraio aprile maggio giugno luglio settembre ottobre novembre dicembre
+clock-counter-clockwise: ieri
+infinity: eterno eterna eternità infinito infinita
+eye: occhio occhi guarda guardare guardo guardami sguardo sguardi vedere vedo vedi
+eye-slash: cieco nascosto nascondere
+ear: orecchio ascolta ascoltare ascolto
+hand: mano mani dita dito
+person-arms-spread: abbraccio abbracciami abbracciare braccia abbracci
+hand-waving: ciao addio
+hand-tap: toccare toccami
+hands-praying: preghiera preghiere pregare signore santo fede
+cross: gesù cristo croce
+handshake: amicizia promessa promesse prometto
+users: amico amici amica amiche
+users-three: famiglia gente
+footprints: passi piedi piede
+person-simple-walk: camminare cammina cammino camminando
+person-simple-run: correre corri corro correndo
+person-simple-swim: nuotare
+baby: bambino bambina bambini bimbo bimba
+brain: mente pensare penso pensiero pensieri testa pensando
+skull: morte morire morto muoio veleno uccidere
+heartbeat: vita vivere vivo battito
+heart: cuore cuori amore amori amare amo ama amami amarti amato innamorato innamorata innamorati bacio baci baciami baciare baciarti amanti amante passione tesoro
+gift: regalo
+smiley: sorriso sorrisi sorridere sorridi felice felici felicità gioia ridere allegria
+smiley-sad: triste tristezza piangere piango piangi pianto
+smiley-angry: odio rabbia
+smiley-nervous: paura paure
+confetti: festa carnevale
+crown: regina corona principe principessa
+sword: guerra spada battaglia soldato
+trophy: vincere campione vittoria
+bandaids: dolore dolori ferita ferite cicatrici
+airplane-tilt: aereo
+car: macchina automobile guidare
+train: treno treni
+motorcycle: moto
+boat: barca nave barche
+road-horizon: strada strade
+suitcase-rolling: valigia viaggio viaggiare viaggi
+house: casa
+buildings: città
+door-open: porta
+key: chiave chiavi
+bed: letto dormire dormi dormo sonno
+lightbulb: luce luci
+music-notes: canzone canzoni musica melodia
+microphone-stage: cantare canta canto cantando voce
+guitar: chitarra
+speaker-high: rumore
+speaker-slash: silenzio
+disco-ball: ballare balla ballo ballando danza danzare
+camera: foto fotografia
+images: ricordo ricordi ricordare
+megaphone: gridare grido urlo urlare
+pen-nib: scrivere scrivo poesia
+book-open: libro storia storie pagina
+envelope: lettera lettere
+chat-circle-dots: parlare parla parlami parole parola
+phone-call: chiamami chiamata
+device-mobile: telefono
+magnifying-glass: cercare cerco trovare
+question: domanda domande
+money: soldi denaro ricco
+coins: oro
+sketch-logo: diamante diamanti
+coffee: caffè
+wine: vino
+beer-bottle: birra bottiglia ubriaco
+martini: bere
+bread: pane
+cigarette: sigaretta sigarette fumo fumare
+bird: uccello volare vola volo ali libertà rondine
+butterfly: farfalla farfalle
+cat: gatto
+dog: cane
+fish: pesce
+horse: cavallo
+paw-print: leone lupo tigre
+dress: vestito vestiti
+sneaker: scarpe
+magic-wand: magia strega
+game-controller: gioco giocare
+peace: pace

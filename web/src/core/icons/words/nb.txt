@@ -1,0 +1,67 @@
+sun: sol dag solen sola solskinn sommer sommeren dager
+sun-horizon: soloppgang solnedgang morgen morgenen kveld kvelden
+moon: måne månen måneskinn
+moon-stars: natt natten netter midnatt mørke mørket mørkt
+cloud-moon: drøm drømmer drømme drømmen drømte mareritt
+star: stjerne stjerner stjernene stjerna
+globe-hemisphere-west: verden jorda jorden
+cloud: skyer skyene
+cloud-sun: himmel himmelen
+cloud-rain: regn regnet regner
+cloud-lightning: storm stormen torden
+lightning: lyn lynet
+snowflake: snø snøen snør vinter vinteren kald kaldt
+wind: vind vinden puste puster luft lufta
+waves: hav havet vann vannet bølger bølgene sjøen fjord fjorden
+drop: tåre tårer tårene blod blodet
+fire: ild ilden flammer brenner brenne helvete
+tree: trær trærne
+tree-evergreen: skog skogen jul jula
+island: strand stranda
+flower: blomst blomster roser våren
+mountains: fjell fjellet fjellene
+hourglass: venter ventet øyeblikk
+clock: tid tiden tida time timer minutter
+infinity: evig evighet evigheten
+calendar-blank: idag uke måned mandag fredag lørdag søndag
+eye: øye øyne øynene øyet blikk blikket
+ear: lytte lytter høre hører
+hand: hånd hånden hånda hender hendene
+person-arms-spread: klem armene armer
+hand-waving: farvel hadet
+hands-praying: gud bønn
+users: venn venner vennene
+users-three: familie mennesker
+person-simple-run: løpe løper
+brain: tenke tenker tanker hode hodet
+skull: død døden dø
+heartbeat: livet liv
+heart: hjerte hjertet hjerter kjærlighet kjærligheten elsker elske elsket kyss kysse kysser forelsket kjæreste
+smiley: smil smiler smile latter lykkelig lykke glad glede
+smiley-sad: gråte gråter sorg sorgen
+smiley-nervous: redd frykt
+crown: konge kongen dronning krone prinsesse
+sword: krig krigen sverd
+bandaids: smerte smerten sår
+car: bil bilen biler kjøre kjører
+train: tog toget
+airplane-tilt: flyet
+boat: båt båten skip
+road-horizon: gata
+house: hus huset hjemme
+door-open: døra døren
+key: nøkkel nøkkelen
+bed: seng senga sove sover søvn
+lightbulb: lys lyset
+music-notes: sanger musikk musikken sangen
+microphone-stage: synge synger stemme stemmen
+speaker-slash: stillhet stillheten stille
+disco-ball: danse danser dans dansen
+images: minner minnene
+chat-circle-dots: ord ordene snakke snakker
+money: penger
+coins: gull
+beer-bottle: øl flaske
+martini: drikke drikker
+bird: fugl fugler fuglene flyr vinger frihet
+butterfly: sommerfugl sommerfugler

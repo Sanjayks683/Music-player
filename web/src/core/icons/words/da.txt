@@ -1,0 +1,69 @@
+sun: sol dag solen solskin sommer sommeren dage
+sun-horizon: solopgang solnedgang morgen morgenen aften aftenen daggry
+moon: måne månen måneskin
+moon-stars: natten nætter midnat mørke mørket mørk
+cloud-moon: drøm drømme drømmer drømmen drømte mareridt
+star: stjerne stjerner stjernerne stjernen
+sparkle: skinner lyser
+globe-hemisphere-west: verden jorden verdens
+cloud: skyer skyerne
+cloud-sun: himmel himlen himmelen
+cloud-rain: regn regnen regner regnvejr
+cloud-lightning: storm stormen torden
+lightning: lyn lynet
+snowflake: sne sneen vinter vinteren kold koldt
+wind: vind vinden ånde ånder luft luften
+rainbow: regnbue regnbuen
+waves: hav havet vand vandet bølger bølgerne sø søen
+drop: tåre tårer tårerne blod blodet
+fire: ild ilden flammer brænder brænde helvede
+tree: træ træer træet
+tree-evergreen: skov skoven jul julen
+island: strand stranden
+flower: blomst blomster roser forår foråret
+hourglass: vente venter ventet øjeblik
+clock: tid tiden time timer minutter
+infinity: evigt evighed evig
+calendar-blank: idag uge måned mandag fredag lørdag søndag
+eye: øje øjne øjnene øjet blik
+ear: lytte lytter høre hører ører
+hand: hånd hånden hænder hænderne fingre
+person-arms-spread: kram armene favn
+hand-waving: farvel
+hands-praying: gud bøn beder
+users: venner vennerne venskab
+users-three: familie mennesker
+person-simple-run: løbe løber
+brain: tænke tænker tanker hoved hovedet
+skull: død døden dø
+heartbeat: livet liv
+heart: hjerte hjertet hjerter kærlighed kærligheden elsker elske elskede kys kysse kysser elskling forelsket
+smiley: smil smiler smile latter lykkelig lykke glad glæde griner
+smiley-sad: græde græder sorg sorgen
+smiley-nervous: bange frygt
+confetti: festen
+crown: konge kongen dronning krone prinsesse
+sword: krig krigen sværd
+bandaids: smerte smerten sår
+car: bil bilen biler køre kører
+train: tog toget
+airplane-tilt: flyver
+boat: båd båden skib
+road-horizon: gade gaden gader vejen
+house: hus huset hjemme
+door-open: døren
+key: nøgle nøglen
+bed: seng sengen sove sover søvn
+lightbulb: lys lyset
+music-notes: sange musik musikken sangen
+microphone-stage: synge synger stemme stemmen
+speaker-slash: stilhed stilheden stille
+disco-ball: danse danser dans dansen
+images: minder
+chat-circle-dots: ord ordene snakke taler
+money: penge
+coins: guld
+beer-bottle: øl flaske
+martini: drikke drikker
+bird: fugl fugle fuglene flyve flyver vinger frihed
+butterfly: sommerfugl sommerfugle

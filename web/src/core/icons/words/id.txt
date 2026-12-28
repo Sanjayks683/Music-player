@@ -1,0 +1,89 @@
+# Indonesian and Malay
+sun: matahari mentari hari harimu musim-panas siang
+sun-horizon: pagi senja fajar petang
+moon: bulan rembulan purnama
+moon-stars: malam malamku malammu gelap kegelapan
+cloud-moon: mimpi mimpiku bermimpi mimpikan mimpimu
+star: bintang bintangku bintang-bintang
+sparkle: bersinar sinar sinarmu berkilau
+globe-hemisphere-west: dunia duniaku bumi
+cloud: awan
+cloud-sun: langit surga syurga
+cloud-rain: hujan gerimis
+cloud-lightning: badai guntur
+lightning: petir kilat
+snowflake: salju dingin
+wind: angin bernafas nafas nafasku napas
+rainbow: pelangi
+waves: laut lautan ombak samudra sungai
+drop: darah darahku
+fire: api terbakar membakar neraka
+umbrella: payung
+tree: pohon pokok
+tree-evergreen: hutan
+island: pulau pantai
+flower: bunga mawar melati taman
+leaf: daun
+mountains: gunung
+hourglass: menunggu tunggu menanti menantimu menunggumu kutunggu nantikan
+clock: waktu jam detik menit minit
+infinity: selamanya abadi keabadian selama-lamanya
+calendar-blank: besok esok tahun
+clock-counter-clockwise: kemarin
+eye: mata matamu mataku melihat lihat melihatmu kulihat pandang memandang tatap menatap tatapan
+ear: dengar mendengar dengarkan telinga
+hand: tangan tanganku tanganmu jari
+hand-grabbing: genggam
+person-arms-spread: peluk pelukan pelukanmu memeluk memelukmu pelukku dekap
+hands-praying: tuhan doa doaku berdoa allah
+handshake: janji janjimu janjiku persahabatan
+users: teman sahabat kawan
+users-three: keluarga
+footprints: langkah langkahku kaki
+person-simple-run: berlari lari
+baby: bayi
+brain: pikiran pikiranku fikiran otak
+skull: mati kematian racun
+heartbeat: hidup hidupku kehidupan
+heart: hati hatiku hatimu cinta cintaku cintamu mencintai mencintaimu cintai jantung kasih kekasih kekasihku sayang sayangku menyayangi cium ciuman asmara jatuh-cinta
+heart-break: patah-hati
+gift: hadiah
+smiley: senyum senyuman senyummu tersenyum bahagia kebahagiaan tertawa tawa gembira
+smiley-sad: menangis tangis tangisan sedih kesedihan air-mata nangis
+smiley-angry: marah benci
+smiley-nervous: takut
+confetti: pesta
+crown: raja ratu
+sword: perang pedang
+bandaids: luka sakit terluka lukaku perih
+airplane-tilt: pesawat
+car: mobil
+boat: kapal perahu
+road-horizon: jalan jalanan jalanku
+house: rumah rumahku
+buildings: kota
+door-open: pintu
+key: kunci
+bed: tidur tidurlah ranjang bantal tertidur
+lightbulb: cahaya cahayaku lampu
+music-notes: lagu laguku musik nada melodi irama
+microphone-stage: nyanyi bernyanyi menyanyi nyanyian nyanyikan suara suaramu
+guitar: gitar
+speaker-slash: sunyi diam hening
+disco-ball: menari joget berdansa tari
+images: kenangan ingatan
+chat-circle-dots: bicara berbicara
+envelope: surat
+book-open: buku cerita kisah
+money: uang duit
+coins: emas
+sketch-logo: permata berlian intan
+coffee: kopi teh
+martini: minum mabuk
+bird: burung terbang sayap sayapku
+butterfly: kupu-kupu rama-rama
+cat: kucing
+dog: anjing
+horse: kuda
+fish: ikan
+camera: foto

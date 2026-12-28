@@ -1,0 +1,136 @@
+sun: sol ensolarado dias verão verões
+sun-horizon: amanhecer entardecer madrugada manhã manhãs alvorada aurora horizonte
+moon: lua luar luas
+moon-stars: noite noites meia-noite escuridão escuro anoitecer
+cloud-moon: sonho sonhos sonhar sonhando sonhei sonha pesadelo sonhador
+star: estrela estrelas estrelinha
+shooting-star: desejo desejos
+sparkle: brilho brilha brilhar brilhando brilhante milagre milagres
+planet: planeta universo galáxia espaço
+globe-hemisphere-west: mundo mundos terra
+cloud: nuvem nuvens
+cloud-sun: céu céus paraíso
+cloud-rain: chuva chuvas chover chovendo chove
+cloud-lightning: tempestade tempestades trovão
+lightning: raio raios relâmpago energia elétrico
+snowflake: neve inverno gelo frio fria gelado
+cloud-fog: neblina névoa
+wind: vento ventos brisa ar respirar respiro respira
+hurricane: furacão
+rainbow: arco-íris
+waves: mar mares água águas oceano onda ondas rio rios maré lagoa
+drop: lágrima lágrimas gota gotas sangue suor sangrar
+fire: fogo chama chamas queima queimar queimando arde ardente incêndio inferno cinzas fogueira
+thermometer-hot: calor quente febre
+umbrella: guarda-chuva
+tree: árvore árvores
+tree-evergreen: floresta natal selva
+tree-palm: coqueiro palmeira
+island: ilha ilhas praia praias areia
+leaf: outono folha folhas
+plant: semente sementes raiz raízes crescer planta
+flower: flor flores rosa rosas primavera jardim jardins margarida girassol pétalas
+clover: trevo
+cactus: deserto sertão
+mountains: montanha montanhas morro serra
+hourglass: esperar espero espera esperando esperei esperarei instante momento momentos paciência
+clock: hora horas tempo minuto minutos relógio
+timer: segundos
+alarm: acordar acorda acordei acordo acordado despertador
+calendar-blank: hoje ontem amanhã semana semanas mês meses anos segunda-feira sexta-feira sábado domingo janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro
+infinity: eterno eterna eternamente eternidade infinito
+eye: olho olhos olhar olha olhares olhando olhei ver vejo vendo vejo-te
+eye-slash: cego cega esconder escondido escondida
+ear: ouvido ouvir ouço ouvi ouvindo escutar escuta orelha
+hand: mão mãos dedo dedos
+person-arms-spread: abraço abraços abraçar abraça braços
+hand-waving: olá adeus tchau despedida
+hand-tap: tocar toque
+hands-praying: deus rezar rezo oração orar orando senhor fé bênção abençoado santo aleluia
+cross: jesus cristo cruz
+handshake: amizade promessa promessas prometo
+users: amigo amigos amiga amigas
+users-three: família povo
+footprints: passos pegadas pés pé
+person-simple-walk: caminhar caminho caminhos andar andando caminhando
+person-simple-run: correr corre correndo corro corri
+person-simple-swim: nadar mergulhar
+baby: bebê neném menino menina crianças criança
+brain: mente pensar penso pensando pensamento pensamentos cabeça
+skull: morte morrer morto morri morrendo matar veneno
+heartbeat: vida vidas viver vivo vivendo
+heart: coração corações amor amores amar amo amei amando amado amada amante amantes amava apaixonado apaixonada apaixonar paixão paixões beijo beijos beijar beijinho beija beijando querida querido carinho
+gift: presente presentes
+smiley: sorriso sorrisos sorrir sorri sorrindo feliz felizes felicidade alegria alegre rir
+smiley-sad: triste tristeza chorar choro chora chorando chorei tristezas
+smiley-angry: raiva ódio odeio
+smiley-nervous: medo medos
+confetti: festa festas carnaval
+crown: rei rainha coroa princesa príncipe
+sword: guerra espada batalha soldado guerreiro
+bomb: bomba
+trophy: ganhar vencer campeão vitória
+barbell: força
+bandaids: dor dores dói ferida feridas cicatriz curar
+airplane-tilt: avião
+car: carro carros dirigir
+truck: caminhão
+bus: ônibus
+train: trem trens
+motorcycle: moto
+boat: barco navio barquinho
+road-horizon: estrada estradas rua ruas avenida
+suitcase-rolling: viagem viajar mala malas
+house: casa casinha
+buildings: cidade cidades
+door-open: porta portas
+key: chave chaves
+bed: cama dormir dormindo durmo dorme sono travesseiro lençol
+lightbulb: luz luzes
+music-notes: música músicas canção canções melodia samba ritmo
+microphone-stage: cantar canto canta cantando cantei voz vozes microfone
+guitar: violão guitarra viola
+speaker-high: barulho som volume
+speaker-slash: silêncio calado
+disco-ball: dançar dança dançando danço bailar baile funk
+film-slate: filme filmes cinema
+camera: foto fotos fotografia câmera
+image: retrato
+images: lembrança lembranças lembrar memória memórias recordar recordações
+megaphone: gritar grito gritos
+pen-nib: escrever escrevi escrevo poema poesia poeta
+book-open: livro livros ler história histórias página
+envelope: carta cartas
+chat-circle-dots: falar fala falando falei conversa palavra palavras mensagem
+phone-call: ligação ligar
+device-mobile: telefone celular
+link: corrente correntes
+magnifying-glass: procurar procuro procurando buscar encontrar encontrei
+question: pergunta perguntas
+graduation-cap: escola
+money: dinheiro grana rico milhões
+coins: ouro moeda moedas
+sketch-logo: diamante joia pérola
+treasure-chest: tesouro
+coffee: café cafezinho
+wine: vinho taça
+beer-bottle: cerveja cachaça garrafa bêbado bebado
+martini: beber bebendo bebida bebo
+fork-knife: comer comida fome
+bread: pão
+cake: bolo aniversário
+cigarette: cigarro cigarros fumaça fumar
+bird: pássaro pássaros passarinho voar voa voando asas asa liberdade gaivota
+butterfly: borboleta borboletas
+cat: gato gata
+dog: cachorro cão cadela
+fish: peixe peixes
+horse: cavalo
+paw-print: leão lobo tigre
+ghost: fantasma
+dress: vestido saia
+t-shirt: roupa camisa
+sneaker: sapato sapatos tênis
+magic-wand: magia mágica feitiço
+game-controller: jogo jogar jogos
+peace: paz

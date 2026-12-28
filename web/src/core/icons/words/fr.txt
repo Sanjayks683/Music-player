@@ -1,0 +1,140 @@
+sun: soleil soleils ensoleillé jour jours journée journées étés
+sun-horizon: aube aurore crépuscule matin matins matinée horizon lendemain soir soirs soirée
+moon: lune lunes
+moon-stars: nuit nuits minuit nocturne obscurité noirceur ténèbres
+cloud-moon: rêve rêves rêver rêvé rêvais rêvant rêverie rêveur rêveuse cauchemar cauchemars
+star: étoile étoiles étoilé étoilée
+shooting-star: souhait vœu vœux désir désirs
+sparkle: briller brille brillent brillant étincelle étincelles miracle scintille
+planet: planète planètes univers galaxie espace
+globe-hemisphere-west: monde mondes terre terres
+cloud: nuage nuages
+cloud-sun: ciel cieux paradis
+cloud-rain: pluie pluies pleut pleuvoir averse
+cloud-lightning: orage orages tempête tempêtes tonnerre
+lightning: éclair éclairs foudre électrique électricité énergie
+snowflake: neige neiges flocon flocons hiver hivers glace froid froide gelé givre
+cloud-fog: brouillard brume
+wind: vent vents brise souffle souffler respirer respire
+hurricane: ouragan cyclone
+rainbow: arc-en-ciel
+waves: mer mers eau eaux océan océans vague vagues rivière fleuve lac marée noyer
+drop: larme larmes goutte gouttes saigne saigner sueur
+fire: feu feux flamme flammes brûle brûler brûlant brûlé brûlent enfer enfers incendie cendres
+thermometer-hot: chaud chaude chaleur fièvre
+umbrella: parapluie parapluies
+tree: arbre arbres
+tree-evergreen: forêt forêts noël sapin
+tree-palm: palmier palmiers
+island: île îles plage plages rivage
+leaf: automne feuille feuilles
+plant: graine graines racine racines plante
+flower: fleur fleurs rose roses printemps jardin jardins bouquet pétale pétales
+clover: chance trèfle
+cactus: désert déserts
+mountains: montagne montagnes colline collines sommet
+hourglass: attendre attends attend attendant attendu attendrai patience instant instants moment moments
+clock: heure heures temps minute minutes horloge
+timer: secondes seconde
+alarm: réveil réveille réveiller réveillé
+calendar-blank: aujourd'hui demain semaine semaines mois année années lundi mardi mercredi jeudi vendredi samedi dimanche janvier février avril juin juillet août septembre octobre novembre décembre
+clock-counter-clockwise: hier
+infinity: éternel éternelle éternellement éternité infini infinie infinité
+eye: œil oeil yeux regard regards regarde regarder regardes regardant voir vois voit vue
+eye-slash: aveugle aveugles cacher caché cachée cache invisible disparaître disparu
+ear: oreille oreilles écoute écouter entends entendre écoutez entendu écoutes
+hand: mains doigt doigts
+hand-grabbing: tenir
+person-arms-spread: bras câlin serre-moi
+hand-waving: bonjour adieu adieux bonsoir
+hand-tap: toucher touche
+hands-praying: dieu dieux prière prières prier prie foi seigneur béni bénis
+cross: jésus christ
+handshake: amitié amitiés promesse promesses promets promis
+users: ami amis amie amies copain copains pote potes
+users-three: famille foule gens
+footprints: pieds pied traces
+person-simple-walk: marcher marche marchant marches promener balade
+person-simple-run: courir cours-y courais
+person-simple-swim: nager nage plonger
+baby: bébé enfant enfants enfance gamin gosse gosses
+brain: esprit penser pense pensées pensée penses cerveau tête
+skull: mort morts morte mourir meurs meurt poison tuer tue tué
+heartbeat: vie vies vivre vivant vivante
+heart: cœur coeur cœurs coeurs amour amours aimer aime aimes aimé aimée aiment aimais aimait aimerai amant amants amoureux amoureuse passion baiser baisers bisou bisous chéri chérie embrasse embrasse-moi
+gift: cadeau cadeaux surprise
+smiley: sourire sourires heureux heureuse bonheur joie joies joyeux rire rires sourit
+smiley-sad: triste tristes tristesse pleurer pleure pleures pleurs pleuré chagrin chagrins pleurent malheureux
+smiley-angry: colère haine rage furie
+smiley-nervous: peur peurs angoisse crainte
+confetti: fête fêtes fêter carnaval
+crown: roi rois reine reines couronne prince princesse
+sword: guerre guerres épée bataille soldat soldats guerrier
+bomb: bombe bombes
+trophy: gagner victoire champion gagné
+barbell: force
+bandaids: douleur douleurs blessure blessures blessé cicatrice cicatrices souffrir souffrance souffre guérir
+airplane-tilt: avion avions
+car: voiture voitures bagnole conduire
+bus: autobus
+train: trains
+motorcycle: moto
+boat: bateau bateaux navire bateaux-mouches
+sailboat: voilier
+anchor: ancre
+road-horizon: route routes rue rues chemin chemins boulevard
+suitcase-rolling: valise valises voyage voyages voyager
+house: maison maisons
+buildings: ville villes
+castle-turret: château châteaux
+church: église
+door-open: porte portes
+key: clé clés clef clefs
+bed: dormir dors dort sommeil endormi endormie oreiller draps
+lightbulb: lumière lumières lampe
+stairs: escalier escaliers
+music-notes: chanson chansons musique musiques mélodie mélodies refrain
+microphone-stage: chanter chante chantes chantant chantent voix micro chanteur
+guitar: guitare
+speaker-high: bruit bruits
+speaker-slash: silence silences
+disco-ball: danser danse danses dansant dansent dansons danseur danseuse
+film-slate: film films cinéma
+camera: photo photos
+images: souvenir souvenirs mémoire mémoires
+megaphone: crier cri cris crie criais
+pen-nib: écrire écris écrit poème poèmes poète
+book-open: livre livres lire histoire histoires page pages conte
+envelope: lettre lettres
+chat-circle-dots: parler parle parles parlez parlé mot mots message messages
+phone-call: appelle appelle-moi appeler
+device-mobile: téléphone portable
+link: chaîne chaînes
+magnifying-glass: chercher cherche cherches trouver trouvé cherchais
+question: question questions mystère
+graduation-cap: école
+money: argent fric thune billets riche monnaie
+sketch-logo: diamant diamants bijou bijoux perle
+treasure-chest: trésor trésors
+coffee: café thé cafés
+wine: vin vins
+beer-bottle: bière bières bouteille bouteilles ivre
+martini: boire boit
+champagne: champagne
+fork-knife: manger faim
+cake: gâteau anniversaire
+cigarette: cigarette cigarettes clope clopes fumée fumer fume
+bird: oiseau oiseaux colombe voler vole envole envoler envole-moi ailes aile liberté hirondelle
+butterfly: papillon papillons
+dog: chien chiens
+fish: poisson poissons
+horse: cheval chevaux
+paw-print: lion loup loups tigre
+ghost: fantôme fantômes
+dress: robe robes jupe
+t-shirt: chemise
+sneaker: chaussures
+high-heel: talons
+magic-wand: magie magique sorcière
+game-controller: jeu jeux jouer
+peace: paix

@@ -1,0 +1,41 @@
+sun: સૂરજ સૂર્ય દિવસ તડકો
+sun-horizon: સવાર સાંજ પ્રભાત
+moon: ચાંદ ચંદ્ર ચાંદો ચાંદની પૂનમ ચાંદલિયો
+moon-stars: રાત રાતો રાત્રિ અંધારું અંધારા
+cloud-moon: સપનું સપના સપનાં સ્વપ્ન
+star: તારલા સિતારા
+globe-hemisphere-west: દુનિયા ધરતી જગત
+cloud: વાદળ વાદળી
+cloud-sun: આકાશ આભ ગગન
+cloud-rain: વરસાદ મેહુલો શ્રાવણ
+lightning: વીજળી
+wind: હવા પવન શ્વાસ
+waves: પાણી દરિયો સાગર નદી દરિયા મોજાં
+drop: આંસુ આંસુઓ લોહી
+fire: આગ
+tree: ઝાડ
+flower: ફૂલ ફૂલો ગુલાબ વસંત
+hourglass: ક્ષણ પ્રતીક્ષા
+clock: સમય ઘડિયાળ
+eye: આંખ આંખો આંખોમાં નજર નયન નૈન આંખડી
+hand: હાથ હાથમાં
+hands-praying: ભગવાન પ્રભુ પ્રાર્થના
+users: મિત્ર દોસ્ત
+handshake: દોસ્તી
+heartbeat: જીવન જિંદગી જીંદગી ધડકન
+heart: દિલ પ્રેમ હૃદય હૈયું હૈયા પ્રીત પ્રીતમ પ્યાર દલડું
+smiley: હાસ્ય ખુશી સ્મિત આનંદ
+smiley-sad: દુઃખ
+crown: રાજા રાણી
+bandaids: દર્દ પીડા
+car: ગાડી
+road-horizon: રસ્તો રસ્તા
+house: ઘર
+bed: ઊંઘ
+lightbulb: દીવો પ્રકાશ
+music-notes: ગીત ગીતો સંગીત ગાણું
+microphone-stage: અવાજ
+disco-ball: ગરબા ગરબો નાચ રાસ
+images: યાદો
+bird: પંખી પાંખો
+money: પૈસા

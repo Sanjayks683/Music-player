@@ -1,0 +1,78 @@
+# romanised Tamil, Telugu, Kannada, Malayalam
+sun: suriyan sooriyan suryan suriyane sooriyane suriya sooriya suryudu surya
+sun-horizon: vidiyal udayam sandhya sandhye munjane sanje
+moon: nila nilaa nilavu nilave nilaavu nilaave vennila vennilaa vennilave vennilavu chandiran chandran vennela vennello chandamama jabili jabilli chandrudu chandira beladingalu ambili thinkal thingal nilavil pournami punnami jaabili
+moon-stars: iravu iravil irave iravinil raathiri rathiri raatri raathri ratri raatiri rathri iruttu reyi cheekati chikati iruttil
+cloud-moon: kanavu kanave kanavil kanavugal kanaa kinavu kinavil kanasu kanasina kanasalli kalalu kalalo swapnam swapna swapnangal
+star: natchathiram nakshatram nakshathram natchathira natchathirangal nakshatra vinmeen tharakam thaaraka taaralu chukkalu chukka tharangal
+globe-hemisphere-west: ulagam ulagame ulagil ulagai ulagathil bhoomi boomi lokam lokame prapancham jagam jagathu
+cloud: megam megham megame meghame mugil mugile mabbu megangal mugilu
+cloud-sun: vaanam vaanil vaanathil vaaname vaanamae aagayam aakaasam aakasam aakasham akasham aagaayam aakasamlo gaganam ningi baanu vaanathile swargam
+cloud-rain: mazhai mazhaiyil mazhaiye mazha mazhayil vaana varsham varshame maleyalli chinuku chinukulu thooral saaral mazhaye mungaru
+cloud-lightning: puyal puyale
+lightning: minnal minnale minnala merupu merupula minchu minchina
+snowflake: panithuli kulir kuliril
+wind: kaatru kaatre kaatril kaatrae kaathu kaatrai kaatrile thendral thendrale kaattu kaattil gaali gaalilo gaaliyalli moochu moochil moochile oopiri usiru usire swasam suvasam swasame suvasame swaasa thennal
+rainbow: vaanavil vaanaville harivillu mazhavillu mazhavil
+waves: kadal kadalil kadalai alaigal alaiye thanni thanneer thaneer neellu neeru samudram samudra kadalu nadhi nadhiye alalu puzha puzhayil thirakal godari kadali
+drop: kanneer kannir kanneeril kanneeru kanneellu kannuneer raththam raktham netthuru
+fire: neruppu neruppe neruppil theeyil theeye theeyaai theeyai theeyae nippu benki bankiya agni
+tree-evergreen: adavi
+island: theevu theeram theeraana
+flower: poo poove poovil pookkal pookal pookkalae poovae poovai poovin poovu poovinu malar malare malargal malarae malarum malare rojaa rojaave mallige mallipoo malligai puvvu puvvulu poolu poola hoovu hoovina hoove gulaabi mallepuvvu vasantham vasantam vasantha pookkum poonthottam mullai pookkaley
+flower-lotus: thamarai thaamarai thamara
+mountains: malaiyil malaigal kondalu betta
+hourglass: kaathirunthen kaathirukken kaathirukiren kaathirundhen kathirunthen kaathirupen kaathiruppen kaathirippu kshanam kshaname nodiyil nimisham
+clock: neram nerathil samayam nimidam samaya
+eye: kannil kangal kannae kanne kannu kannum kannodu kannai kannaal kannalle kannile kannukku kannukkul kangalil kangale vizhi vizhigal vizhiye vizhiyil vizhigalil vizhiyile kannulu kallalo kanulu kanula kanulalo kannula kannullo kannalli kannina kangalu kannukal mizhi mizhikal mizhiyil parvai paarvai paarvaiyil paarthen parthen paarkiren paarkkiren paarthu paakuren choopu choopulu choosa choosina choosthe nayanam nayanaalu kannulatho kannaale kannala kannoram vizhiyoram imaigal
+ear: kaadhoram
+hand: kaigal kaiyil viral viralgal chethilo chethulu kaikal
+person-arms-spread: kougili
+hands-praying: kadavul kadavule deivam deivame iraivan iraivaa devudu devuda devude saami daivam daivame vanakkam namaskaram devaru devare murugan muruga
+handshake: natpu natpe sneham snehame snehamera
+users: nanban nanbaa nanba nanbargal nanbane nanbenda thozhi thozha nestham nesthama nesthame geleya gelathi snehithudu snehithuda snehithane thozhan changathi
+baby: kuzhandhai kuzhanthai kuzhandhaiye kunjhu magu pasipapa
+skull: maranam maraname
+heartbeat: uyir uyire uyiril uyirae uyirai uyiraai uyirin uyiril uyirum uyirodu uyirey vaazhkai vazhkai vaazhkkai valkai pranam praanam pranama praanama jeevitham jeevitam jeevan jeevane jeevanil jeeva jeevana jeevave usuru usure usurey usura usurula
+heart: kadhal kaadhal kaadhale kadhale kaadhalae kaadhalil kadhalil kaadhali kadhali kaadhalan kadhalan kadhalan kaathal kadhalaa kaadhalaa kadhalikkiren kaadhalikkiren anbe anbu anbae anbil anbin idhayam idhayame idhayathil idhayathai ithayam idayam idhayamae nenjam nenjame nenjil nenje nenjukkul nenjukkulle nenju nenjodu nenjodu nenjamae nenjinile nenjile maname manadhil manathil manasu manase manasula manasukkul manasulo manasuna manasuki manassu manassil manassinte manasina manasalli manasukulla mutham muthame muthangal prema premaa preme premalo preminche preminchu premisthunna premikudu premam premathin preethi preethiya preethisuve preeti hrudayam hrudayame hridayam hridayame hridayathil hrudayaanni hrudaya hrudayada gunde gundello gundelo gundelona gundellona valapu priyatama priyathama priyathame priyame priyamaana pranayam pranayame pranayamaay nesam nesame ullam ullame ullathil olave olavu olavina edeya madhilo madhini anuragam anuraagam cheliya cheliyaa chaliya ummah kadhalar kadhalarkal muththam muththame aruyire aaruyire
+smiley: sirippu sirippil sirikkum sirikiraai punnagai punnagaiye punnagaiyil navvu navvulu navvule navve navvulo chirunavvu chirunavve santhosham santosham santhosha naguva chiri punchiri punchiriyil inbam inbame anandam aanandam sandhosham magizhchi
+smiley-sad: sogam sogangal azhugai dukham dukkham
+smiley-angry: kobam kovam kopam
+smiley-nervous: bayam bhayam
+confetti: thiruvizha panduga pandaga pongal onam deepavali sambaram
+crown: rajavin raasa raasaa rasathi raasathi raasaathi maharaja raju raaju raaju yuvaraju yuvarani ilavarasi mannavan mannava maharaju rajavu raajavu raajave rajave raaniye raniye raajaa raajathi arasan
+bomb: vedi pattasu
+trophy: vetri vetriye gelupu vijayam jeyam
+bandaids: valikkuthu valikudhu kaayam vedhanai gaayam vedana noppi
+car: vandi vandiyil bandi
+train: rayilu rayil railu
+boat: padagu kappal odam padava thoni
+road-horizon: saalai saalaiyil paadhai paathai veedhi veedhiyil theruvil daari daarilo rahadhari vazhiyil veethiyil
+suitcase-rolling: payanam prayanam payaname yathra
+house: veedu veettil veetil veettukku intiki intlo maneya veettukku
+door-open: kadhavu kathavu vaasal thalupu vaathil
+bed: thookam thookkam thoonga thoongu thoongum urakkam nidra nidura nidure niddura nidraye nidde thalattu thaalaattu thaalattu urangu
+lightbulb: vilakku velicham velugu velugulu deepam deepame oliye velakku velaku prakasham
+music-notes: paattu pattu paatu paattukku paata paatalu paate paadal paadalgal isai isaiye isaiyil raagam ragam raagame geetham geetam ganam gaanam sangeetham sangeetam sangeethame haadu haadina swaram swarame paatte paattil thaalam mettu
+microphone-stage: kural kuralil paadu paadum paadava paadavaa gonthu paadana paaduven paadunnu
+speaker-slash: mounam maunam mouname mouna mounavagi mounaraagam amaidhi mownam mouname
+disco-ball: aattam aattama natanam nadanam natyam nrityam kuthu kuthaattam
+images: ninaivu ninaivugal ninaive ninaivil gnabagam nyabagam gnabagangal gnapakam gnapakalu nenapu nenapugalu ormakal ormma orma
+pen-nib: kavithai kavidhai kavithaiye kavidhaiye kavitha kavidhaigal
+book-open: kadhai kathai kathaigal puthagam pusthakam
+envelope: kaditham kadidham lekha premalekha
+chat-circle-dots: vaarthai vaarthaigal varthai vaarthaiye pesu pesum pesaadhe maatalu matalu maatale
+magnifying-glass: thedi thedum thedinen thediye thedal vethika
+money: panam kaasu kasu dabbu dabbulu duddu paisalu
+coins: thangam thangame thangamey bangaram bangaaram bangaru bangaarame
+sketch-logo: vairam vairame vajram muthyam rathiname
+wine: bodhai pothai bodhaiye maththu
+fork-knife: saapadu aakali
+bird: paravai paravaigal paravaiye paravaiyaai kuyil kuyile kiliye siragu siragugal siragai siragadithu parakkum parakka parandhu paranthu mayil mayile rekkalu koyila koyilamma chilaka chilakaa hakki hakkiya pakshi chiraku chirakukal parava paravakal kuyilu guvva
+butterfly: pattampoochi pattaampoochi vannathupoochi seethakoka chitte poompatta
+paw-print: singam singame puli puliye simham simha
+horse: kuthirai gurram
+feather: mayiliragu
+magic-wand: maayam mayam maayajaalam manthiram maayame maaya
+game-controller: vilaiyaattu vilayattu
+peace: samaadhaanam shanthi

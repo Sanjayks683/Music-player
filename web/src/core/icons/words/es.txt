@@ -1,0 +1,160 @@
+sun: sol soleado día días verano veranos
+sun-horizon: amanecer amaneceres atardecer atardeceres amanece alba aurora ocaso mañanas madrugada horizonte
+moon: luna lunas lunita lunar
+moon-stars: noche noches anoche medianoche nocturno nochecita oscuridad oscuro oscura
+cloud-moon: sueño sueños soñar soñando soñé sueña sueñas soñaba soñador soñadora pesadilla pesadillas
+star: estrella estrellas estrellita estrellado lucero luceros
+shooting-star: deseo deseos
+sparkle: brillo brilla brillan brillar brillando brillas brillante milagro milagros destello
+planet: planeta planetas universo galaxia galaxias marte júpiter espacio
+globe-hemisphere-west: mundo mundos tierra
+cloud: nube nubes nublado
+cloud-sun: cielo cielos cielito paraíso
+cloud-rain: lluvia lluvias llueve llover lloviendo llovía aguacero llovizna
+cloud-lightning: tormenta tormentas trueno truenos tempestad
+lightning: relámpago relámpagos rayo rayos electricidad eléctrica eléctrico energía
+snowflake: nieve nevando nevada invierno inviernos hielo helado frío fría fríos congelado
+cloud-fog: niebla neblina bruma
+wind: viento vientos brisa aire respirar respiro respira respirando aliento soplar sopla
+tornado: torbellino remolino
+hurricane: huracán huracanes ciclón
+rainbow: arcoíris
+waves: mar mares agua aguas océano océanos ola olas río ríos lago marea
+drop: lágrima lágrimas gota gotas sangre sudor sangrar sangrando
+fire: fuego fuegos llamas arde arder ardiendo ardiente quema queman quemar quemando quemó incendio candela infierno cenizas ceniza hoguera
+thermometer-hot: calor caliente calientes fiebre
+umbrella: paraguas sombrilla
+tree: árbol árboles
+tree-evergreen: bosque bosques selva navidad
+tree-palm: palmera palmeras tropical trópico
+island: isla islas playa playas orilla
+leaf: otoño
+plant: semilla semillas raíz raíces crecer hierba planta plantas
+flower: flor flores florecer florece rosa rosas primavera primaveras jardín jardines pétalo pétalos girasol margarita clavel
+clover: suerte trébol
+cactus: desierto desiertos
+mountains: montaña montañas cerro colina volcán cumbre cima
+hourglass: espera esperar esperando espero esperé esperaba esperaré esperas instante momento momentos paciencia
+clock: tiempo hora horas minuto minutos reloj relojes
+timer: segundos
+alarm: despertar despierta despierto despertarme despierte despertador despertando
+calendar-blank: hoy ayer semana semanas meses año años lunes martes miércoles jueves viernes sábado sábados domingo domingos enero febrero abril mayo junio julio agosto septiembre octubre noviembre diciembre
+infinity: eterno eterna eternamente eternidad infinito infinita
+eye: ojo ojos ojitos mirar miro mira miras mirando miré miraba mirada miradas mírame ver verte veo veía viéndote
+eye-slash: ciego ciega ciegos invisible esconder escondido escondida escondidas escondidos desaparecer
+ear: oído oídos oreja oír oigo oyes oye escuchar escucha escucho escuchando escúchame escuché
+hand: mano manos manita dedos dedo
+hand-grabbing: abrázame agarra agárrame sujetar
+person-arms-spread: abrazo abrazos abrazar abrazarte abrazarme brazos abrazados
+hand-waving: hola adiós chao despedida
+hand-tap: tocar tócame toca tocando tocarte tocarme
+hands-praying: dios rezar rezo rezando oración oraciones señor santo bendición bendita bendito bendecido alabanza fe aleluya
+cross: jesús cristo jesucristo cruz
+handshake: amistad promesa promesas prometo prometiste
+users: amigo amiga amigos amigas
+users-three: familia gente
+footprints: pasos huellas huella pies pie descalza
+person-simple-walk: caminar camino camina caminando caminé caminos caminante andando andar
+person-simple-run: correr corre corro corriendo corrí
+person-simple-swim: nadar nadando
+baby: bebé niño niña niños niñas bebito bebita
+brain: mente pienso pensar pensando piensas piensa pensé pensamiento pensamientos cerebro cabeza
+bone: huesos hueso
+skull: muerte morir muero muerto muerta mueres murió muriendo morirme matar matando veneno calavera moriría
+heartbeat: vida vidas vivir vivo viviendo latido latidos latir
+heart: corazón corazones corazoncito amor amores amorcito amar amo amas amaba amaré amarte amarme amado amada amando amante amantes ámame enamorado enamorada enamorados enamorarme enamoré beso besos besar besarte besito besitos besando bésame querer quererte cariño
+heart-break: despecho desamor
+gift: regalo regalos sorpresa
+smiley: sonrisa sonrisas sonreír sonríe sonríes feliz felices felicidad alegría alegre alegres risa risas reír riendo
+smiley-sad: triste tristes tristeza tristezas llorar lloro llora lloras llorando lloré lloraba lloraré llorarás llanto pena penas
+smiley-angry: odio odiar odias odiarte rabia furia
+smiley-nervous: miedo miedos temor temores
+confetti: fiesta fiestas carnaval celebrar parranda
+crown: rey reyes reina reinas corona princesa príncipe trono
+sword: guerra guerras espada batalla batallas soldado guerrero guerrera
+bomb: bomba bombas dinamita
+target: flecha flechas
+trophy: ganar ganador campeón campeones gané victoria
+barbell: fuerza fuerzas
+bandaids: dolor dolores duele duelen dolía herida heridas herido cicatriz cicatrices sanar curar
+airplane-tilt: avión aviones vuelo vuelos
+rocket-launch: cohete
+car: carro carros coche coches conducir manejando ferrari
+truck: camión troca
+bus: autobús guagua
+train: tren trenes
+motorcycle: motocicleta moto motora
+boat: barco barcos bote navegar navío
+anchor: ancla puerto
+road-horizon: calle calles carretera autopista sendero
+map-trifold: mapa
+suitcase-rolling: maleta maletas viajar viaje viajes viajando
+house: casa casas hogar casita
+buildings: ciudad ciudades edificio
+castle-turret: castillo castillos palacio
+church: iglesia
+door-open: puerta puertas
+key: llave llaves
+lock-key: candado
+bed: cama camas dormir dormido dormida duermo duermes duerme durmiendo dormí almohada sábanas insomnio
+lightbulb: luz luces foco
+stairs: escalera escaleras
+music-notes: canción canciones música melodía melodías cancioncita ritmo ritmos
+microphone-stage: cantar canto canta cantando cantas cantaré cantante voz voces micrófono
+guitar: guitarra guitarras
+piano-keys: piano
+radio: radio
+speaker-high: ruido sonido volumen bocinas
+speaker-slash: silencio silencios callado callada cállate
+disco-ball: bailar baila bailo bailas bailando bailemos bailé baile bailes bailarina bailarín discoteca disco
+film-slate: película películas cine
+television: televisión tele
+camera: foto fotos fotografía cámara
+image: retrato
+images: recuerdo recuerdos recordar recuerda recordando recuerdas memorias memoria
+megaphone: gritar grito gritos grita gritando
+bell-ringing: campana campanas
+paint-brush: pintar pintura
+palette: colores color
+pen-nib: escribir escribo escribí escribiendo escribirte poema poemas poeta poesía
+book-open: libro libros leer historia historias página páginas cuento
+envelope: carta cartas correo
+chat-circle-dots: hablar hablo habla hablas hablando háblame palabra palabras mensaje mensajes
+phone-call: llámame llamada llamadas llamar llamando
+device-mobile: teléfono celular
+link: cadena cadenas
+magnifying-glass: buscar busco buscando buscarte buscaba búscame encontrar encontré encontrarte
+question: pregunta preguntas pregunto misterio
+graduation-cap: escuela
+money: dinero plata billete billetes lana rico millones millonario pesos
+coins: oro monedas moneda
+sketch-logo: diamante diamantes joya joyas perla perlas
+treasure-chest: tesoro tesoros
+coffee: café cafecito
+wine: vino copa copas
+beer-bottle: cerveza cervezas botella botellas borracho borracha borrachera
+martini: trago tragos beber bebiendo bebida
+brandy: tequila aguardiente whisky
+champagne: champaña
+fork-knife: comer comida hambre
+cake: pastel cumpleaños
+cigarette: cigarro cigarros cigarrillo humo fumar fumando
+pill: droga drogas medicina
+first-aid-kit: doctor
+bird: pájaro pájaros ave aves paloma palomas volar vuela vuelo volando volaré alas ala libertad gaviota ruiseñor
+butterfly: mariposa mariposas
+cat: gato gata gatos gatita
+dog: perro perros perra perrito
+fish: pez peces
+horse: caballo caballos
+paw-print: león leona lobo loba tigre fiera
+ghost: fantasma fantasmas
+dress: vestido falda
+t-shirt: camisa ropa
+sneaker: zapatos zapatillas
+high-heel: tacones
+scissors: tijeras
+magic-wand: magia mágico mágica hechizo bruja
+game-controller: juego juegos jugar jugando
+peace: paz
+door-open: puerta puertas

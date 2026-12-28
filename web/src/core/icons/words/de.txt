@@ -1,0 +1,132 @@
+sun: sonne sonnenschein sonnenlicht sonnenstrahl tage sommer
+sun-horizon: sonnenaufgang sonnenuntergang morgen abend morgenrot horizont
+moon: mond mondlicht vollmond mondschein
+moon-stars: nacht nächte nachts mitternacht dunkelheit dunkel
+cloud-moon: traum träume träumen träumst träumt geträumt alptraum
+star: stern sterne sternen sternenhimmel
+shooting-star: sternschnuppe wünsche
+sparkle: funkeln glänzen glitzer leuchten leuchtet strahlen wunder
+planet: planet universum weltall galaxie
+globe-hemisphere-west: welt welten erde
+cloud: wolke wolken
+cloud-sun: himmel paradies
+cloud-rain: regen regnet regentropfen
+cloud-lightning: sturm gewitter donner
+lightning: blitz blitze energie elektrisch
+snowflake: schnee schneit winter eis kalt kälte frost
+cloud-fog: nebel
+wind: wind winde atem atmen atme luft
+rainbow: regenbogen
+waves: wasser ozean welle wellen fluss
+drop: träne tränen blut blute blutet tropfen schweiß
+fire: feuer flamme flammen brennt brennen brenne hölle asche
+thermometer-hot: heiß hitze fieber
+umbrella: regenschirm
+tree: baum bäume
+tree-evergreen: wald wälder weihnachten tannenbaum
+island: insel strand
+leaf: herbst blatt blätter
+plant: wurzeln samen
+flower: blume blumen rose rosen frühling garten blüte blüten
+clover: glücksklee
+cactus: wüste
+mountains: berg berge bergen
+hourglass: warten warte wartest wartet gewartet augenblick moment momente geduld
+clock: zeit zeiten uhr stunde stunden minute minuten
+timer: sekunden sekunde
+alarm: wecker aufwachen wach
+calendar-blank: heute woche wochen wochenende monat jahr jahre jahren montag dienstag mittwoch donnerstag freitag samstag sonntag januar februar juni juli oktober dezember
+clock-counter-clockwise: gestern
+infinity: ewigkeit ewig unendlich unendlichkeit
+eye: auge augen blick blicke sehen sehe siehst sieht gesehen schau schauen
+eye-slash: blind verstecken versteckt unsichtbar
+ear: ohr ohren hören höre hörst hört
+hand: hand hände händen finger
+hand-grabbing: halten festhalten
+person-arms-spread: umarmung umarmen armen
+hand-waving: hallo tschüss lebewohl auf-wiedersehen
+hand-tap: berühren berührung
+hands-praying: gott beten bete gebet glaube glauben heilig segen
+handshake: freundschaft versprechen versprochen
+users: freund freunde freunden freundin
+users-three: familie leute menschen
+footprints: schritte füße fuß spuren
+person-simple-walk: spazieren
+person-simple-run: laufen lauf laufe renn rennen renne
+person-simple-swim: schwimmen
+baby: baby kinder kindheit
+brain: gedanken denken denke denk denkst kopf gehirn verstand
+skull: tod tot sterben sterbe stirbt gestorben
+heartbeat: leben lebe lebst lebt herzschlag lebendig
+heart: herz herzen liebe lieben liebst liebt geliebt verliebt liebling kuss küsse küssen küss küsst schatz leidenschaft
+heart-break: liebeskummer herzschmerz
+gift: geschenk geschenke
+smiley: lächeln lächelst lachen lache lachst glücklich freude fröhlich
+smiley-sad: traurig traurigkeit weinen weine weinst weint geweint einsamkeit
+smiley-angry: wut hass hasse wütend zorn
+smiley-nervous: angst ängste
+confetti: party feiern feier
+crown: könig königin krone prinz prinzessin
+sword: krieg schwert soldat schlacht
+bomb: bombe
+trophy: gewinnen sieg sieger
+barbell: stark stärke kraft
+bandaids: schmerz schmerzen wunde wunden narben narbe
+airplane-tilt: flugzeug
+rocket-launch: rakete
+car: auto autos fahren fahre fährst
+train: zug züge
+boat: schiff schiffe boote
+anchor: anker hafen
+road-horizon: strasse strassen straße straßen autobahn
+suitcase-rolling: koffer reise reisen
+house: haus häuser zuhause heimat
+buildings: stadt städte
+church: kirche
+door-open: tür türen
+key: schlüssel
+bed: bett schlaf schlafen schlafe schläfst schläft kissen
+lightbulb: licht lichter
+stairs: treppe
+music-notes: lieder musik melodie melodien
+microphone-stage: singen singe singt singst stimme stimmen
+guitar: gitarre
+piano-keys: klavier
+speaker-high: lauter lärm
+speaker-slash: stille schweigen leise
+disco-ball: tanz tanzen tanze tanzt tanzfläche
+camera: foto fotos
+image: bild bilder
+images: erinnerung erinnerungen
+megaphone: schrei schreie schreien
+pen-nib: schreiben schreibe gedicht
+book-open: buch bücher geschichte geschichten seiten
+envelope: brief briefe
+chat-circle-dots: reden sprechen worte wort wörter nachricht
+device-mobile: telefon handy
+link: ketten
+magnifying-glass: suche suchen finden gefunden
+question: frage fragen
+graduation-cap: schule
+money: geld
+coins: gold münze
+sketch-logo: diamant diamanten
+coffee: kaffee
+wine: wein
+beer-bottle: bier flasche flaschen betrunken
+martini: trinken trinke trinkt
+bread: brot
+cigarette: zigarette zigaretten rauch rauchen
+bird: vogel vögel fliegen fliege fliegt flügel freiheit
+butterfly: schmetterling schmetterlinge
+cat: katze
+dog: hund
+fish: fisch fische
+horse: pferd pferde
+paw-print: löwe tiger
+ghost: geister gespenst
+dress: kleid
+sneaker: schuhe
+magic-wand: magie zauber zaubern
+game-controller: spiel spiele spielen
+peace: frieden

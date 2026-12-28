@@ -1,0 +1,22 @@
+sun: ຕາເວັນ ພຣະອາທິດ ດວງອາທິດ
+moon: ພະຈັນ ດວງຈັນ ພຣະຈັນ ເດືອນເພັງ
+moon-stars: ກາງຄືນ ຄ່ຳຄືນ
+cloud-moon: ຝັນ ຄວາມຝັນ
+star: ດາວ ດວງດາວ
+globe-hemisphere-west: ໂລກ
+cloud-sun: ຟ້າ ທ້ອງຟ້າ
+cloud-rain: ຝົນ ສາຍຝົນ
+wind: ລົມ ສາຍລົມ
+waves: ນ້ຳ ທະເລ ແມ່ນ້ຳ
+drop: ນ້ຳຕາ
+fire: ໄຟ
+flower: ດອກໄມ້
+clock: ເວລາ
+eye: ຕາ ສາຍຕາ
+hand: ມື
+heart: ຫົວໃຈ ຮັກ ຄວາມຮັກ ໃຈ
+smiley: ຍິ້ມ
+road-horizon: ຖະໜົນ
+house: ບ້ານ ເຮືອນ
+music-notes: ເພງ
+bird: ນົກ

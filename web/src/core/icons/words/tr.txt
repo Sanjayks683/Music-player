@@ -1,0 +1,72 @@
+sun: güneş güneşi gün günler günü
+sun-horizon: sabah sabahı şafak gündoğumu günbatımı akşam akşamlar akşamı
+moon: ayışığı mehtap dolunay
+moon-stars: gece geceler geceleri gecenin karanlık karanlıkta karanlığa
+cloud-moon: rüya rüyam rüyamda rüyalar hayaller hayalim düşler kabus
+star: yıldız yıldızlar yıldızı
+globe-hemisphere-west: dünya dünyam dünyada dünyayı
+cloud: bulut bulutlar
+cloud-sun: gökyüzü gökyüzünde cennet
+cloud-rain: yağmur yağmurlar yağmurda
+cloud-lightning: fırtına fırtınalar
+lightning: şimşek yıldırım
+snowflake: karlar kış kışın buz soğuk
+wind: rüzgar rüzgâr rüzgarlar nefes nefesim nefesin nefessiz
+rainbow: gökkuşağı
+waves: deniz denizler denizde dalga dalgalar okyanus nehir ırmak suyu suda
+drop: gözyaşı gözyaşım gözyaşları gözyaşlarım kanıyor
+fire: ateş ateşi alev alevler yangın yangını yanıyorum yanıyor cehennem
+tree: ağaç ağaçlar
+tree-evergreen: orman
+island: sahil kumsal
+flower: çiçek çiçekler güller gülüm papatya bahar bahçe
+mountains: dağ dağlar dağları
+hourglass: bekle bekliyorum beklerim bekledim beklerken beklemek sabır
+clock: zaman zamanlar zamanı saat saatler dakika
+infinity: sonsuz sonsuza sonsuzluk ebedi
+calendar-blank: bugün yarın hafta yıl yıllar yıllarca pazartesi cuma cumartesi
+eye: göz gözler gözlerin gözlerim gözlerini gözlerinde gözlerimin gözümde gözüm bakış bakışlar bakışların görüyorum
+ear: kulak dinle dinliyorum
+hand: eller ellerin ellerim ellerimi ellerini elimi elini elimde parmak
+person-arms-spread: sarıl sarılmak kollarında kolların
+hand-waving: merhaba elveda hoşçakal
+hands-praying: tanrım allah allahım dua dualar
+users: arkadaş arkadaşım dost dostum dostlar
+footprints: adımlar
+person-simple-run: koş koşuyorum koştum
+skull: ölüm ölüyorum öldüm ölürüm öldür zehir
+heartbeat: hayat hayatım hayatın hayatı yaşam yaşamak
+heart: kalp kalbim kalbimi kalbimde kalbin kalbini kalbimin yürek yüreğim yüreğimde gönül gönlüm gönlümde aşk aşkım aşkın aşkı aşka sevgi sevgilim sevgili seviyorum sevdim sevda sevdam sevmek seversen öpücük öpüyorum
+smiley: gülümse gülüş gülüşün mutlu mutluluk mutluyum gülmek kahkaha
+smiley-sad: ağlama ağlıyorum ağla ağladım ağlar ağlamak üzgün hüzün keder
+smiley-nervous: korku korkuyorum korkma
+smiley-angry: nefret
+crown: kral kraliçe taç prenses
+sword: savaş kılıç
+bandaids: acılar yara yaralı yaram yaralar
+airplane-tilt: uçak
+car: araba arabam
+train: tren
+boat: gemi gemiler
+road-horizon: yol yollar yolda yolun yollarda sokak sokaklar sokaklarda cadde
+house: evim evde evimde yuva
+buildings: şehir şehirler şehrin istanbul
+door-open: kapı kapılar kapıyı
+key: anahtar
+bed: uyku uyuyorum uyku yatak yatağım uyuyamıyorum
+lightbulb: ışık ışıklar ışığım ışığı
+music-notes: şarkı şarkılar şarkım müzik türkü melodi
+microphone-stage: ses sesin sesini sesim
+speaker-slash: sessiz sessizlik
+disco-ball: dans
+images: hatıra hatıralar anılar
+chat-circle-dots: kelime kelimeler sözler sözlerin
+money: paralar
+coins: altın
+wine: şarap
+martini: içki kadeh rakı
+bird: kuş kuşlar kanat kanatlar uçuyorum özgür özgürlük
+butterfly: kelebek kelebekler
+cigarette: sigara duman
+question: soru
+magnifying-glass: arıyorum

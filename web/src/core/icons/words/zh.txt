@@ -1,0 +1,141 @@
+sun: 太阳 太陽 阳光 陽光 烈日 夏天 夏日 夏 日光 白天 晴天 盛夏 仲夏
+sun-horizon: 早晨 日出 黄昏 夕阳 夕陽 清晨 黎明 日落 早上 朝阳 朝陽 晚霞 傍晚 天亮 地平线 地平線
+moon: 月 月亮 月光 明月 圆月 圓月 月色 弯月 彎月 月儿 月兒 月圆 月圓
+moon-stars: 夜 夜晚 夜空 黑夜 今晚 今夜 深夜 午夜 黑暗 夜里 夜裡 夜色 晚上 半夜 长夜 長夜 星夜 夜幕 每夜
+cloud-moon: 梦 夢 梦想 夢想 梦境 夢境 做梦 做夢 梦里 夢裡 美梦 美夢 噩梦 梦中 夢中 梦幻
+star: 星 星星 星空 繁星 星光 满天星 滿天星 星辰
+shooting-star: 流星 愿望 願望 许愿 許願 流星雨 心愿 心願
+sparkle: 闪耀 閃耀 发光 發光 闪亮 閃亮 闪烁 閃爍 奇迹 奇蹟 烟火 煙火 烟花 煙花 灿烂 燦爛 闪闪 光芒 耀眼
+planet: 宇宙 银河 銀河 星球 星河
+globe-hemisphere-west: 世界 地球 大地 全世界 人世间
+cloud: 云 雲 云朵 雲朵 白云 白雲 乌云 烏雲 云端 雲端
+cloud-sun: 天空 蓝天 藍天 天堂 天上 天边 天邊 天际 天際 苍天
+cloud-rain: 雨 下雨 雨水 大雨 雨天 雨滴 雨中 雨夜 细雨 細雨 淋雨 雨季 风雨 風雨 雨声 烟雨 煙雨 雨后
+cloud-lightning: 暴风雨 暴風雨 雷 雷雨 狂风暴雨
+lightning: 闪电 閃電 电 電
+snowflake: 雪 下雪 冰 冬天 寒冷 雪花 白雪 飘雪 飄雪 冬季 冬 冰冷 冰雪 初雪 大雪 寒冬
+cloud-fog: 雾 霧 迷雾 迷霧
+wind: 风 風 呼吸 微风 微風 空气 空氣 晚风 晚風 清风 清風 春风 春風 风吹 風吹 海风 海風 大风
+rainbow: 彩虹
+waves: 海 大海 海洋 海浪 水 河 河流 江 波浪 海水 江水 流水 湖 浪花 大江 长江 長江 潮水 深海 海边 海邊
+drop: 泪 淚 眼泪 眼淚 泪水 淚水 血 鲜血 泪滴 淚滴 流泪 流淚 落泪 落淚 泪光 泪流 热泪 热血 汗水
+fire: 火 火焰 燃烧 燃燒 火花 烈火 烈焰 火光 地狱 地獄 灰烬 灰燼 点燃 點燃 星火
+thermometer-hot: 炎热 炎熱 滚烫 滾燙 发烫
+umbrella: 雨伞 雨傘 伞 傘
+tree: 树 樹 大树 大樹 树木 樹木 树下 樹下
+tree-evergreen: 森林 圣诞 聖誕 树林 圣诞节 聖誕節
+island: 海滩 海灘 沙滩 沙灘 岛 島 岛屿 島嶼 小岛 海岸
+flower: 花 花朵 玫瑰 鲜花 鮮花 春天 桃花 樱花 櫻花 花瓣 花开 花開 花儿 花兒 春 梅花 花香 落花 茉莉花 茉莉 盛开 盛開 绽放 綻放 花海 花园 花園 花季 百花 牡丹 梨花
+leaf: 叶 葉 秋天 树叶 樹葉 落叶 落葉 枫叶 楓葉 叶子 葉子 秋 秋叶 深秋
+flower-lotus: 荷花 莲花 蓮花
+plant: 种子 種子 发芽
+mountains: 山 高山 山顶 山頂 山峰 雪山 大山 青山 山川 山河 群山
+cactus: 沙漠 荒漠
+grains: 麦田 麥田 田野 稻田 稻香
+hourglass: 等待 等 瞬间 瞬間 等着 等著 等候 守候 等你 刹那 剎那 一瞬间 一瞬間 耐心
+clock: 时间 時間 时钟 時鐘 分钟 分鐘 小时 小時 时光 時光 光阴 钟表
+infinity: 永远 永遠 永恒 永恆 无限 無限 无尽 無盡 天长地久 天長地久
+calendar-blank: 今天 明天 星期 周末 週末 日历 星期天 星期日
+clock-counter-clockwise: 昨天 昨日 昨夜
+alarm: 醒来 醒來 清醒 醒 闹钟 鬧鐘
+eye: 眼睛 眼 双眼 雙眼 目光 眼神 看 看见 看見 看着 看著 看到 眼里 眼裡 眼眸 眼前 望着 望著 凝视 凝視 看看 眼中 注视 双眸 眼角 眼眶 眼底
+eye-slash: 盲目 隐藏 隱藏 失明
+eye-closed: 闭上眼 闭眼 閉眼
+ear: 耳朵 听 聽 听见 聽見 听到 聽到 耳边 耳邊 倾听 傾聽 耳
+hand: 手 双手 雙手 手指 指尖 手心 牵手 牽手 手中 手里 手裡 你的手
+hand-grabbing: 抓住 握住 握紧 握緊 抓紧 抓緊 紧握 緊握
+person-arms-spread: 拥抱 擁抱 抱紧 抱緊 怀里 懷裡 怀抱 懷抱 抱 抱着 抱著 抱抱 拥入
+hand-waving: 再见 再見 你好 拜拜 挥手 揮手
+hands-praying: 祈祷 祈禱 上帝 神 祈求 佛 菩萨 菩薩 保佑 祝福 虔诚
+handshake: 约定 約定 承诺 承諾 诺言 諾言 友谊 友誼 友情 誓言
+users: 朋友 朋友们 朋友們 好朋友
+users-three: 家人 人群 人海
+footprints: 脚步 腳步 足迹 足跡 脚印 腳印 脚 腳 步伐
+person-simple-walk: 散步 行走 漫步
+person-simple-run: 奔跑 跑 逃 逃跑 飞奔 飛奔 跑步 狂奔 追逐
+person-simple-swim: 游泳
+baby: 宝贝 寶貝 孩子 宝宝 寶寶 小孩 婴儿
+brain: 脑海 腦海 思考 脑袋 腦袋 大脑
+skull: 死 死亡 毒药 毒藥 死去 坟墓 毒
+heartbeat: 心跳 生命 脉搏 人生 活着 活著 
+heart: 心 爱 愛 爱情 愛情 心里 心裡 爱你 愛你 爱我 愛我 心脏 心臟 吻 我爱你 我愛你 爱人 愛人 内心 內心 亲吻 親吻 相爱 相愛 真心 心中 恋爱 戀愛 恋人 戀人 爱心 初恋 初戀 真爱 真愛 亲爱的 親愛的 爱过 愛過 心上 情人 心动 心動 热恋 热爱 深爱 爱上 愛上 你的心 我的心 恋 戀 爱恋 亲爱 心底 心间
+heart-break: 心碎 失恋 失戀 分手 伤心 傷心
+gift: 礼物 禮物
+smiley: 微笑 笑 笑容 快乐 快樂 幸福 笑着 笑著 开心 開心 欢笑 歡笑 高兴 笑脸 笑臉 欢乐 歡樂
+smiley-sad: 哭 哭泣 悲伤 悲傷 难过 難過 忧伤 憂傷 痛哭 哭了 悲哀 忧愁 憂愁
+smiley-angry: 愤怒 憤怒 恨 仇恨
+smiley-nervous: 害怕 恐惧 恐懼 不安
+confetti: 派对 派對 狂欢 狂歡 庆祝 慶祝
+crown: 国王 國王 女王 公主 王子 王冠 皇冠 王 皇后 帝王
+sword: 战争 戰爭 剑 劍 战斗 戰鬥 刀 刀剑 战场 戰場 宝剑 江湖
+shield: 保护 保護 守护 守護
+bomb: 炸弹 炸彈 爆炸
+target: 箭 目标 目標
+trophy: 胜利 勝利 冠军 冠軍
+bandaids: 伤口 傷口 痛 伤 傷 疼 疼痛 伤痕 傷痕 心痛 痛苦 伤疤 傷疤 伤痛 受伤 受傷
+airplane-tilt: 飞机 飛機 飞行 飛行 机场 機場 纸飞机 紙飛機
+car: 车 車 汽车 汽車 开车 開車 跑车 跑車
+train: 火车 火車 列车 列車
+boat: 船 小船 船儿 帆船
+sailboat: 帆 扬帆
+bicycle: 自行车 单车 單車 脚踏车
+road-horizon: 路 街道 街 道路 公路 马路 馬路 街头 街頭 路上 路口 小路
+suitcase-rolling: 旅行 行李 流浪 旅程 旅途 远行
+house: 家 房子 回家 家里 家裡 屋檐
+buildings: 城市 都市 北京 上海 城 高楼 高樓 小城
+door-open: 门 門 门口 門口
+key: 钥匙 鑰匙
+lock-key: 锁 鎖
+bed: 睡 睡觉 睡覺 床 失眠 睡着 睡著 入睡 晚安 沉睡 枕边 枕邊 入眠 枕头 安眠
+lightbulb: 灯 燈 光 光明 灯光 燈光 灯火 燈火 路灯 路燈 烛光 燭光
+stairs: 楼梯
+music-notes: 歌 音乐 音樂 旋律 歌曲 歌声 歌聲 情歌 节奏 節奏 乐章 樂章 曲 歌谣
+microphone-stage: 唱 唱歌 声音 聲音 歌唱 歌手 唱着 唱著 嗓音 高歌
+guitar: 吉他
+piano-keys: 钢琴 鋼琴
+speaker-slash: 沉默 安静 安靜 寂静 寂靜 无声 無聲
+megaphone: 呐喊 吶喊 大喊
+disco-ball: 跳舞 舞 舞蹈 起舞 舞池 共舞
+film-slate: 电影 電影
+television: 电视
+camera: 照片 相机 相機 拍照
+images: 回忆 回憶 记忆 記憶 往事
+image: 画面 畫面
+palette: 颜色 顏色 色彩
+pen-nib: 写 寫 诗 詩 写下 寫下 诗人
+book-open: 书 書 故事 书本 童话 童話 小说 日记
+envelope: 情书 情書 信封
+chat-circle-dots: 说话 說話 话语 話語 聊天 诉说 訴說
+device-mobile: 手机 手機 电话 電話
+magnifying-glass: 寻找 尋找 寻觅 尋覓 追寻 追尋 寻
+question: 问题 問題 疑问
+graduation-cap: 学校 學校 毕业 教室
+money: 钱 錢 金钱 金錢 钞票
+coins: 黄金 黃金 金子
+sketch-logo: 钻石 鑽石 珍珠 宝石
+treasure-chest: 宝藏 寶藏
+coffee: 咖啡 茶
+wine: 酒 红酒 紅酒 酒杯 干杯
+beer-bottle: 啤酒 醉 喝醉 沉醉 酒瓶
+fork-knife: 吃饭
+cake: 蛋糕 生日
+cigarette: 香烟 香菸 抽烟 烟 菸
+pill: 药 藥 解药 解藥
+bird: 鸟 鳥 飞翔 飛翔 翅膀 飞 飛 小鸟 小鳥 自由 飞舞 飛舞 起飞 飞鸟 飛鳥 鸟儿 鳥兒 飞过 飛過 飞向 高飞
+butterfly: 蝴蝶
+cat: 猫 貓
+dog: 狗
+fish: 鱼 魚 鱼儿
+horse: 马 馬
+rabbit: 兔子
+paw-print: 狮子 獅子 老虎 狼
+feather: 羽毛
+dress: 裙子 嫁衣
+sneaker: 鞋 鞋子
+magic-wand: 魔法 魔术 魔術 咒语
+game-controller: 游戏 遊戲
+peace: 和平
+balloon: 气球 氣球
+bell-ringing: 钟声 鐘聲
+person-simple-walk: 走路
+link: 锁链

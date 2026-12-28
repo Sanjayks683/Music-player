@@ -1,0 +1,84 @@
+sun: sol dag solen solsken sommar sommaren dagar
+sun-horizon: soluppgång solnedgång morgon morgonen kväll kvällen gryning
+moon: måne månen månsken
+moon-stars: natt natten nätter nätterna midnatt mörker mörkret inatt
+cloud-moon: dröm drömmar drömmer drömma drömmen drömmarna mardröm
+star: stjärna stjärnor stjärnorna stjärnan stjärnklar
+sparkle: lyser glittrar glänser skiner
+planet: rymden universum
+globe-hemisphere-west: värld världen jorden
+cloud: moln molnen
+cloud-sun: himmel himlen himmelen paradis
+cloud-rain: regn regnet regnar
+cloud-lightning: storm stormen åska åskan
+lightning: blixt blixtar blixten
+snowflake: snö snön snöar vinter vintern iskall kall kallt
+wind: vind vinden vindar andas andetag luft luften
+rainbow: regnbåge regnbågen
+waves: hav havet vatten vattnet vågor vågorna sjö sjön älv flod
+drop: tår tårar tårarna blod blodet
+fire: eld elden lågor lågan brinner brinna helvete
+tree: träd träden trädet
+tree-evergreen: skog skogen jul julen
+island: strand stranden
+flower: blomma blommor blommorna ros rosor trädgård
+leaf: höst hösten
+mountains: berg berget bergen fjäll
+hourglass: vänta väntar väntat väntan väntade ögonblick
+clock: tid tiden klocka klockan timme timmar minut minuter
+infinity: evigt evighet evigheten oändlig
+calendar-blank: idag imorgon vecka månad måndag fredag lördag söndag
+clock-counter-clockwise: igår
+eye: öga ögon ögonen ögat blick blicken titta tittar
+ear: öron lyssna lyssnar hör höra
+hand: hand handen händer händerna fingrar
+person-arms-spread: kram kramar armar famn famnen
+hand-waving: hejdå farväl adjö
+hands-praying: gud bön bönor
+users: vän vänner vännen vänskap kompis kompisar
+users-three: familj människor
+person-simple-run: springa springer
+baby: bebis
+brain: tänka tänker tankar tanke huvud huvudet
+skull: död döden döda dö dör
+heartbeat: livet liv hjärtslag
+heart: hjärta hjärtat hjärtan hjärtats kärlek kärleken älskar älska älskade älskling älskat kyss kyssar kyssa kysser förälskad kär
+heart-break: krossat
+smiley: leende skratt skrattar skratta lycklig lycka lyckan glad glädje
+smiley-sad: gråter gråta sorg sorgen ledsen gråt
+smiley-angry: hatar
+smiley-nervous: rädd rädsla rädslan
+confetti: festen festa
+crown: kung kungen drottning krona prinsessa
+sword: krig kriget svärd
+bandaids: smärta smärtan sår såren
+car: bil bilen bilar
+train: tåg tåget
+airplane-tilt: flygplan
+boat: båt båten skepp
+road-horizon: gata gatan gator
+suitcase-rolling: resa resan
+house: hus huset hemma
+buildings: stad staden
+door-open: dörr dörren dörrar
+key: nyckel nyckeln
+bed: säng sängen sova sover somna sömn
+lightbulb: ljus ljuset lampa
+music-notes: musik musiken sång sången sånger melodi
+microphone-stage: sjunga sjunger sjöng röst rösten röster
+speaker-slash: tystnad tyst tystnaden
+disco-ball: dansa dansar dans dansen dansade
+images: minne minnen minnas
+chat-circle-dots: ord orden prata pratar
+magnifying-glass: letar leta söker
+money: pengar
+coins: guld
+coffee: kaffe
+beer-bottle: flaska
+martini: dricka dricker
+wine: vin
+bird: fågel fåglar fåglarna flyga flyger vingar frihet
+butterfly: fjäril fjärilar
+dog: hund
+horse: häst
+peace: fred
