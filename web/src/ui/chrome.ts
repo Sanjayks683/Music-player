@@ -42,8 +42,8 @@ export class Chrome {
 
   step(d: number) { const ids = THEMES.map(t => t.id), i = (ids.indexOf(store.s.theme) + d + ids.length) % ids.length; store.set({ theme: ids[i], lyricsOn: true }); this.toast(THEMES[i].name); this.poke(false); }
   toast(s: string) { this.toastEl.textContent = s; this.toastEl.classList.add('on'); clearTimeout(this.toastT); this.toastT = window.setTimeout(() => this.toastEl.classList.remove('on'), 1600); }
-  poke(show = true) { if (show && !this.shown) { this.shown = true; this.el.classList.add('on'); } clearTimeout(this.timer); this.timer = window.setTimeout(() => this.hide(), 6000); }
-  hide() { this.shown = false; this.el.classList.remove('on'); this.coverPill.classList.remove('open'); clearTimeout(this.timer); }
+  poke(show = true) { if (show && !this.shown) { this.shown = true; this.el.classList.add('on'); this.ambient.classList.add('under'); if (this.mode === 'app') this.p.stage.setLift(true); } clearTimeout(this.timer); this.timer = window.setTimeout(() => this.hide(), 6000); }
+  hide() { this.shown = false; this.el.classList.remove('on'); this.ambient.classList.remove('under'); this.p.stage.setLift(false); this.coverPill.classList.remove('open'); clearTimeout(this.timer); }
   toggle() { this.shown ? this.hide() : this.poke(); } get open() { return this.shown; }
 
   private sync() {
@@ -56,9 +56,9 @@ export class Chrome {
   }
   private tick() {
     const m = this.p.media, s = store.s, now = new Date(), idle = !m, resting = idle || (!m.playing && this.mode !== 'app');
-    const on = s.clock === 'always' || (s.clock === 'auto' && (this.mode !== 'app' || idle)); this.clock.classList.toggle('on', on); this.clock.classList.toggle('large', resting); this.ambient.classList.toggle('idle', idle);
+    const on = s.clock === 'always' || (s.clock === 'auto' && (this.mode !== 'app' || idle)); this.clock.classList.toggle('on', on); this.clock.classList.toggle('large', resting); this.ambient.classList.toggle('idle', idle); this.p.stage.setResting(!idle && resting);
     const [d, t, b] = this.clock.children as unknown as HTMLElement[]; d.textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); t.textContent = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: !s.hour24 }).replace(/\s?[AP]M/, '');
-    b.textContent = this.p.battery.level >= 0 && resting ? `${this.p.battery.level}%${this.p.battery.charging ? ' · charging' : ''}` : ''; this.hint.textContent = idle ? (this.p.source.native && !this.p.perms.listener ? 'Tap to connect your music apps' : 'Play something in any music app') : '';
+    b.textContent = this.p.battery.level >= 0 && resting ? `${this.p.battery.level}%${this.p.battery.charging ? ' · charging' : ''}` : ''; this.hint.textContent = idle ? (this.p.source.native && !this.p.perms.listener ? 'Tap to connect your music apps' : 'Play something in any music app') : resting ? `Paused · ${m.title}` : '';
     if (m && !this.seeking) { const pos = Math.min(m.duration || Infinity, this.p.stage.clock.get()); this.bar.value = String(m.duration ? pos / m.duration : 0); this.tA.textContent = time(pos); this.tB.textContent = m.duration ? time(m.duration) : ''; this.bar.style.setProperty('--p', `${m.duration ? (pos / m.duration) * 100 : 0}%`); }
     // Move everything a few pixels now and then so nothing burns into the OLED panel.
     if (s.shift) { const k = Math.floor(Date.now() / 60000), x = ((k * 7) % 13) - 6, y = ((k * 5) % 11) - 5; document.documentElement.style.setProperty('--sx', x + 'px'); document.documentElement.style.setProperty('--sy', y + 'px'); }

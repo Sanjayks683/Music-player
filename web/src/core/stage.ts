@@ -67,12 +67,19 @@ export class Stage {
   setCover(img: ImageBitmap | null) { this.img = img; this.cover?.setCover(img); }
   async setRim(o: Partial<Env['rim']>) { Object.assign(this.env.rim, o); if (this.env.rim.on && !this.rim) { const m = await import('../rim/index'); if (this.env.rim.on && !this.rim) this.rim = m.createRim(this.rimL, this.env); } else if (!this.env.rim.on && this.rim) { this.rim.destroy(); this.rim = null; this.rimL.textContent = ''; } else this.rim?.restyle(); }
 
+  /** Make room for the controls at the bottom. */
+  setLift(on: boolean) { const p = this.env.h > this.env.w; this.lyricL.style.transition = 'transform .55s cubic-bezier(.22,1,.36,1), opacity 1.1s ease'; this.lyricL.style.transform = on ? `translateY(${p ? -9 : -13}%) scale(${p ? 0.9 : 0.72})` : ''; }
+  private rest = 0; private resting = false;
+  /** Resting (paused on the lock screen): lyrics fade away, the cover sinks into the dark, and drawing nearly stops. */
+  setResting(on: boolean) { if (on === this.resting) return; this.resting = on; this.rest = 0; this.lyricL.style.transition = 'transform .55s cubic-bezier(.22,1,.36,1), opacity 1.1s ease'; this.coverL.style.transition = 'opacity 1.1s ease'; this.lyricL.style.opacity = on ? '0' : '1'; this.coverL.style.opacity = on ? '.3' : '1'; if (!on) this.jumped = true; }
+
   /** Draw one frame at song time `t`. The harness calls this directly; run() calls it from the display. */
   tick(t: number, dt: number, now: number, playing: boolean) {
     t += this.offset; const seeked = this.jumped || Math.abs(t - this.prevT) > 0.4 + dt * 2; this.jumped = false; this.prevT = t;
     const p = this.pointer; p.power = approach(p.power, p.down ? 1 : 0, dt, p.down ? 0.06 : 0.18);
     const cur = cursorAt(this.song, t), f: Frame = { t, dt, now, playing, seeked, cur, beat: this.beats.step(dt, now, playing, cur), pointer: p };
-    this.cover?.frame(f, this.themeId ? this.coverDim : 0); this.theme?.frame(f); this.rim?.frame(f);
+    if (this.resting) this.rest += dt; const awake = !this.resting || this.rest < 1.2;
+    if (awake) { this.cover?.frame(f, this.themeId ? this.coverDim : 0); this.theme?.frame(f); } this.rim?.frame(f);
     for (const l of this.leaving) { l.t += dt; l.i.frame(f); l.h.style.opacity = String(clamp(1 - l.t / 0.32)); if (l.t > 0.34) { l.i.destroy(); l.h.remove(); } } this.leaving = this.leaving.filter(l => l.t <= 0.34);
     this.onFrame?.(f);
   }
@@ -81,7 +88,7 @@ export class Stage {
     const loop = () => {
       this.raf = requestAnimationFrame(loop); const now = performance.now() / 1000, raw = now - this.last;
       this.idle = this.clock.playing || this.pointer.power > 0.02 ? 0 : this.idle + raw;
-      const cap = this.idle > 6 ? 24 : this.fps; if (cap && raw < 1 / cap - 0.003) return; this.last = now;
+      const cap = this.idle > 6 ? (this.resting ? 12 : 24) : this.fps; if (cap && raw < 1 / cap - 0.003) return; this.last = now;
       this.tick(this.clock.get(now), clamp(raw, 0, 0.1), now - this.start, this.clock.playing);
       // Too slow for the panel? Draw fewer pixels rather than drop frames.
       if (!cap || cap >= 50) { median += Math.sign(raw - median) * 0.0004; if (++frames > 120 && median > 0.0215 && this.adapt > 0.62 && now - this.slow > 3) { this.adapt *= 0.86; this.slow = now; frames = 0; median = 0.012; this.sizeDpr(); this.restyle(); } }
