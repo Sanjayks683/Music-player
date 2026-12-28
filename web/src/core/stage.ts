@@ -49,7 +49,12 @@ export class Stage {
   setColors(c: Colors) { this.env.colors = c; this.restyle(); }
   setNotch(n: Env['notch']) { const o = this.env.notch; if (o === n || (o && n && o.x === n.x && o.y === n.y && o.w === n.w && o.h === n.h)) return; this.env.notch = n; this.restyle(); }
   setBackground(css: string) { this.bg.style.background = css; }
-  async setSong(s: Song | null) { this.song = s; this.lyricL.lang = s?.lang || ''; await loadFontsFor(s, this.env.font); if (this.song !== s) return; clearShapes(); this.theme?.setSong(s); this.jumped = true; }
+  private want: Song | null = null;
+  /** The song and the style's copy of it always change together, once its fonts are ready. null clears at once. */
+  async setSong(s: Song | null) {
+    this.want = s; if (s) { await loadFontsFor(s, this.env.font); if (this.want !== s) return; clearShapes(); }
+    this.song = s; this.lyricL.lang = s?.lang || ''; this.theme?.setSong(s); this.jumped = true;
+  }
   async setFont(f: Env['font']) { await loadFontsFor(this.song, f); this.env.font = f; this.restyle(); }
   async setTheme(id: string) {
     if (id === this.themeId) return; const tok = ++this.tok; this.themeId = id;
