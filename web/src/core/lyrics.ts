@@ -1,0 +1,131 @@
+/** Finds lyrics on LRCLIB (open database, no key, every language) and picks the best match. */
+import { parseLrc, parseLyricsfile } from './lrc';
+import { buildSong, titleSong, untimedLines, type RawLine } from './timing';
+import { scriptOf } from './text';
+import type { Song } from './types';
+
+export interface TrackInfo { title: string; artist: string; album?: string; duration: number }
+export interface LrcHit { id: number; trackName: string; artistName: string; albumName: string; duration: number; instrumental: boolean; hasWordSync?: boolean; plainLyrics: string | null; syncedLyrics: string | null; lyricsfile?: string | null }
+export type ScriptPref = 'auto' | 'native' | 'latin';
+
+const API = 'https://lrclib.net/api';
+const NOISE = /\s*[([{][^)\]}]*\b(?:feat|ft|featuring|with|from|official|video|audio|lyrics?|lyrical|remaster(?:ed)?|version|live|hd|hq|4k|8k|soundtrack|ost|film|movie|visuali[sz]er|mv|m\/v|explicit|clean|deluxe|edit|mix|remix|bonus|full song|teaser|slowed|reverb)\b[^)\]}]*[)\]}]/giu;
+const TAIL = /\s+[-–—]\s+(?:from\b.*|(?:\d{4}\s+)?remaster(?:ed)?.*|live\b.*|single\b.*|radio edit.*|.*\bversion|bonus track.*|official\b.*|lyrical?\b.*|.*\bsoundtrack.*)$/iu;
+
+export const cleanTitle = (s: string) => {
+  const c = s.replace(NOISE, '').replace(TAIL, '').replace(/\s+(?:feat|ft)\.?\s.*$/iu, '').replace(/\s*[|｜].*$/u, '').replace(/\s*(?:official\s+)?(?:music|lyric(?:al)?|full)?\s*(?:video|audio)(?:\s+song)?\s*$/iu, '').trim();
+  return c || s.trim();
+};
+export const firstArtist = (s: string) => s.replace(/\s*-\s*Topic$/i, '').split(/\s*(?:,|;|&|\/|\bfeat\.?|\bft\.?|\bfeaturing\b|\bwith\b|\bx\b|、|·|•)\s*/iu)[0].trim() || s.trim();
+
+const fold = (s: string) => s.normalize('NFKD').replace(/\p{M}+/gu, m => (/[\u0300-\u036f]/.test(m) ? '' : m)).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
+/** 0..1 similarity from shared character pairs; works for any script. */
+export function similar(a: string, b: string): number {
+  const x = fold(a), y = fold(b); if (!x || !y) return 0; if (x === y) return 1;
+  const grams = (s: string) => { const m = new Map<string, number>(); const c = [...s.replace(/ /g, '')]; if (c.length === 1) m.set(c[0], 1); for (let i = 0; i < c.length - 1; i++) { const g = c[i] + c[i + 1]; m.set(g, (m.get(g) ?? 0) + 1); } return m; };
+  const p = grams(x), q = grams(y); let hit = 0, n = 0;
+  for (const [g, k] of p) { hit += Math.min(k, q.get(g) ?? 0); n += k; } for (const k of q.values()) n += k;
+  const dice = (2 * hit) / (n || 1);
+  return Math.max(dice, x.length > 3 && y.length > 3 && (` ${x} `.includes(` ${y} `) || ` ${y} `.includes(` ${x} `)) ? 0.85 : 0);
+}
+
+export function scoreHit(h: LrcHit, t: TrackInfo, pref: ScriptPref = 'auto'): number {
+  const title = Math.max(similar(cleanTitle(h.trackName), cleanTitle(t.title)), similar(h.trackName, t.title));
+  const arts = t.artist.split(/\s*(?:,|;|&|\/|、|·|•)\s*/u).filter(Boolean);
+  const artist = Math.max(similar(h.artistName, t.artist), ...arts.map(a => similar(h.artistName, a)), 0);
+  // Titles written in another script (Tamil vs romanised) can't be compared; lean on artist and length.
+  const cross = scriptOf(h.trackName) !== scriptOf(t.title);
+  const titleOk = cross ? Math.max(title, artist > 0.6 ? 0.55 : 0) : title;
+  const dd = t.duration > 0 ? Math.abs(h.duration - t.duration) : 3;
+  let s = titleOk * 40 + artist * 28;
+  s += dd <= 1.5 ? 24 : dd <= 3 ? 20 : dd <= 6 ? 11 : dd <= 12 ? -2 : dd <= 25 ? -18 : -40;
+  if (h.hasWordSync) s += 9; if (h.syncedLyrics || h.lyricsfile) s += 12; else if (h.plainLyrics) s -= 8; else if (!h.instrumental) s -= 60;
+  if (titleOk < 0.35) s -= 40; if (artist < 0.2 && dd > 3) s -= 20;
+  if (pref !== 'auto') { const latin = scriptOf((h.plainLyrics ?? h.syncedLyrics ?? '').replace(/\[[\d:.]+\]/g, '').slice(0, 600)) === 'latin'; s += (pref === 'latin') === latin ? 14 : 0; }
+  return s;
+}
+export const ACCEPT = 58;
+
+async function get<T>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T | null> {
+  for (let tryNo = 0; tryNo < 3; tryNo++) {
+    try {
+      const r = await fetch(`${API}/${path}?${new URLSearchParams(params)}`, { signal });
+      if (r.status === 404) return null;
+      if (r.ok) return (await r.json()) as T;
+      if (r.status !== 429 && r.status < 500) return null;
+    } catch (e) { if (signal?.aborted) throw e; if (tryNo === 2) throw e; }
+    await new Promise(r => setTimeout(r, 500 * 2 ** tryNo));
+  }
+  throw new Error('lyrics service unavailable');
+}
+
+/** Every plausible match, best first. Used by automatic lookup and the "choose lyrics" sheet. */
+export async function findLyrics(t: TrackInfo, pref: ScriptPref = 'auto', signal?: AbortSignal): Promise<{ hit: LrcHit; score: number }[]> {
+  const title = cleanTitle(t.title), artist = firstArtist(t.artist), seen = new Map<number, LrcHit>();
+  const add = (hs: LrcHit[] | LrcHit | null) => { for (const h of Array.isArray(hs) ? hs : hs ? [hs] : []) if (h?.id) seen.set(h.id, h); };
+  const rank = (info = t) => [...seen.values()].map(hit => ({ hit, score: scoreHit(hit, info, pref) })).sort((a, b) => b.score - a.score);
+  const first = [get<LrcHit[]>('search', { track_name: title, artist_name: artist }, signal)];
+  if (t.duration > 0 && t.artist) first.push(get<LrcHit>('get', { track_name: t.title, artist_name: t.artist, album_name: t.album ?? '', duration: String(Math.round(t.duration)) }, signal).then(h => (h ? [h] : [])));
+  const res = await Promise.allSettled(first);
+  if (res.every(r => r.status === 'rejected')) throw (res[0] as PromiseRejectedResult).reason;
+  res.forEach(r => r.status === 'fulfilled' && add(r.value));
+  let best = rank();
+  if (!best.length || best[0].score < ACCEPT + 14) {
+    add(await get<LrcHit[]>('search', { q: `${title} ${artist}`.trim() }, signal)); best = rank();
+    if (!best.length || best[0].score < ACCEPT) { add(await get<LrcHit[]>('search', { track_name: title }, signal)); best = rank(); }
+  }
+  // Video apps report "Artist - Song" as the title and a channel as the artist.
+  const m = cleanTitle(t.title).match(/^(.{2,}?)\s+[-–—:]\s+(.{2,})$/u);
+  if (m && (!best.length || best[0].score < ACCEPT)) for (const [a, s] of [[m[1], m[2]], [m[2], m[1]]]) {
+    const info = { ...t, title: s, artist: a };
+    add(await get<LrcHit[]>('search', { track_name: cleanTitle(s), artist_name: firstArtist(a) }, signal));
+    const r = rank(info); if (r.length && r[0].score >= ACCEPT) return r;
+  }
+  return best;
+}
+
+export function songFromHit(h: LrcHit, t: TrackInfo): Song | null {
+  const base = { id: `lrclib:${h.id}`, title: t.title, artist: t.artist, album: t.album, duration: t.duration || h.duration };
+  const lf = h.lyricsfile ? parseLyricsfile(h.lyricsfile) : null;
+  const lrc = !lf && h.syncedLyrics ? parseLrc(h.syncedLyrics) : null;
+  const src = lf ?? lrc;
+  const song = src ? buildSong({ ...base, lang: lf?.lang, lines: src.lines, sync: src.word ? 'word' : 'line' })
+    : h.plainLyrics ? buildSong({ ...base, lines: untimedLines(h.plainLyrics, base.duration), sync: 'none' }) : null;
+  return song?.lines.length ? song : null;
+}
+
+/** Song from text the person pasted or imported: LRC if stamped, otherwise spread evenly. */
+export function songFromText(text: string, t: TrackInfo): Song | null {
+  const p = parseLrc(text), lines: RawLine[] = p.lines.length ? p.lines : untimedLines(text, t.duration || 200);
+  if (!lines.length) return null;
+  return buildSong({ id: 'local', ...t, lines, sync: p.lines.length ? (p.word ? 'word' : 'line') : 'none' });
+}
+
+export const fallbackSong = (t: TrackInfo) => titleSong(cleanTitle(t.title), firstArtist(t.artist), t.duration, t.album);
+
+/* ---------- small persistent store ---------- */
+let dbp: Promise<IDBDatabase | null> | undefined;
+const db = () => (dbp ??= new Promise(res => { try { const r = indexedDB.open('afterglow', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch { res(null); } }));
+export async function load<T>(k: string): Promise<T | undefined> { const d = await db(); if (!d) return; return new Promise(res => { const r = d.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => res(r.result as T); r.onerror = () => res(undefined); }); }
+export async function save(k: string, v: unknown): Promise<void> { const d = await db(); if (!d) return; await new Promise<void>(res => { const tx = d.transaction('kv', 'readwrite'); v === undefined ? tx.objectStore('kv').delete(k) : tx.objectStore('kv').put(v, k); tx.oncomplete = tx.onerror = tx.onabort = () => res(); }); }
+
+export const trackKey = (t: TrackInfo) => `${fold(cleanTitle(t.title))}|${fold(firstArtist(t.artist))}|${Math.round((t.duration || 0) / 3)}`;
+export interface Saved { hit?: LrcHit; text?: string; offset?: number; none?: number }
+
+/** Cached lookup. `status` tells the UI exactly what happened. */
+export async function lyricsFor(t: TrackInfo, pref: ScriptPref, signal?: AbortSignal): Promise<{ song: Song; offset: number; status: 'found' | 'none' | 'offline' | 'instrumental'; hit?: LrcHit }> {
+  const key = 'lyr:' + trackKey(t), saved = await load<Saved>(key), offset = saved?.offset ?? 0;
+  if (saved?.text) { const s = songFromText(saved.text, t); if (s) return { song: s, offset, status: 'found' }; }
+  if (saved?.hit) { const s = songFromHit(saved.hit, t); if (s) return { song: s, offset, status: 'found', hit: saved.hit }; }
+  if (saved?.none && Date.now() - saved.none < 6 * 3600e3) return { song: fallbackSong(t), offset, status: 'none' };
+  try {
+    const best = (await findLyrics(t, pref, signal))[0];
+    if (best && best.score >= ACCEPT) {
+      const song = songFromHit(best.hit, t);
+      if (song) { await save(key, { ...saved, none: undefined, hit: best.hit }); return { song, offset, status: 'found', hit: best.hit }; }
+      if (best.hit.instrumental) return { song: fallbackSong(t), offset, status: 'instrumental' };
+    }
+    await save(key, { ...saved, none: Date.now() });
+    return { song: fallbackSong(t), offset, status: 'none' };
+  } catch (e) { if (signal?.aborted) throw e; return { song: fallbackSong(t), offset, status: 'offline' }; }
+}

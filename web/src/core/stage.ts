@@ -1,0 +1,91 @@
+/** Stacks the layers (background, cover, lyrics, rim light), runs the clock and hands every layer the same Frame. */
+import { approach, clamp } from './anim';
+import { BeatTracker } from './beat';
+import { loadCover, loadTheme } from './catalog';
+import { DEFAULT_COLORS } from './color';
+import { FONTS, loadFontsFor } from './fonts';
+import { clearShapes } from './layout';
+import { cursorAt } from './timing';
+import type { Colors, CoverInstance, Env, Frame, Pointer, RimInstance, Song, ThemeInstance } from './types';
+
+/** Song position that keeps running between updates from the player and absorbs small corrections invisibly. */
+export class SongClock {
+  playing = false; speed = 1; private base = 0; private at = 0; private slew = 0;
+  constructor(private clock = () => performance.now() / 1000) {}
+  /** `age` = seconds since `pos` was true. */
+  sync(pos: number, playing: boolean, speed = 1, age = 0) {
+    const now = this.clock(), truth = pos + (playing ? age * speed : 0), have = this.get(now), d = truth - have;
+    const small = playing && this.playing && speed === this.speed && Math.abs(d) < 0.25;
+    this.base = small ? have : truth; this.slew = small ? d : 0; this.at = now; this.playing = playing; this.speed = speed || 1;
+  }
+  get(now = this.clock()) { const e = now - this.at; return this.base + (this.playing ? e * this.speed : 0) + this.slew * clamp(e / 1.5); }
+}
+
+const layer = (z: number) => { const d = document.createElement('div'); d.style.cssText = `position:absolute;inset:0;z-index:${z};overflow:hidden;contain:strict`; return d; };
+export type Quality = 'high' | 'auto' | 'save';
+
+export class Stage {
+  readonly env: Env; readonly clock = new SongClock(); readonly beats = new BeatTracker();
+  readonly pointer: Pointer = { x: 0, y: 0, down: false, power: 0 };
+  song: Song | null = null; offset = 0; coverDim = 0.62; fps = 0; quality: Quality = 'auto'; themeId = ''; coverId = '';
+  /** Called after each drawn frame. */
+  onFrame?: (f: Frame) => void;
+  private bg = layer(0); private coverL = layer(1); private lyricL = layer(2); private rimL = layer(3);
+  private theme: ThemeInstance | null = null; private cover: CoverInstance | null = null; private rim: RimInstance | null = null; private leaving: { i: ThemeInstance; h: HTMLElement; t: number }[] = [];
+  private img: ImageBitmap | null = null; private raf = 0; private last = 0; private start = 0; private prevT = 0; private jumped = true; private slow = 0; private adapt = 1; private ro: ResizeObserver; private tok = 0; private ctok = 0; private idle = 0;
+
+  constructor(readonly root: HTMLElement, init: Partial<Env> = {}) {
+    if (getComputedStyle(root).position === 'static') root.style.position = 'relative'; root.style.overflow = 'hidden';
+    root.append(this.bg, this.coverL, this.lyricL, this.rimL);
+    this.env = { w: root.clientWidth || 1, h: root.clientHeight || 1, dpr: 1, colors: { ...DEFAULT_COLORS }, font: FONTS[0], scale: 1, reduceMotion: false, preview: false, opts: {}, rim: { on: false, thickness: 0.5, glow: 0.8, gradient: 2, mode: 'sync' }, ...init };
+    this.sizeDpr(); this.ro = new ResizeObserver(() => { const w = root.clientWidth, h = root.clientHeight; if (w && h && (w !== this.env.w || h !== this.env.h)) { this.env.w = w; this.env.h = h; this.sizeDpr(); this.restyle(); } }); this.ro.observe(root);
+    const move = (e: PointerEvent, down: boolean) => { const r = root.getBoundingClientRect(); this.pointer.x = e.clientX - r.left; this.pointer.y = e.clientY - r.top; this.pointer.down = down; };
+    root.addEventListener('pointerdown', e => move(e, true)); root.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || this.pointer.down) move(e, true); });
+    for (const n of ['pointerup', 'pointercancel', 'pointerleave'] as const) root.addEventListener(n, () => { this.pointer.down = false; });
+  }
+  private sizeDpr() { const cap = this.env.preview ? 1.25 : this.quality === 'high' ? 2.25 : this.quality === 'save' ? 1 : 1.6; this.env.dpr = Math.max(0.75, Math.min(window.devicePixelRatio || 1, cap) * this.adapt); }
+  setQuality(q: Quality) { this.quality = q; this.adapt = 1; this.sizeDpr(); this.restyle(); }
+  restyle() { clearShapes(); this.theme?.restyle(); this.cover?.restyle(); this.rim?.restyle(); this.jumped = true; }
+  setColors(c: Colors) { this.env.colors = c; this.restyle(); }
+  setBackground(css: string) { this.bg.style.background = css; }
+  async setSong(s: Song | null) { this.song = s; this.lyricL.lang = s?.lang || ''; await loadFontsFor(s, this.env.font); if (this.song !== s) return; clearShapes(); this.theme?.setSong(s); this.jumped = true; }
+  async setFont(f: Env['font']) { await loadFontsFor(this.song, f); this.env.font = f; this.restyle(); }
+  async setTheme(id: string) {
+    if (id === this.themeId) return; const tok = ++this.tok; this.themeId = id;
+    const mod = id ? await loadTheme(id) : null; if (tok !== this.tok) return;
+    if (this.theme) this.leaving.push({ i: this.theme, h: this.lyricL.lastElementChild as HTMLElement, t: 0 }); this.theme = null;
+    if (!mod) return; const h = layer(0); h.style.opacity = '0'; this.lyricL.append(h); this.theme = mod.create(h, this.env); this.theme.setSong(this.song); this.jumped = true;
+    h.animate([{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: this.start ? 520 : 1, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
+  }
+  async setCoverStyle(id: string) {
+    if (id === this.coverId) return; const tok = ++this.ctok; this.coverId = id; const mod = id ? await loadCover(id) : null; if (tok !== this.ctok) return;
+    const old = this.cover, oldH = this.coverL.lastElementChild as HTMLElement | null; this.cover = null;
+    if (old && oldH) { const a = oldH.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: 'forwards' }); a.onfinish = () => { old.destroy(); oldH.remove(); }; }
+    if (!mod) return; const h = layer(0); this.coverL.append(h); this.cover = mod.create(h, this.env); this.cover.setCover(this.img); h.animate([{ opacity: 0 }, { opacity: 1 }], { duration: old ? 600 : 1, fill: 'forwards' });
+  }
+  setCover(img: ImageBitmap | null) { this.img = img; this.cover?.setCover(img); }
+  async setRim(o: Partial<Env['rim']>) { Object.assign(this.env.rim, o); if (this.env.rim.on && !this.rim) { const m = await import('../rim/index'); if (this.env.rim.on && !this.rim) this.rim = m.createRim(this.rimL, this.env); } else if (!this.env.rim.on && this.rim) { this.rim.destroy(); this.rim = null; this.rimL.textContent = ''; } else this.rim?.restyle(); }
+
+  /** Draw one frame at song time `t`. The harness calls this directly; run() calls it from the display. */
+  tick(t: number, dt: number, now: number, playing: boolean) {
+    t += this.offset; const seeked = this.jumped || Math.abs(t - this.prevT) > 0.4 + dt * 2; this.jumped = false; this.prevT = t;
+    const p = this.pointer; p.power = approach(p.power, p.down ? 1 : 0, dt, p.down ? 0.06 : 0.18);
+    const cur = cursorAt(this.song, t), f: Frame = { t, dt, now, playing, seeked, cur, beat: this.beats.step(dt, now, playing, cur), pointer: p };
+    this.cover?.frame(f, this.themeId ? this.coverDim : 0); this.theme?.frame(f); this.rim?.frame(f);
+    for (const l of this.leaving) { l.t += dt; l.i.frame(f); l.h.style.opacity = String(clamp(1 - l.t / 0.32)); if (l.t > 0.34) { l.i.destroy(); l.h.remove(); } } this.leaving = this.leaving.filter(l => l.t <= 0.34);
+    this.onFrame?.(f);
+  }
+  run() {
+    if (this.raf) return; this.start ||= performance.now() / 1000; this.last = performance.now() / 1000; let median = 0.012, frames = 0;
+    const loop = () => {
+      this.raf = requestAnimationFrame(loop); const now = performance.now() / 1000, raw = now - this.last;
+      this.idle = this.clock.playing || this.pointer.power > 0.02 ? 0 : this.idle + raw;
+      const cap = this.idle > 6 ? 24 : this.fps; if (cap && raw < 1 / cap - 0.003) return; this.last = now;
+      this.tick(this.clock.get(now), clamp(raw, 0, 0.1), now - this.start, this.clock.playing);
+      // Too slow for the panel? Draw fewer pixels rather than drop frames.
+      if (!cap || cap >= 50) { median += Math.sign(raw - median) * 0.0004; if (++frames > 120 && median > 0.0215 && this.adapt > 0.62 && now - this.slow > 3) { this.adapt *= 0.86; this.slow = now; frames = 0; median = 0.012; this.sizeDpr(); this.restyle(); } }
+    }; this.raf = requestAnimationFrame(loop);
+  }
+  pause() { cancelAnimationFrame(this.raf); this.raf = 0; }
+  destroy() { this.pause(); this.ro.disconnect(); this.theme?.destroy(); this.cover?.destroy(); this.rim?.destroy(); this.leaving.forEach(l => l.i.destroy()); this.root.textContent = ''; }
+}
