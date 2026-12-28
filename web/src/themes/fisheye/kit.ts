@@ -35,9 +35,14 @@ precision highp float;
 uniform sampler2D uTex; uniform vec4 uT; uniform vec4 uCol; uniform vec3 uInk, uBoxA, uBoxB; uniform vec4 uBox; uniform vec2 uBoxY; uniform vec4 uFx;
 in vec2 vL; out vec4 o;
 vec4 soft(vec2 uv, float R, float per) {
-  float lod = log2(max(1., R * per * .4)); vec4 t = vec4(0.); float W = 0.;
-  for (int i = 0; i < 20; i++) { float r = sqrt((float(i) + .5) / 20.), g = exp(-2.2 * r * r), k = float(i) * 2.399963; t += textureLod(uTex, uv + vec2(cos(k), sin(k)) * r * R / uT.zw, lod) * g; W += g; }
+  float lod = log2(max(1., R * per * .47)); vec4 t = vec4(0.); float W = 0.;
+  for (int i = 0; i < 14; i++) { float r = sqrt((float(i) + .5) / 14.), g = exp(-2.2 * r * r), k = float(i) * 2.399963; t += textureLod(uTex, uv + vec2(cos(k), sin(k)) * r * R / uT.zw, lod) * g; W += g; }
   return t / W;
+}
+/** Coverage for a drop shadow: five reads from a level that is blurred already. Runs on every pixel of every word. */
+float veil(vec2 uv, float R, float per) {
+  float lod = log2(max(1., R * per * .62)); vec2 k = R * .5 / uT.zw, m = exp2(lod) * 1.6 / vec2(textureSize(uTex, 0)), in2 = smoothstep(vec2(0.), m, uv) * smoothstep(vec2(0.), m, 1. - uv); // small levels smear ink into their border: fade it out there
+  return in2.x * in2.y * (textureLod(uTex, uv, lod).a * .32 + .17 * (textureLod(uTex, uv + k * vec2(.9, .4), lod).a + textureLod(uTex, uv + k * vec2(-.4, .9), lod).a + textureLod(uTex, uv + k * vec2(-.9, -.4), lod).a + textureLod(uTex, uv + k * vec2(.4, -.9), lod).a));
 }
 void main() {
   vec2 uv = (vL - uT.xy) / uT.zw, dx = dFdx(uv), dy = dFdy(uv), fw = fwidth(vL); float per = float(textureSize(uTex, 0).x) / uT.z; vec4 t;
@@ -49,7 +54,7 @@ void main() {
   vec3 c = ink * t.a; if (uFx.z > 0.) { float s = max(t.r, max(t.g, t.b)) - min(t.r, min(t.g, t.b)); c = mix(c, t.rgb, smoothstep(.02, .12, s)); }
   float grain = (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.; // keeps the gradient free of bands
   o = vec4(c, t.a) + vec4((mix(uBoxA, uBoxB, sh) + grain) * b, b) * (1. - t.a);
-  if (uFx.y > 0.) { float g = uFx.w; vec2 q = vL - vec2(0., g * .5); vec2 z = smoothstep(-g, g, min(q - uBox.xy, uBox.zw - q)); float s = max(soft((q - uT.xy) / uT.zw, g, per).a * .8, uBox.z > uBox.x ? z.x * z.y : 0.); o.a += s * uFx.y * (1. - o.a); }
+  if (uFx.y > 0. && o.a < .99) { float g = uFx.w; vec2 q = vL - vec2(0., g * .5); vec2 z = smoothstep(-g, g, min(q - uBox.xy, uBox.zw - q)); float s = max(veil((q - uT.xy) / uT.zw, g, per) * .8, uBox.z > uBox.x ? z.x * z.y : 0.); o.a += s * uFx.y * (1. - o.a); }
   o *= uCol.a;
 }`;
 
