@@ -9,7 +9,7 @@ export type Mode = 'app' | 'lock' | 'dream';
 export interface ChromeActions { gallery(): void; settings(page?: string): void; library(): void }
 
 export class Chrome {
-  readonly el = h('div', { class: 'chrome' }); private shown = false; private timer = 0; private seeking = false; private toastT = 0;
+  readonly el = h('div', { class: 'chrome' }); private shown = false; private timer = 0; private seeking = false; private pausedAt = Date.now(); private toastT = 0;
   private title = h('div', { class: 'title', dir: 'auto' }); private artist = h('div', { class: 'artist', dir: 'auto' }); private toastEl = h('div', { class: 'toast', role: 'status' });
   private playB = button('Play or pause', [icon('play')], () => this.p.send('toggle'), 'big'); private bar = h('input', { type: 'range', min: 0, max: 1, step: 0.001, value: 0, class: 'scrub', 'aria-label': 'Song position' }); private tA = h('span'); private tB = h('span');
   private clock = h('div', { class: 'clock' }, h('div', { class: 'date' }), h('div', { class: 'time' }), h('div', { class: 'batt' })); private card = h('div', { class: 'card' }); private hint = h('div', { class: 'hint' }); private styleName = h('span', { class: 'stylename' }); private pins = h('div', { class: 'pins' });
@@ -55,8 +55,8 @@ export class Chrome {
     this.tick();
   }
   private tick() {
-    const m = this.p.media, s = store.s, now = new Date(), idle = !m, resting = idle || (!m.playing && this.mode !== 'app');
-    const on = s.clock === 'always' || (s.clock === 'auto' && (this.mode !== 'app' || idle)); this.clock.classList.toggle('on', on); this.clock.classList.toggle('large', resting); this.ambient.classList.toggle('idle', idle); this.p.stage.setResting(!idle && resting);
+    const m = this.p.media, s = store.s, now = new Date(), idle = !m, resting = idle || (!m.playing && (this.mode !== 'app' || Date.now() - this.pausedAt > 180e3)); if (!m || m.playing) this.pausedAt = Date.now();
+    const on = s.clock === 'always' || (s.clock === 'auto' && (this.mode !== 'app' || resting)); this.clock.classList.toggle('on', on); this.clock.classList.toggle('large', resting); this.ambient.classList.toggle('idle', idle); this.p.stage.setResting(!idle && resting);
     const [d, t, b] = this.clock.children as unknown as HTMLElement[]; d.textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); t.textContent = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: !s.hour24 }).replace(/\s?[AP]M/, '');
     b.textContent = this.p.battery.level >= 0 && resting ? `${this.p.battery.level}%${this.p.battery.charging ? ' · charging' : ''}` : ''; this.hint.textContent = idle ? (this.p.source.native && !this.p.perms.listener ? 'Tap to connect your music apps' : 'Play something in any music app') : resting ? `Paused · ${m.title}` : '';
     if (m && !this.seeking) { const pos = Math.min(m.duration || Infinity, this.p.stage.clock.get()); this.bar.value = String(m.duration ? pos / m.duration : 0); this.tA.textContent = time(pos); this.tB.textContent = m.duration ? time(m.duration) : ''; this.bar.style.setProperty('--p', `${m.duration ? (pos / m.duration) * 100 : 0}%`); }

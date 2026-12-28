@@ -17,7 +17,7 @@ export interface Settings {
 }
 export const DEFAULTS: Settings = {
   theme: 'fisheye-visual', lyricsOn: true, pinned: ['fisheye-visual', 'record', 'messages', 'wall'], rotate: 'off',
-  cover: '', microdots: 'bloom', dim: 0.62,
+  cover: '', microdots: 'bloom', dim: 0.48,
   matchCover: true, text: DEFAULT_COLORS.text, accent: DEFAULT_COLORS.accent, bright: DEFAULT_COLORS.bright,
   font: 'pro', scale: 1,
   rim: { on: true, thickness: 0.5, glow: 0.8, gradient: 2, mode: 'sync' }, rimOverride: false, rimA: DEFAULT_COLORS.rimA, rimB: DEFAULT_COLORS.rimB,
