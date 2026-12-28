@@ -28,7 +28,7 @@ export class Gallery {
   private tile(t: ThemeInfo) { const pic = thumb(t.id); return h('button', { type: 'button', class: 'tile', 'data-id': t.id, style: `background:${tintCss(t.tint)}`, onclick: () => { this.show(THEMES.indexOf(t)); this.el.scrollTo({ top: 0, behavior: 'smooth' }); } }, pic ? h('img', { src: pic, alt: '', loading: 'lazy' }) : null, h('span', { class: 'badge pinbadge' }, icon('push-pin')), h('span', { class: 'badge selbadge' }, icon('check'), 'Selected'), h('span', { class: 'tname' }, t.name)); }
   open(host: HTMLElement) {
     host.append(this.el); requestAnimationFrame(() => this.el.classList.add('on')); this.p.stage.pause(); const s = store.s;
-    this.stage = new Stage(this.host, { font: fontById(s.font), scale: s.scale, colors: s.matchCover ? { ...DEFAULT_COLORS } : { ...this.p.colors }, opts: { ...this.p.stage.env.opts }, reduceMotion: s.reduceMotion });
+    this.stage = new Stage(this.host, { font: fontById(s.font), scale: s.scale, colors: s.matchCover ? { ...DEFAULT_COLORS } : { ...this.p.colors }, opts: { ...this.p.stage.env.opts }, reduceMotion: s.reduceMotion }); this.stage.setScenery(s.scenery);
     const live = this.p.song && this.p.song.sync !== 'title' && this.p.media?.playing, script = this.p.song?.lines[0]?.script ?? 'latin', song = live ? this.p.song! : FIXTURES[DEMO_FOR[script] ?? 'en']();
     void this.stage.setSong(song); const c = this.stage.clock; if (live) { this.stage.offset = this.p.stage.offset; c.sync(this.p.stage.clock.get(), true); } else { c.sync(0.6, true); this.stage.onFrame = f => { if (f.t > song.lines[Math.min(6, song.lines.length) - 1].end + 1) c.sync(0.6, true); }; }
     this.stage.run(); this.show(Math.max(0, THEMES.findIndex(t => t.id === s.theme))); this.mark();

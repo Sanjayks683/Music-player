@@ -6,6 +6,7 @@ import { DEFAULT_COLORS } from './color';
 import { FONTS, loadFontsFor } from './fonts';
 import { clearShapes } from './layout';
 import { cursorAt } from './timing';
+import { createScenery, type Gesture, type SceneryInstance } from '../scenery/index';
 import type { Colors, CoverInstance, Env, Frame, Pointer, RimInstance, Song, ThemeInstance } from './types';
 
 /** Song position that keeps running between updates from the player and absorbs small corrections invisibly. */
@@ -30,13 +31,13 @@ export class Stage {
   song: Song | null = null; offset = 0; coverDim = 0.62; fps = 0; quality: Quality = 'auto'; themeId = ''; coverId = '';
   /** Called after each drawn frame. */
   onFrame?: (f: Frame) => void;
-  private bg = layer(0); private coverL = layer(1); private lyricL = layer(2); private rimL = layer(3);
-  private theme: ThemeInstance | null = null; private cover: CoverInstance | null = null; private rim: RimInstance | null = null; private leaving: { i: ThemeInstance; h: HTMLElement; t: number }[] = [];
+  private bg = layer(0); private coverL = layer(1); private sceneL = layer(2); private lyricL = layer(3); private rimL = layer(4);
+  private theme: ThemeInstance | null = null; private cover: CoverInstance | null = null; private rim: RimInstance | null = null; private scene: SceneryInstance | null = null; private posed = false; private leaving: { i: ThemeInstance; h: HTMLElement; t: number }[] = [];
   private img: ImageBitmap | null = null; private raf = 0; private last = 0; private start = 0; private prevT = 0; private jumped = true; private slow = 0; private adapt = 1; private ro: ResizeObserver; private tok = 0; private ctok = 0; private idle = 0;
 
   constructor(readonly root: HTMLElement, init: Partial<Env> = {}) {
     if (getComputedStyle(root).position === 'static') root.style.position = 'relative'; root.style.overflow = 'hidden';
-    root.append(this.bg, this.coverL, this.lyricL, this.rimL);
+    root.append(this.bg, this.coverL, this.sceneL, this.lyricL, this.rimL);
     this.env = { w: root.clientWidth || 1, h: root.clientHeight || 1, dpr: 1, colors: { ...DEFAULT_COLORS }, font: FONTS[0], scale: 1, reduceMotion: false, preview: false, opts: {}, rim: { on: false, thickness: 0.5, glow: 0.8, gradient: 2, mode: 'sync' }, notch: null, ...init };
     this.sizeDpr(); this.ro = new ResizeObserver(() => { const w = root.clientWidth, h = root.clientHeight; if (w && h && (w !== this.env.w || h !== this.env.h)) { this.env.w = w; this.env.h = h; this.sizeDpr(); this.restyle(); } }); this.ro.observe(root);
     const move = (e: PointerEvent, down: boolean) => { const r = root.getBoundingClientRect(); this.pointer.x = e.clientX - r.left; this.pointer.y = e.clientY - r.top; this.pointer.down = down; };
@@ -45,7 +46,7 @@ export class Stage {
   }
   private sizeDpr() { const cap = this.env.preview ? 1.25 : this.quality === 'high' ? 2.25 : this.quality === 'save' ? 1 : 1.6; this.env.dpr = Math.max(0.75, Math.min(window.devicePixelRatio || 1, cap) * this.adapt); }
   setQuality(q: Quality) { this.quality = q; this.adapt = 1; this.sizeDpr(); this.restyle(); }
-  restyle() { clearShapes(); this.theme?.restyle(); this.cover?.restyle(); this.rim?.restyle(); this.jumped = true; }
+  restyle() { clearShapes(); this.theme?.restyle(); this.scene?.restyle(); this.cover?.restyle(); this.rim?.restyle(); this.jumped = true; }
   setColors(c: Colors) { this.env.colors = c; this.restyle(); }
   setNotch(n: Env['notch']) { const o = this.env.notch; if (o === n || (o && n && o.x === n.x && o.y === n.y && o.w === n.w && o.h === n.h)) return; this.env.notch = n; this.restyle(); }
   setBackground(css: string) { this.bg.style.background = css; }
@@ -53,7 +54,7 @@ export class Stage {
   /** The song and the style's copy of it always change together, once its fonts are ready. null clears at once. */
   async setSong(s: Song | null) {
     this.want = s; if (s) { await loadFontsFor(s, this.env.font); if (this.want !== s) return; clearShapes(); }
-    this.song = s; this.lyricL.lang = s?.lang || ''; this.theme?.setSong(s); this.jumped = true;
+    this.song = s; this.lyricL.lang = s?.lang || ''; this.theme?.setSong(s); this.scene?.setSong(s); this.jumped = true;
   }
   async setFont(f: Env['font']) { await loadFontsFor(this.song, f); this.env.font = f; this.restyle(); }
   async setTheme(id: string) {
@@ -72,11 +73,14 @@ export class Stage {
   setCover(img: ImageBitmap | null) { this.img = img; this.cover?.setCover(img); }
   async setRim(o: Partial<Env['rim']>) { Object.assign(this.env.rim, o); if (this.env.rim.on && !this.rim) { const m = await import('../rim/index'); if (this.env.rim.on && !this.rim) this.rim = m.createRim(this.rimL, this.env); } else if (!this.env.rim.on && this.rim) { this.rim.destroy(); this.rim = null; this.rimL.textContent = ''; } else this.rim?.restyle(); }
 
+  /** Weather, sparks and gestures that act out the words behind any style. The Story style brings its own. */
+  setScenery(on: boolean) { if (on === !!this.scene) return; if (on) { this.scene = createScenery(this.sceneL, this.env); this.scene.setSong(this.song); } else { this.scene?.destroy(); this.scene = null; this.sceneL.textContent = ''; this.pose(null); } this.jumped = true; }
+  private pose(g: Gesture | null) { const st = this.lyricL.style; if (!g) { if (this.posed) { st.translate = st.rotate = st.scale = st.filter = ''; this.posed = false; } return; } this.posed = true; st.translate = `${g.x.toFixed(2)}px ${g.y.toFixed(2)}px`; st.rotate = `${g.rot.toFixed(4)}rad`; st.scale = g.scale.toFixed(4); }
   /** Make room for the controls at the bottom. */
   setLift(on: boolean) { const p = this.env.h > this.env.w; this.lyricL.style.transition = 'transform .55s cubic-bezier(.22,1,.36,1), opacity 1.1s ease'; this.lyricL.style.transform = on ? `translateY(${p ? -9 : -13}%) scale(${p ? 0.9 : 0.72})` : ''; }
   private rest = 0; private resting = false;
   /** Resting (paused on the lock screen): lyrics fade away, the cover sinks into the dark, and drawing nearly stops. */
-  setResting(on: boolean) { if (on === this.resting) return; this.resting = on; this.rest = 0; this.lyricL.style.transition = 'transform .55s cubic-bezier(.22,1,.36,1), opacity 1.1s ease'; this.coverL.style.transition = 'opacity 1.1s ease'; this.lyricL.style.opacity = on ? '0' : '1'; this.coverL.style.opacity = on ? '.3' : '1'; if (!on) this.jumped = true; }
+  setResting(on: boolean) { if (on === this.resting) return; this.resting = on; this.rest = 0; this.lyricL.style.transition = 'transform .55s cubic-bezier(.22,1,.36,1), opacity 1.1s ease'; this.coverL.style.transition = this.sceneL.style.transition = 'opacity 1.1s ease'; this.sceneL.style.opacity = on ? '0' : '1'; this.lyricL.style.opacity = on ? '0' : '1'; this.coverL.style.opacity = on ? '.3' : '1'; if (!on) this.jumped = true; }
 
   /** Draw one frame at song time `t`. The harness calls this directly; run() calls it from the display. */
   tick(t: number, dt: number, now: number, playing: boolean) {
@@ -84,7 +88,7 @@ export class Stage {
     const p = this.pointer; p.power = approach(p.power, p.down ? 1 : 0, dt, p.down ? 0.06 : 0.18);
     const cur = cursorAt(this.song, t), f: Frame = { t, dt, now, playing, seeked, cur, beat: this.beats.step(dt, now, playing, cur), pointer: p };
     if (this.resting) this.rest += dt; const awake = !this.resting || this.rest < 1.2;
-    if (awake) { this.cover?.frame(f, this.themeId ? this.coverDim : 0); this.theme?.frame(f); } this.rim?.frame(f);
+    if (awake) { this.cover?.frame(f, this.themeId ? this.coverDim : 0); if (this.scene) { const own = this.themeId === 'story'; this.sceneL.style.visibility = own ? 'hidden' : ''; this.pose(own ? null : this.scene.frame(f)); } this.theme?.frame(f); } this.rim?.frame(f);
     for (const l of this.leaving) { l.t += dt; l.i.frame(f); l.h.style.opacity = String(clamp(1 - l.t / 0.32)); if (l.t > 0.34) { l.i.destroy(); l.h.remove(); } } this.leaving = this.leaving.filter(l => l.t <= 0.34);
     this.onFrame?.(f);
   }
@@ -100,5 +104,5 @@ export class Stage {
     }; this.raf = requestAnimationFrame(loop);
   }
   pause() { cancelAnimationFrame(this.raf); this.raf = 0; }
-  destroy() { this.pause(); this.ro.disconnect(); this.theme?.destroy(); this.cover?.destroy(); this.rim?.destroy(); this.leaving.forEach(l => l.i.destroy()); this.root.textContent = ''; }
+  destroy() { this.pause(); this.ro.disconnect(); this.theme?.destroy(); this.cover?.destroy(); this.rim?.destroy(); this.scene?.destroy(); this.leaving.forEach(l => l.i.destroy()); this.root.textContent = ''; }
 }

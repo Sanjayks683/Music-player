@@ -5,7 +5,7 @@ import { DEFAULT_COLORS } from '../core/color';
 
 export interface NativeConfig { autoAod: boolean; aodOnlyCharging: boolean; wakeOnPlay: boolean; stopAfterPauseMin: number; beat: boolean; allowApps: string[] | null }
 export interface Settings {
-  theme: string; lyricsOn: boolean; pinned: string[]; rotate: 'off' | 'pinned' | 'all';
+  theme: string; lyricsOn: boolean; pinned: string[]; /** off = stay with one style, song = verse/chorus/bridge get styles that fit, pinned/all = another one per song */ rotate: 'off' | 'song' | 'pinned' | 'all'; scenery: boolean;
   cover: string; microdots: string; dim: number;
   matchCover: boolean; text: string; accent: string; bright: string;
   font: string; scale: number;
@@ -16,7 +16,7 @@ export interface Settings {
   script: ScriptPref; latency: number; native: NativeConfig; welcomed: boolean;
 }
 export const DEFAULTS: Settings = {
-  theme: 'fisheye-visual', lyricsOn: true, pinned: ['fisheye-visual', 'record', 'messages', 'wall'], rotate: 'off',
+  theme: 'story', lyricsOn: true, pinned: ['story', 'fisheye-visual', 'record', 'messages'], rotate: 'off', scenery: true,
   cover: '', microdots: 'bloom', dim: 0.48,
   matchCover: true, text: DEFAULT_COLORS.text, accent: DEFAULT_COLORS.accent, bright: DEFAULT_COLORS.bright,
   font: 'pro', scale: 1,

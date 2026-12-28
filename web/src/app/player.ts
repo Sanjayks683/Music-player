@@ -4,7 +4,9 @@ import { DEFAULT_COLORS, fromHsl, hex, paletteOf } from '../core/color';
 import { fontById } from '../core/fonts';
 import { THEMES } from '../core/catalog';
 import { fallbackSong, findLyrics, load, lyricsFor, save, songFromHit, songFromText, trackKey, type LrcHit, type Saved, type TrackInfo } from '../core/lyrics';
+import { read, sectionAt } from '../core/meaning';
 import type { Colors, Song } from '../core/types';
+import { castFor, styleOf, type Cast } from './director';
 import { store, type Settings } from './settings';
 import { makeSource, type Media, type Perms, type Track } from './source';
 
@@ -13,11 +15,16 @@ export class Player extends EventTarget {
   readonly source = makeSource(); media: Media | null = null; song: Song | null = null; status: LyricStatus = 'idle'; hit?: LrcHit; offset = 0;
   perms: Perms = { listener: false, overlay: false, audio: false, library: false, notifications: false, battery: false }; battery = { level: -1, charging: false }; library: Track[] = []; img: ImageBitmap | null = null; colors: Colors = DEFAULT_COLORS;
   private trackId = ''; private artId = ''; private ctl?: AbortController; private lookedUpWith = 0;
+  /** Styles cast for this song when "Fits the song" is on; null while the person's own pick rules. */
+  private cast: Cast | null = null; private onStage = '';
+  /** The style showing now, which may be the director's choice. */
+  get themeNow() { return this.onStage || store.s.theme; }
   constructor(readonly stage: Stage) { super(); store.on((s, ch) => this.apply(s, ch)); }
   private say(n = 'change') { this.dispatchEvent(new Event(n)); }
 
   start() {
     this.apply(store.s, null);
+    let last = 0; this.stage.onFrame = f => { if (f.now - last > 0.2 || f.seeked) { last = f.now; this.direct(f.t); } };
     this.source.start({
       media: m => void this.onMedia(m), spectrum: b => this.stage.beats.feed(b), perms: p => { this.perms = p; this.say(); }, battery: b => { this.battery = b; this.say(); }, library: t => { this.library = t; this.say('library'); }, notch: n => { this.stage.setNotch(n); const r = document.documentElement.style; r.setProperty('--nt', n && n.y < 4 && n.w > n.h ? n.h + 'px' : '0px'); r.setProperty('--nl', n && n.x < 4 && n.h > n.w ? n.w + 'px' : '0px'); },
       visible: on => { on ? this.stage.run() : this.stage.pause(); this.say(); },
@@ -45,7 +52,7 @@ export class Player extends EventTarget {
     const wait = setTimeout(() => { if (this.status === 'loading' && !ctl.signal.aborted) void this.stage.setSong(fallbackSong(t)); }, 900);
     try { const r = await lyricsFor(t, store.s.script, ctl.signal); if (ctl.signal.aborted) return; this.hit = r.hit; this.offset = r.offset; this.setSong(r.song, r.status); } catch { /* a newer track took over */ } finally { clearTimeout(wait); }
   }
-  private setSong(s: Song, st: LyricStatus) { this.song = s; this.status = st; this.stage.offset = this.offset + store.s.latency; void this.stage.setSong(s); this.say(); }
+  private setSong(s: Song, st: LyricStatus) { this.song = s; this.status = st; this.cast = store.s.rotate === 'song' && s.lines.length ? castFor(read(s)) : null; this.stage.offset = this.offset + store.s.latency; void this.stage.setSong(s); this.say(); }
   retry() { if (this.media && !this.media.song) { void load<Saved>('lyr:' + trackKey(this.track!)).then(async v => { await save('lyr:' + trackKey(this.track!), { ...v, none: undefined, hit: undefined }); void this.lookup(this.media!); }); } }
   candidates() { return findLyrics(this.track!, store.s.script); }
   async choose(h: LrcHit) { const t = this.track!, s = songFromHit(h, t); if (!s) return; await save('lyr:' + trackKey(t), { hit: h, offset: 0 } satisfies Saved); this.hit = h; this.offset = 0; this.setSong(s, 'found'); }
@@ -57,6 +64,14 @@ export class Player extends EventTarget {
     try { img = m.image ? await m.image() : m.art ? await createImageBitmap(await (await fetch(m.art)).blob()) : null; } catch { img = null; }
     if (this.artId !== id || (this.media && this.media.art !== id)) return; this.img = img; this.stage.setCover(img); this.recolor(); this.say('art');
   }
+  /** Follow the song's sections, changing style a moment before a new one is sung. */
+  private direct(t = this.stage.clock.get() + this.stage.offset) {
+    const s = store.s, want = this.cast && this.song ? styleOf(this.cast, sectionAt(read(this.song), t + 0.45)) : s.theme; this.show(s.lyricsOn ? want : '');
+  }
+  private show(id: string) {
+    if (this.onStage === id && this.stage.themeId === id) return; this.onStage = id; const info = THEMES.find(t => t.id === id); this.stage.env.opts.scenery = info?.fixed ? 'soft' : 'full';
+    this.stage.setTheme(id).catch(e => { console.error(e); if (store.s.theme !== THEMES[1].id) store.set({ theme: THEMES[1].id }); }); this.say();
+  }
   recolor() {
     const s = store.s; let c: Colors;
     if (this.img) c = paletteOf(this.img); else if (this.media) { let h = 0; for (const ch of this.media.title + this.media.artist) h = (h * 31 + ch.codePointAt(0)!) % 360; c = { text: hex(fromHsl([h, 0.4, 0.72])), accent: hex(fromHsl([h, 0.5, 0.5])), bright: '#ffffff', bg: '#07080b', rimA: hex(fromHsl([h, 0.9, 0.6])), rimB: hex(fromHsl([h + 55, 0.9, 0.62])), swatches: [] }; } else c = { ...DEFAULT_COLORS };
@@ -64,7 +79,7 @@ export class Player extends EventTarget {
     if (s.rimOverride) c = { ...c, rimA: s.rimA, rimB: s.rimB };
     this.colors = c; this.stage.setColors(c); this.say('colors');
   }
-  private rotate() { const s = store.s; if (s.rotate === 'off') return; const pool = (s.rotate === 'pinned' && s.pinned.length > 1 ? s.pinned : THEMES.map(t => t.id)).filter(x => x !== s.theme); if (pool.length) store.set({ theme: pool[Math.floor(Math.random() * pool.length)] }); }
+  private rotate() { const s = store.s; if (s.rotate === 'off' || s.rotate === 'song') return; const pool = (s.rotate === 'pinned' && s.pinned.length > 1 ? s.pinned : THEMES.map(t => t.id)).filter(x => x !== s.theme); if (pool.length) store.set({ theme: pool[Math.floor(Math.random() * pool.length)] }); }
 
   private apply(s: Settings, ch: Set<keyof Settings> | null) {
     const has = (...k: (keyof Settings)[]) => !ch || k.some(x => ch.has(x)), st = this.stage;
@@ -72,7 +87,9 @@ export class Player extends EventTarget {
     if (has('scale', 'microdots', 'reduceMotion')) st.restyle();
     if (has('font')) void st.setFont(fontById(s.font)); if (has('quality') && (ch || s.quality !== 'auto')) st.setQuality(s.quality); if (has('fps')) st.fps = s.fps;
     if (has('dim')) st.coverDim = s.dim; if (has('latency')) st.offset = this.offset + s.latency;
-    if (has('theme', 'lyricsOn')) st.setTheme(s.lyricsOn ? s.theme : '').catch(e => { console.error(e); if (s.theme !== THEMES[0].id) store.set({ theme: THEMES[0].id }); });
+    // Picking a style by hand wins until the next song.
+    if (ch?.has('theme')) this.cast = null; if (ch?.has('rotate')) this.cast = s.rotate === 'song' && this.song?.lines.length ? castFor(read(this.song)) : null;
+    if (has('theme', 'lyricsOn', 'rotate')) this.direct(); if (has('scenery')) st.setScenery(s.scenery);
     if (has('cover')) st.setCoverStyle(s.cover).catch(console.error);
     if (has('rim')) void st.setRim(s.rim); if (has('matchCover', 'text', 'accent', 'bright', 'rimOverride', 'rimA', 'rimB')) this.recolor();
     if (has('native')) this.send('config', s.native); if (has('keepAwake')) this.send('keepAwake', { on: s.keepAwake }); if (has('brightness')) this.send('brightness', { v: s.brightness }); if (has('orientation')) this.send('orientation', { mode: s.orientation });

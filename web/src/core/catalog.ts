@@ -1,7 +1,8 @@
 import type { CoverModule, ThemeModule } from './types';
-export type Group = 'Kinetic type' | 'Motion scenes' | 'Magnetic' | 'Phone screens';
+export type Group = 'Made for the song' | 'Kinetic type' | 'Motion scenes' | 'Magnetic' | 'Phone screens';
 export interface ThemeInfo { id: string; name: string; group: Group; blurb: string; /** grainy gradient behind the gallery tile: shadow, body, glow */ tint: [string, string, string]; /** keeps its own colours */ fixed?: boolean }
 export const THEMES: ThemeInfo[] = [
+  { id: 'story', name: 'Story', group: 'Made for the song', blurb: 'Every word acts out what it means, in a world made for this one song.', tint: ['#120a2a', '#5b2fb0', '#ff8f5a'] },
   { id: 'ship', name: 'Ship', group: 'Kinetic type', blurb: 'Words land one by one on a wall that drifts in 3D.', tint: ['#0a1a38', '#1d6aa5', '#d9854a'] },
   { id: 'fisheye', name: 'Fisheye', group: 'Kinetic type', blurb: 'A tight stack of three words, bulging through a lens.', tint: ['#1d0f48', '#a92f76', '#ee8a5c'] },
   { id: 'visual', name: 'Visual', group: 'Kinetic type', blurb: 'A centred stack, with an icon for every word that has one.', tint: ['#0b2a25', '#2f9a7e', '#d9c565'] },

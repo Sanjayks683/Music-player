@@ -15,7 +15,7 @@ function fakeSpectrum(t: number) { const ph = (t * 2) % 1, kick = Math.exp(-ph *
 const ready = (async () => {
   if (q.has('cover')) { const img = await demoCover(get('cover', 'sunset')); stage.setCover(img); if (get('colors') !== 'default') stage.setColors(paletteOf(img)); }
   await stage.setSong(FIXTURES[get('song', 'en')]()); if (get('coverstyle')) await stage.setCoverStyle(get('coverstyle'));
-  if (q.has('rim')) await stage.setRim({ on: true }); if (get('theme')) await stage.setTheme(get('theme')); if (q.has('dim')) stage.coverDim = +get('dim');
+  if (q.has('rim')) await stage.setRim({ on: true }); if (get('theme')) await stage.setTheme(get('theme')); if (q.has('scenery')) stage.setScenery(true); if (q.has('dim')) stage.coverDim = +get('dim');
 })();
 /** Switch song in place, as happens during playback. */
 window.__song = async id => { await ready; await stage.setSong(id ? FIXTURES[id]() : null); return stage.song?.lines.map(l => [l.start, l.end]) ?? []; };

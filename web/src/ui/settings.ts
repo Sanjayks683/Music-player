@@ -27,13 +27,14 @@ export class SettingsSheet {
   private draw() { const pg = this.pages.find(x => x[0] === this.page)!; this.body.replaceChildren(h('h2', {}, pg[1]), ...(pg[2]().filter(Boolean) as HTMLElement[])); }
 
   private look(): Kid[] { return [
-    row('Style', 'Browse all nineteen with a live preview.', h('button', { type: 'button', class: 'btn wide', onclick: () => { this.close(); this.act.gallery(); } }, 'Open styles')),
+    row('Style', 'Browse all twenty with a live preview.', h('button', { type: 'button', class: 'btn wide', onclick: () => { this.close(); this.act.gallery(); } }, 'Open styles')),
     slider('Size', '', 0.6, 1.6, 0.05, () => S().scale, v => set({ scale: v }), v => Math.round(v * 100) + '%'),
     head('Font'), h('div', { class: 'fonts' }, FONTS.map(f => h('button', { type: 'button', class: S().font === f.id ? 'on' : '', style: `font-family:${f.family.replace(/"/g, "'")};font-weight:${f.weight}`, onclick: () => { set({ font: f.id }); this.draw(); } }, h('span', {}, f.label), S().font === f.id ? icon('check') : null))),
     head('Colours'), toggle('Match the album cover', 'Colours follow whatever is playing.', () => S().matchCover, v => { set({ matchCover: v }); this.draw(); }),
     ...(S().matchCover ? [] : [color('Lyric text', () => S().text, v => set({ text: v })), color('Highlight', () => S().accent, v => set({ accent: v })), color('Word being sung', () => S().bright, v => set({ bright: v })), row('', '', h('button', { type: 'button', class: 'btn wide', onclick: () => { set({ text: DEFAULT_COLORS.text, accent: DEFAULT_COLORS.accent, bright: DEFAULT_COLORS.bright }); this.draw(); } }, 'Reset colours'))]),
     h('p', { class: 'note' }, 'Messages, Money, Map and Notifications always keep their own colours.'),
-    choice('Change style by itself', 'A new style whenever the song changes.', [['off', 'Off'], ['pinned', 'Pinned'], ['all', 'All']], () => S().rotate, v => set({ rotate: v }))]; }
+    choice('Change style by itself', 'Fits the song gives verse, chorus and bridge a style each, chosen from what the song is about. The others pick a new one per song.', [['off', 'Off'], ['song', 'Fits the song'], ['pinned', 'Pinned'], ['all', 'Any']], () => S().rotate, v => set({ rotate: v })),
+    toggle('Act out the words', 'Rain falls when they sing about rain. Works behind every style, in every language the app understands.', () => S().scenery, v => set({ scenery: v }))]; }
   private cover(): Kid[] { return [
     choice('Behind the lyrics', '', [['', 'Black'], ...COVERS.map(c => [c.id, c.name] as [string, string])], () => S().cover, v => { set({ cover: v }); this.draw(); }), h('p', { class: 'note' }, S().cover ? COVERS.find(c => c.id === S().cover)!.blurb : 'True black. Uses the least power and is kindest to the panel.'),
     S().cover === 'microdots' && choice('Dots react with', '', [['bloom', 'Bloom'], ['nodes', 'Nodes'], ['off', 'Still']], () => S().microdots, v => set({ microdots: v })),

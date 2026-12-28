@@ -1,1 +1,54 @@
-# Music-player
+# Afterglow
+
+An always-on music display for the Samsung Galaxy Tab S9 Ultra. It follows whatever you play in Spotify, YouTube Music, JioSaavn, Samsung Music or any other player, finds the lyrics, and performs them word by word: in the app, over the lock screen when the display turns off, and as a screensaver on the charger.
+
+- **Story**: every word acts out what it means, in a world made for that one song.
+- **19 more lyric styles**: kinetic type, motion scenes, magnetic dots, phone screens.
+- **5 cover styles** and an **edge light** that moves with the beat and flows around the camera notch.
+- **Every language**: Tamil, Hindi, Telugu, Malayalam, Kannada, Bengali, Punjabi, Arabic, Japanese, Korean, Chinese, Thai and more, including right-to-left and joined scripts.
+- Real word-by-word timing where the lyrics service has it, estimated inside each line where it doesn't.
+
+## Install on the tablet
+
+1. Open `release/Afterglow.apk` from this repository on the tablet and allow your browser to install apps when asked.
+2. Open Afterglow. It shows **Player status** with what still needs allowing:
+
+| Allow | Why | Where it is |
+|---|---|---|
+| Notification access | To see which song is playing. Needed. | The button opens it. **If it is greyed out**: Settings → Apps → Afterglow → ⋮ → *Allow restricted settings*, then try again. |
+| Display over other apps | So lyrics can come up when the screen turns off | The button opens it |
+| Microphone ("record audio") | Android's name for reading the sound the tablet plays, for the beat. The microphone is never used. | A prompt |
+| Unrestricted battery | So One UI doesn't put it to sleep | A prompt |
+| Music and audio | Only for playing files stored on the tablet | A prompt |
+
+3. Play a song in any music app and press the power button once: the lyrics take over. Press it again to really turn the screen off.
+4. For the charger or a dock: Settings → Display → Screen saver → **Afterglow lyrics**.
+
+Android doesn't let any app replace Samsung's own Always On Display. Afterglow appears over the lock screen instead.
+
+## Using it
+
+Tap for controls. Flick sideways or use the arrows for the next style. In the magnetic styles, hover the S Pen over the dots. **Settings → Lyrics and timing** shifts the words for Bluetooth delay, picks another version of the lyrics, or takes your own.
+
+## How it is made
+
+| Folder | What |
+|---|---|
+| `web/src/core` | Lyrics search, timing, text in every script, meaning, colours, beat, the stage |
+| `web/src/themes`, `covers`, `rim`, `scenery` | Everything you see |
+| `web/src/app`, `ui` | The player, gallery, settings |
+| `android` | The Android app that hosts it: media sessions, lock screen, screensaver, beat capture, local files |
+| `docs` | Engine contract, style spec, bridge between the two halves |
+
+```sh
+cd web && npm ci && npm run build        # the engine
+cd ../android && ./gradlew assembleRelease   # the APK, with the engine inside
+```
+
+Tests: `npx vitest run` and `node tools/audit.mjs` in `web/` (every style in 20 languages), `./gradlew test` in `android/`. `npm run dev` runs it in a browser with demo songs.
+
+The APK is signed with a personal key kept in this repository so that new versions install over old ones. Don't use that key for anything you publish.
+
+## Credits
+
+The look of many styles follows two desktop apps by the same developer, [Verci](https://verci.xyz) and [Lumn](https://trylumn.xyz); if you use a Mac or PC, they are worth buying. This is an independent personal project with its own code and artwork, not connected to them. Lyrics come from [LRCLIB](https://lrclib.net). Icons: Phosphor (MIT). Fonts: Inter, Nunito, Source Serif, Arimo, Figtree, Jost, Bodoni Moda, JetBrains Mono, Noto (SIL OFL / Apache). Word data: Unicode CLDR.

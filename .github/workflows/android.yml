@@ -1,9 +1,10 @@
 name: Android app
 
+# Runs when started by hand (Actions → Android app → Run workflow) or for a version tag such as v1.1.0.
 on:
-  push:
-    branches: ["**"]
   workflow_dispatch:
+  push:
+    tags: ["v*"]
 
 permissions:
   contents: read
