@@ -17,7 +17,9 @@ const ready = (async () => {
   await stage.setSong(FIXTURES[get('song', 'en')]()); if (get('coverstyle')) await stage.setCoverStyle(get('coverstyle'));
   if (q.has('rim')) await stage.setRim({ on: true }); if (get('theme')) await stage.setTheme(get('theme')); if (q.has('dim')) stage.coverDim = +get('dim');
 })();
-declare global { interface Window { __go: (t: number, warm?: number, fps?: number) => Promise<number[]>; __ready: Promise<void>; __stage: Stage } }
+/** Switch song in place, as happens during playback. */
+window.__song = async id => { await ready; await stage.setSong(id ? FIXTURES[id]() : null); return stage.song?.lines.map(l => [l.start, l.end]) ?? []; };
+declare global { interface Window { __song: (id: string) => Promise<number[][]>; __go: (t: number, warm?: number, fps?: number) => Promise<number[]>; __ready: Promise<void>; __stage: Stage } }
 window.__stage = stage; window.__ready = ready;
 /** Play from t-warm to t at a fixed rate and leave the last frame on screen. Returns per-frame CPU ms. */
 window.__go = async (t, warm = 2.5, fps = 60) => { await ready; const ms: number[] = [], n = Math.round(warm * fps); for (let i = 0; i <= n; i++) { const at = t - (n - i) / fps; now += 1 / fps; stage.beats.feed(fakeSpectrum(at)); const a = performance.now(); stage.tick(at, 1 / fps, now, true); ms.push(performance.now() - a); if (i % 30 === 29) await new Promise(r => setTimeout(r)); } await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return ms; };

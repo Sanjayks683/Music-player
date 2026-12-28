@@ -27,3 +27,19 @@ it(`shows the right picture (${flat.length} words)`, () => { const bad = flat.fi
 it(`leaves everyday words alone (${NO.length} words)`, () => { expect(NO.filter(w => iconFor(w)).map(w => `${w} → ${iconFor(w)!.id}`)).toEqual([]); });
 it('is fast', () => { const ws = Object.values(FIXTURES).flatMap(f => f().words.map(w => w.text)); iconFor('x'); const t = performance.now(); for (let i = 0; i < 50; i++) for (const w of ws) iconFor(w); expect((performance.now() - t) / (50 * ws.length)).toBeLessThan(0.05); });
 it('prints a sample', () => { for (const s of ['Hold my heart like a paper plane', 'मेरा दिल ये चाँद सितारे', 'மழை பெய்யும் இரவில் உன் கண்கள்', '달빛 아래 너를 기다려', 'قلبي يا قمر الليل', 'Wait another minute']) console.log(s.split(' ').map(w => { const i = iconFor(w); return i ? `${w}[${i.id}]` : w; }).join(' ')); });
+import { ICONS } from '../src/core/icons/data';
+it('every outline is a well-formed path that fills its box', () => {
+  const need: Record<string, number> = { m: 2, l: 2, h: 1, v: 1, c: 6, s: 4, q: 4, t: 2, a: 7, z: 0 };
+  for (const [id, d] of ICONS) {
+    let x = 0, y = 0, sx = 0, sy = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const [, c, args] of d.matchAll(/([a-zA-Z])([^a-zA-Z]*)/g)) {
+      const k = need[c.toLowerCase()], rel = c !== c.toUpperCase(), n: number[] = []; let i = 0;
+      // Arc flags may be glued to the next number ("0,01.5"), so read them one digit at a time.
+      while (i < args.length) { const rest = args.slice(i).replace(/^[\s,]+/, ''); i = args.length - rest.length; if (!rest) break; const m = (k === 7 && (n.length % 7 === 3 || n.length % 7 === 4) ? /^[01]/ : /^[-+]?(?:\d+\.?\d*|\.\d+)/).exec(rest); expect(m, `${id}: ${rest.slice(0, 20)}`).toBeTruthy(); n.push(+m![0]); i += m![0].length; }
+      expect(k === undefined ? -1 : k ? n.length % k : n.length, `${id}: ${c}${args}`).toBe(0);
+      if (!k) { x = sx; y = sy; continue; }
+      for (let j = 0; j < n.length; j += k) { const u = c.toLowerCase(), a = n.slice(j, j + k), ox = rel ? x : 0, oy = rel ? y : 0; if (u === 'h') x = ox + a[0]; else if (u === 'v') y = oy + a[0]; else { x = ox + a[k - 2]; y = oy + a[k - 1]; } if (u === 'm' && !j) { sx = x; sy = y; } x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    }
+    expect(x0 >= -4 && y0 >= -4 && x1 <= 260 && y1 <= 260 && Math.max(x1 - x0, y1 - y0) > 110, `${id} spans ${[x0, y0, x1, y1].map(Math.round)}`).toBe(true);
+  }
+});

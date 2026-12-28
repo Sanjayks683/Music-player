@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Afterglow</title>
+<style>
+html,body{height:100%;margin:0;background:#000;color:#cfd6ff;font:20px/1.5 system-ui,sans-serif}
+body{display:grid;place-items:center;text-align:center}
+h1{font-size:44px;margin:0 0 8px;background:linear-gradient(90deg,#4d7dff,#e04dff);-webkit-background-clip:text;color:transparent}
+p{margin:4px 24px;opacity:.75}
+</style>
+</head>
+<body>
+<main>
+<h1>Afterglow</h1>
+<p>This build has no web engine inside.</p>
+<p>Run <code>npm ci &amp;&amp; npm run build</code> in <code>web/</code>, then build the app again.</p>
+<p id="now"></p>
+</main>
+<script>
+const now = document.getElementById('now');
+window.__native = (type, p) => { if (type === 'media') now.textContent = p ? `${p.title} · ${p.artist} (${p.appLabel})` : 'Nothing playing'; };
+window.AfterglowNative?.send('ready', '{}');
+</script>
+</body>
+</html>

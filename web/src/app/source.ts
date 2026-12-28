@@ -6,7 +6,7 @@ export interface Media { key: string; title: string; artist: string; album: stri
 export interface Track { id: number; title: string; artist: string; album: string; duration: number; art: string }
 export interface Perms { listener: boolean; overlay: boolean; audio: boolean; library: boolean; notifications: boolean; battery: boolean }
 export interface Handlers { media(m: Media | null): void; spectrum(b: Float32Array): void; perms(p: Perms): void; battery(b: { level: number; charging: boolean }): void; library(t: Track[]): void; visible(on: boolean): void; notch(r: { x: number; y: number; w: number; h: number } | null): void }
-export interface Source { readonly native: boolean; start(h: Handlers): void; send(name: string, data?: object): void }
+export interface Source { readonly native: boolean; start(h: Handlers): void; send(name: string, data?: object): void; /** Players seen so far. */ apps(): { app: string; label: string }[] }
 
 interface Bridge { send(name: string, json: string): void; get(name: string): string }
 declare global { interface Window { AfterglowNative?: Bridge; __native?: (type: string, payload: unknown) => void; __spec?: (hex: string) => void; __back?: () => boolean } }
@@ -20,6 +20,7 @@ class NativeSource implements Source {
     try { const s = JSON.parse(this.b.get('state') || '{}'); if (s.perms) h.perms(s.perms); if (s.battery) h.battery(s.battery); if (s.notch) h.notch(s.notch); h.media(s.media ?? null); } catch { h.media(null); }
     this.send('ready');
   }
+  apps() { try { return JSON.parse(this.b.get('apps') || '[]') ?? []; } catch { return []; } }
   send(name: string, data: object = {}) { try { this.b.send(name, JSON.stringify(data)); } catch { /* shell went away */ } }
 }
 
@@ -27,6 +28,7 @@ class DemoSource implements Source {
   readonly native = false; private i = 0; private pos = 0; private at = 0; private on = true; private vol = 0.6; private h!: Handlers;
   private ids = ['en', 'ta', 'hi', 'ja', 'mix', 'ar', 'ko', 'te', 'es', 'zh', 'th', 'ru', 'rap'];
   start(h: Handlers) { this.h = h; this.at = performance.now(); h.perms({ listener: true, overlay: true, audio: true, library: true, notifications: true, battery: true }); h.battery({ level: 84, charging: true }); this.emit(); setInterval(() => { if (this.on && this.now() > FIXTURES[this.ids[this.i]]().duration) this.go(1); }, 500); }
+  apps() { return []; }
   private now() { return this.pos + (this.on ? (performance.now() - this.at) / 1000 : 0); }
   private mark(p = this.now()) { this.pos = Math.max(0, p); this.at = performance.now(); }
   private go(d: number) { this.i = (this.i + d + this.ids.length) % this.ids.length; this.mark(0); this.emit(); }

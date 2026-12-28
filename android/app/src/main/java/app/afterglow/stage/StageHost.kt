@@ -1,0 +1,447 @@
+package app.afterglow.stage
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.net.Uri
+import android.os.SystemClock
+import android.util.Log
+import android.view.HapticFeedbackConstants
+import android.view.KeyEvent
+import android.view.View
+import android.webkit.ConsoleMessage
+import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import androidx.core.graphics.Insets
+import androidx.core.net.toUri
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.webkit.WebViewAssetLoader
+import app.afterglow.Battery
+import app.afterglow.BuildConfig
+import app.afterglow.Permissions
+import app.afterglow.TAG
+import app.afterglow.app
+import app.afterglow.core.Box
+import app.afterglow.core.Json
+import app.afterglow.core.Notch
+import app.afterglow.local.LocalPlayerService
+import app.afterglow.mainHandler
+import app.afterglow.media.ArtStore
+import app.afterglow.media.Media
+import org.json.JSONObject
+import java.io.ByteArrayInputStream
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Owns the web view that draws everything, and speaks the bridge protocol of docs/BRIDGE.md with it. The app, the lock
+ * screen and the screensaver each have one. Main thread only, except where noted.
+ *
+ * Call [show] and [hide] with the screen's visibility and [destroy] at the end.
+ */
+class StageHost(private val context: Context, private val mode: Mode, private val shell: Shell) {
+    private val app = context.app
+    val view = StageFrame(context, swipeLeaves = mode != Mode.APP)
+    val screen = StageWindow(shell, view, mode) { app.config.value.pauseLimitMs }
+
+    private var web: WebView? = null
+    private var visible = false
+    private var destroyed = false
+    /** The page has asked for its state and listens from now on. */
+    private var ready = false
+    private var crashes = 0
+    private var crashedAt = 0L
+
+    /** False while anything but our own page is on screen. That should be never; this is the second lock on the door. */
+    @Volatile
+    var trusted = false
+        private set
+
+    @Volatile
+    private var notch: Map<String, Any?>? = null
+
+    private val onMedia = { m: Media? ->
+        screen.onPlaying(m?.playing == true)
+        push("media", m?.toMap())
+    }
+    private val onBattery = { b: Battery -> push("battery", b.toMap()) }
+    private val onLibrary = { json: String -> pushRaw("library", json) }
+
+    private val specBusy = AtomicBoolean()
+    private val onSpectrum: (String) -> Unit = { hex ->
+        // On the beat thread. If the main thread is behind, drop frames instead of queueing them.
+        if (specBusy.compareAndSet(false, true)) {
+            mainHandler.post {
+                specBusy.set(false)
+                if (visible && ready) web?.evaluateJavascript("window.__spec&&__spec(\"$hex\")", null)
+            }
+        }
+    }
+
+    init {
+        view.onTouch = screen::onTouch
+        view.onSwipeUp = shell::leave
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            // Only now is it known which display this is, and with it which refresh rates there are.
+            override fun onViewAttachedToWindow(v: View) = screen.update()
+            override fun onViewDetachedFromWindow(v: View) = Unit
+        })
+        view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateNotch() }
+        ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
+            // Make room for the on-screen keyboard and for the title bar of a DeX window. Nothing else moves the page.
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            val caption = insets.getInsets(WindowInsetsCompat.Type.captionBar())
+            v.setPadding(0, caption.top, 0, ime.bottom)
+            v.post(::updateNotch)
+            WindowInsetsCompat.Builder(insets)
+                .setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE)
+                .setInsets(WindowInsetsCompat.Type.captionBar(), Insets.NONE)
+                .build()
+        }
+        app.power.onChange(onBattery)
+        app.library.onChange(onLibrary)
+        createWeb()
+    }
+
+    // Lifecycle
+
+    fun show() {
+        if (visible || destroyed) return
+        visible = true
+        if (web == null) createWeb()
+        web?.onResume()
+        web?.requestFocus()
+        app.hub.onChange(onMedia)
+        app.hub.watch(true)
+        app.beat.attach(onSpectrum)
+        screen.show(app.hub.playing)
+        push("visible", mapOf("on" to true))
+        pushAll()
+    }
+
+    fun hide() {
+        if (!visible) return
+        visible = false
+        app.beat.detach(onSpectrum)
+        app.hub.watch(false)
+        app.hub.offChange(onMedia)
+        screen.hide()
+        push("visible", mapOf("on" to false))
+        web?.onPause()
+    }
+
+    fun destroy() {
+        if (destroyed) return
+        hide()
+        destroyed = true
+        app.power.offChange(onBattery)
+        app.library.offChange(onLibrary)
+        dropWeb()
+    }
+
+    /** The window is in front: hide the bars again and send the keyboard to the page. */
+    fun onFocus() {
+        screen.immersive()
+        web?.let { if (!it.hasFocus()) it.requestFocus() }
+    }
+
+    /** Permissions may have changed while the user was in the settings. */
+    fun pushPermissions() = push("perms", Permissions.snapshot(context))
+
+    private fun pushAll() {
+        push("notch", notch)
+        pushPermissions()
+        push("battery", app.power.battery.toMap())
+        push("media", app.hub.media?.toMap())
+    }
+
+    // Web view
+
+    private val loader = WebViewAssetLoader.Builder()
+        .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
+        .addPathHandler("/art/", app.art)
+        .build()
+
+    @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
+    private fun createWeb() {
+        if (destroyed || web != null) return
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+        val w = try {
+            WebView(context)
+        } catch (e: RuntimeException) {
+            // The system web view is missing for a moment while it is being updated.
+            Log.w(TAG, "No web view available", e)
+            retryLater()
+            return
+        }
+        web = w
+        w.setBackgroundColor(Color.BLACK)
+        w.overScrollMode = View.OVER_SCROLL_NEVER
+        w.isVerticalScrollBarEnabled = false
+        w.isHorizontalScrollBarEnabled = false
+        // The page is dark already. (Algorithmic darkening is off unless asked for.)
+        w.isForceDarkAllowed = false
+        // A long press is a gesture for the page, except in a text field, where it brings up "Paste".
+        w.setOnLongClickListener { w.hitTestResult.type != WebView.HitTestResult.EDIT_TEXT_TYPE }
+        w.isHapticFeedbackEnabled = false
+        w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true)
+        w.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            allowFileAccess = false
+            allowContentAccess = false
+            mediaPlaybackRequiresUserGesture = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            textZoom = 100
+            useWideViewPort = true
+            loadWithOverviewMode = false
+            setSupportZoom(false)
+            builtInZoomControls = false
+            setSupportMultipleWindows(false)
+            javaScriptCanOpenWindowsAutomatically = false
+            setGeolocationEnabled(false)
+            safeBrowsingEnabled = false
+        }
+        w.webViewClient = Client()
+        w.webChromeClient = Chrome()
+        w.addJavascriptInterface(JsBridge(this), "AfterglowNative")
+        view.addView(w, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        screen.content = w
+        trusted = true
+        w.loadUrl("$PAGE?mode=${mode.id}")
+    }
+
+    private fun dropWeb() {
+        ready = false
+        trusted = false
+        val w = web ?: return
+        web = null
+        screen.content = null
+        view.removeView(w)
+        w.removeJavascriptInterface("AfterglowNative")
+        w.destroy()
+    }
+
+    private val recreate = Runnable {
+        if (visible && web == null) {
+            createWeb()
+            web?.requestFocus()
+        }
+    }
+
+    /** Waits longer each time if the page keeps crashing. When hidden, [show] will build a new one. */
+    private fun retryLater() {
+        val now = SystemClock.elapsedRealtime()
+        crashes = if (now - crashedAt > 60_000) 1 else crashes + 1
+        crashedAt = now
+        mainHandler.removeCallbacks(recreate)
+        mainHandler.postDelayed(recreate, (250L shl (crashes - 1).coerceAtMost(6)))
+    }
+
+    private inner class Client : WebViewClient() {
+        override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+            // `ready` stays as it is: on a busy main thread the page's own message can overtake this call.
+            trusted = url != null && isOurs(url.toUri())
+        }
+
+        /** Nothing leads away from our page. */
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = !isOurs(request.url)
+
+        /** Runs on a thread of the web view. Our files come from the APK, lyrics from their one server, the rest is refused. */
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+            val url = request.url
+            val page = request.isForMainFrame || request.requestHeaders["Accept"]?.contains("text/html") == true
+            return when {
+                isOurs(url) -> loader.shouldInterceptRequest(url)?.takeIf { it.data != null } ?: ArtStore.missing()
+                url.scheme == "https" && url.host == LYRICS_HOST && !page -> null
+                url.scheme == "data" || url.scheme == "blob" -> null
+                else -> {
+                    Log.w(TAG, "Refused a request to ${url.scheme}://${url.host}")
+                    WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+                }
+            }
+        }
+
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            Log.w(TAG, "Web renderer gone, crashed=${detail.didCrash()}")
+            if (view === web) {
+                dropWeb()
+                retryLater()
+            } else {
+                view.destroy()
+            }
+            // True: handled. Otherwise the system would end the whole app.
+            return true
+        }
+    }
+
+    private inner class Chrome : WebChromeClient() {
+        override fun onPermissionRequest(request: PermissionRequest) = request.deny()
+
+        override fun onConsoleMessage(m: ConsoleMessage): Boolean {
+            if (BuildConfig.DEBUG || m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                Log.println(
+                    if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) Log.ERROR else Log.DEBUG,
+                    TAG,
+                    "web: ${m.message()} (${m.sourceId().substringAfterLast('/')}:${m.lineNumber()})",
+                )
+            }
+            return true
+        }
+    }
+
+    private fun isOurs(u: Uri) = u.scheme == "https" && u.host == WebViewAssetLoader.DEFAULT_DOMAIN
+
+    // Native to web
+
+    private fun push(type: String, payload: Map<String, Any?>?) = pushRaw(type, Json.encode(payload))
+
+    private fun pushRaw(type: String, json: String) {
+        if (ready) web?.evaluateJavascript("window.__native&&__native(\"$type\",$json)", null)
+    }
+
+    private fun updateNotch() {
+        if (destroyed) return
+        val target: View = web ?: view
+        val rects = view.rootWindowInsets?.displayCutout?.boundingRects.orEmpty()
+        val at = IntArray(2).also(target::getLocationInWindow)
+        val next = Notch.toCss(
+            rects.map { Box(it.left, it.top, it.right, it.bottom) },
+            Box(at[0], at[1], at[0] + target.width, at[1] + target.height),
+            view.resources.displayMetrics.density,
+        )
+        if (next == notch) return
+        notch = next
+        push("notch", next)
+    }
+
+    // Web to native
+
+    /** Synchronous questions from the page. Called on the bridge thread, so it only touches thread-safe state. */
+    fun answer(name: String): String = when (name) {
+        "state" -> Json.encode(
+            linkedMapOf(
+                "media" to app.hub.media?.toMap(),
+                "perms" to Permissions.snapshot(app),
+                "battery" to app.power.battery.toMap(),
+                "mode" to mode.id,
+                "config" to app.config.value.toMap(),
+                "notch" to notch,
+            ),
+        )
+        "library" -> {
+            if (!app.library.loaded) app.library.scan(onlyIfNeeded = true)
+            app.library.json
+        }
+        "apps" -> Json.encode(app.hub.knownApps)
+        "version" -> Json.encode(BuildConfig.VERSION_NAME)
+        else -> "null"
+    }
+
+    fun onMessage(name: String, data: JSONObject) {
+        if (destroyed) return
+        val hub = app.hub
+        when (name) {
+            "ready" -> {
+                ready = true
+                push("visible", mapOf("on" to visible))
+                pushAll()
+                if (app.library.loaded) pushRaw("library", app.library.json) else app.library.scan(onlyIfNeeded = true)
+            }
+            "play" -> hub.play()
+            "pause" -> hub.pause()
+            "toggle" -> hub.toggle()
+            "next" -> hub.next()
+            "prev" -> hub.previous()
+            "seek" -> hub.seek(data.optDouble("pos"))
+            "skip" -> hub.skip(data.optDouble("by", 0.0))
+            "volume" -> hub.setVolume(data.optDouble("v"))
+            "openPlayer" -> shell.openScreen(hub::openPlayer)
+            "keepAwake" -> screen.keepAwake = data.optBoolean("on")
+            "brightness" -> screen.brightness = data.optDouble("v", -1.0).toFloat()
+            "orientation" -> shell.orientation(data.optString("mode", "auto"))
+            "exit" -> shell.leave()
+            "config" -> app.config.merge(data)
+            "openSetting" -> shell.openSetting(data.optString("id"))
+            "playLocal" -> {
+                val ids = data.optJSONArray("ids") ?: return
+                val index = data.optInt("index", 0)
+                app.library.resolve(LongArray(ids.length(), ids::optLong)) { tracks ->
+                    // Unknown ids drop out of the list, so find the chosen one again.
+                    val at = tracks.indexOfFirst { it.id == ids.optLong(index) }.coerceAtLeast(0)
+                    LocalPlayerService.play(context, tracks, at)
+                }
+            }
+            "scanLibrary" -> app.library.scan()
+            "haptic" -> view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            else -> Log.w(TAG, "Unknown message $name")
+        }
+    }
+
+    /** Lets the page close a sheet or its controls first. [then] gets true if it did. */
+    fun askBack(then: (Boolean) -> Unit) {
+        val w = web
+        if (w == null || !ready) {
+            then(false)
+            return
+        }
+        var answered = false
+        fun answer(handled: Boolean) {
+            if (answered) return
+            answered = true
+            then(handled)
+        }
+        w.evaluateJavascript("(()=>{try{return !!(window.__back&&__back())}catch(e){return false}})()") { answer(it == "true") }
+        // A page that hangs must not trap the user.
+        mainHandler.postDelayed({ answer(false) }, 700)
+    }
+
+    /**
+     * Keys of a keyboard cover, headset or remote. Returns true if used up. Space and the arrows go to the page while
+     * it has the focus, because only the page knows whether somebody is typing or moving a slider.
+     */
+    fun onKey(e: KeyEvent, back: () -> Unit): Boolean {
+        val hub = app.hub
+        val action: () -> Unit = when (e.keyCode) {
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK -> hub::toggle
+            KeyEvent.KEYCODE_MEDIA_PLAY -> hub::play
+            KeyEvent.KEYCODE_MEDIA_PAUSE, KeyEvent.KEYCODE_MEDIA_STOP -> hub::pause
+            KeyEvent.KEYCODE_MEDIA_NEXT -> hub::next
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> hub::previous
+            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_MEDIA_SKIP_FORWARD -> { { hub.skip(15.0) } }
+            KeyEvent.KEYCODE_MEDIA_REWIND, KeyEvent.KEYCODE_MEDIA_SKIP_BACKWARD -> { { hub.skip(-15.0) } }
+            KeyEvent.KEYCODE_ESCAPE -> back
+            else -> {
+                if (ready && web?.hasFocus() == true) return false
+                when (e.keyCode) {
+                    KeyEvent.KEYCODE_SPACE -> hub::toggle
+                    KeyEvent.KEYCODE_DPAD_LEFT -> { { key("left") } }
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> { { key("right") } }
+                    else -> return false
+                }
+            }
+        }
+        if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) {
+            screen.onTouch()
+            action()
+        }
+        return true
+    }
+
+    private fun key(name: String) {
+        web?.evaluateJavascript("window.__key&&__key(\"$name\")", null)
+    }
+
+    private companion object {
+        const val PAGE = "https://${WebViewAssetLoader.DEFAULT_DOMAIN}/assets/web/index.html"
+        const val LYRICS_HOST = "lrclib.net"
+    }
+}

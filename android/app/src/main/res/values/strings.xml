@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Afterglow</string>
+    <string name="lock_name">Afterglow lyrics</string>
+    <string name="dream_name">Afterglow lyrics</string>
+    <string name="shortcut_short">Lyrics</string>
+    <string name="shortcut_long">Show lyrics now</string>
+    <string name="channel_lock">Lyrics on the lock screen</string>
+    <string name="channel_lock_why">Opens the lyrics when the screen turns off. Only used without the “Appear on top” permission.</string>
+</resources>
