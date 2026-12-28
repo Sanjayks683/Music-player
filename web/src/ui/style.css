@@ -11,6 +11,9 @@ button,input,textarea{font:inherit;color:inherit}button{border:0;background:none
 .opt{height:40px;padding:0 16px;border-radius:20px;color:rgba(255,255,255,.72);font-weight:600;white-space:nowrap;transition:background .2s,color .2s}.opt.sel{background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);color:#fff}
 .side{position:absolute;top:50%;margin-top:-40px;height:80px;width:56px;background:none;box-shadow:none;font-size:30px;opacity:.85}.side.left{left:calc(14px + var(--nl))}.side.right{right:14px}
 
+/* with settings open, the stage moves beside the panel so changes show live */
+@media (min-width:1200px){#app.beside .stage{right:880px}}
+
 /* controls over the stage */
 .chrome{position:absolute;inset:0;z-index:20;opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}.chrome.on{opacity:1;visibility:visible;transition:opacity .28s}
 .chrome.app{background:linear-gradient(transparent 38%,rgba(0,0,0,.78) 92%)}

@@ -9,8 +9,8 @@ import { h } from './ui/dom';
 
 const mode = (new URLSearchParams(location.search).get('mode') ?? 'app') as Mode, app = document.getElementById('app')!;
 const host = h('div', { class: 'stage' }), stage = new Stage(host), player = new Player(stage); document.documentElement.dataset.mode = mode;
-let sheet: { close(): void } | null = null; const closed = () => { sheet = null; app.classList.remove('sheeted'); };
-const open = (s: { open(h: HTMLElement, p?: string): void; close(): void }, page?: string) => { sheet?.close(); sheet = s; app.classList.add('sheeted'); chrome.hide(); s.open(app, page); };
+let sheet: { close(): void } | null = null; const closed = () => { sheet = null; app.classList.remove('sheeted', 'beside'); };
+const open = (s: { open(h: HTMLElement, p?: string): void; close(): void }, page?: string) => { sheet?.close(); sheet = s; app.classList.add('sheeted'); app.classList.toggle('beside', s instanceof SettingsSheet); chrome.hide(); s.open(app, page); };
 const chrome = new Chrome(player, mode, { gallery: () => open(new Gallery(player, closed)), settings: p => open(new SettingsSheet(player, { gallery: () => open(new Gallery(player, closed)), close: closed }), p), library: () => open(new LibrarySheet(player, closed)) });
 app.append(host, chrome.ambient, chrome.el);
 
