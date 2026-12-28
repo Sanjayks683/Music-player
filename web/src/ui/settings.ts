@@ -19,7 +19,7 @@ const S = () => store.s, set = (p: Partial<Settings>) => store.set(p);
 export class SettingsSheet {
   readonly el = h('div', { class: 'sheet settings', role: 'dialog', 'aria-label': 'Settings' }); private nav = h('nav'); private body = h('div', { class: 'page' }); private page = 'look'; private off = () => {};
   private pages: [string, string, () => Kid[]][] = [
-    ['look', 'Lyrics look', () => this.look()], ['cover', 'Cover', () => this.cover()], ['light', 'Edge light', () => this.light()], ['aod', 'Always-on', () => this.aod()], ['lyrics', 'Lyrics and timing', () => this.lyrics()], ['player', 'Player status', () => this.status()], ['screen', 'Screen and power', () => this.screen()]];
+    ['look', 'Lyrics look', () => this.look()], ['cover', 'Cover', () => this.cover()], ['light', 'Edge light', () => this.light()], ['aod', 'Always-on', () => this.aod()], ['lyrics', 'Lyrics and timing', () => this.lyrics()], ['extras', 'Extras', () => this.extras()], ['player', 'Player status', () => this.status()], ['screen', 'Screen and power', () => this.screen()]];
   constructor(private p: Player, private act: { gallery(): void; close(): void }) { this.el.append(h('header', {}, h('h2', {}, 'Settings'), button('Close', [icon('x')], () => this.close())), h('div', { class: 'cols' }, this.nav, this.body)); }
   open(host: HTMLElement, page = this.page) { host.append(this.el); requestAnimationFrame(() => this.el.classList.add('on')); this.go(page); const f = () => { if (this.page === 'player' || this.page === 'lyrics') this.draw(); }; this.p.addEventListener('change', f); this.off = () => this.p.removeEventListener('change', f); }
   close() { this.off(); this.el.classList.remove('on'); setTimeout(() => this.el.remove(), 300); this.act.close(); }
@@ -27,7 +27,7 @@ export class SettingsSheet {
   private draw() { const pg = this.pages.find(x => x[0] === this.page)!; this.body.replaceChildren(h('h2', {}, pg[1]), ...(pg[2]().filter(Boolean) as HTMLElement[])); }
 
   private look(): Kid[] { return [
-    row('Style', 'Browse all twenty with a live preview.', h('button', { type: 'button', class: 'btn wide', onclick: () => { this.close(); this.act.gallery(); } }, 'Open styles')),
+    row('Style', 'Browse all of them with a live preview.', h('button', { type: 'button', class: 'btn wide', onclick: () => { this.close(); this.act.gallery(); } }, 'Open styles')),
     slider('Size', '', 0.6, 1.6, 0.05, () => S().scale, v => set({ scale: v }), v => Math.round(v * 100) + '%'),
     head('Font'), h('div', { class: 'fonts' }, FONTS.map(f => h('button', { type: 'button', class: S().font === f.id ? 'on' : '', style: `font-family:${f.family.replace(/"/g, "'")};font-weight:${f.weight}`, onclick: () => { set({ font: f.id }); this.draw(); } }, h('span', {}, f.label), S().font === f.id ? icon('check') : null))),
     head('Colours'), toggle('Match the album cover', 'Colours follow whatever is playing.', () => S().matchCover, v => { set({ matchCover: v }); this.draw(); }),
@@ -69,6 +69,12 @@ export class SettingsSheet {
       line(p.status === 'found', 'Lyrics', { idle: 'Waiting for a song.', loading: 'Looking…', found: p.song?.sync === 'word' ? 'Timed word by word.' : p.song?.sync === 'line' ? 'Timed line by line.' : 'Found, without timing.', none: 'None found for this song.', offline: 'No internet connection.', instrumental: 'Instrumental.' }[p.status]),
       head('Extras'), line(P.overlay, 'Can appear over the lock screen', '“Display over other apps” lets lyrics come up by themselves.', 'overlay'), line(P.audio, 'Can feel the beat', 'Reads the sound the tablet is playing so the light can move with it. Nothing is recorded or sent.', 'audio'), line(P.library, 'Can play music on this tablet', 'Lets the Library open your own files.', 'library'), line(P.battery, 'Won’t be put to sleep', 'Stops One UI from pausing Afterglow in the background.', 'battery'), ...this.apps()];
   }
+  private extras(): Kid[] { return [
+    toggle('Opening titles', 'Songs with an intro begin like a film. Others get a small caption.', () => S().titles, v => set({ titles: v })),
+    toggle('Light pen', 'The S Pen paints with light, even while it hovers. A finger works too.', () => S().pen, v => set({ pen: v })),
+    toggle('Depth', 'Tilt the tablet and the layers move behind each other, like looking through a window.', () => S().depth, v => set({ depth: v })),
+    toggle('Living sky', 'Behind the clock: the sky of this moment, with the real phase of the moon.', () => S().sky, v => set({ sky: v })),
+    toggle('Sing-along line', 'Spells the line in Latin letters. For Indian languages, Korean, Russian and Greek.', () => S().sing, v => set({ sing: v }))]; }
   private apps(): Kid[] {
     const seen = this.p.source.apps(); if (!seen.length) return []; const allow = () => store.s.native.allowApps;
     return [head('Follow these apps'), ...seen.map(a => toggle(a.label, '', () => !allow() || allow()!.includes(a.app), on => { const cur = allow() ?? seen.map(x => x.app), next = on ? [...new Set([...cur, a.app])] : cur.filter(x => x !== a.app); store.native({ allowApps: seen.every(x => next.includes(x.app)) ? null : next }); }))];

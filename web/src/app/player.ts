@@ -5,7 +5,7 @@ import { fontById } from '../core/fonts';
 import { THEMES } from '../core/catalog';
 import { fallbackSong, findLyrics, load, lyricsFor, save, songFromHit, songFromText, trackKey, type LrcHit, type Saved, type TrackInfo } from '../core/lyrics';
 import { read, sectionAt } from '../core/meaning';
-import type { Colors, Song } from '../core/types';
+import type { Colors, Frame, Song } from '../core/types';
 import { castFor, styleOf, type Cast } from './director';
 import { store, type Settings } from './settings';
 import { makeSource, type Media, type Perms, type Track } from './source';
@@ -17,6 +17,8 @@ export class Player extends EventTarget {
   private trackId = ''; private artId = ''; private ctl?: AbortController; private lookedUpWith = 0;
   /** Styles cast for this song when "Fits the song" is on; null while the person's own pick rules. */
   private cast: Cast | null = null; private onStage = '';
+  /** Called for every drawn frame. */
+  onTick?: (f: Frame) => void;
   /** The style showing now, which may be the director's choice. */
   get themeNow() { return this.onStage || store.s.theme; }
   constructor(readonly stage: Stage) { super(); store.on((s, ch) => this.apply(s, ch)); }
@@ -24,7 +26,7 @@ export class Player extends EventTarget {
 
   start() {
     this.apply(store.s, null);
-    let last = 0; this.stage.onFrame = f => { if (f.now - last > 0.2 || f.seeked) { last = f.now; this.direct(f.t); } };
+    let last = 0; this.stage.onFrame = f => { this.onTick?.(f); if (f.now - last > 0.2 || f.seeked) { last = f.now; this.direct(f.t); } };
     this.source.start({
       media: m => void this.onMedia(m), spectrum: b => this.stage.beats.feed(b), perms: p => { this.perms = p; this.say(); }, battery: b => { this.battery = b; this.say(); }, library: t => { this.library = t; this.say('library'); }, notch: n => { this.stage.setNotch(n); const r = document.documentElement.style; r.setProperty('--nt', n && n.y < 4 && n.w > n.h ? n.h + 'px' : '0px'); r.setProperty('--nl', n && n.x < 4 && n.h > n.w ? n.w + 'px' : '0px'); },
       visible: on => { on ? this.stage.run() : this.stage.pause(); this.say(); },
@@ -35,10 +37,10 @@ export class Player extends EventTarget {
   get track(): TrackInfo | null { const m = this.media; return m ? { title: m.title, artist: m.artist, album: m.album, duration: m.duration } : null; }
 
   private async onMedia(m: Media | null) {
-    this.media = m; if (!m || !m.title) { this.trackId = ''; this.ctl?.abort(); this.stage.clock.sync(0, false); this.song = null; this.status = 'idle'; void this.stage.setSong(null); this.say(); return; }
+    this.media = m; if (!m || !m.title) { this.trackId = ''; this.ctl?.abort(); this.stage.setTrack(null); this.stage.clock.sync(0, false); this.song = null; this.status = 'idle'; void this.stage.setSong(null); this.say(); return; }
     this.stage.clock.sync(m.pos, m.playing, m.speed || 1, (m.ageMs || 0) / 1000);
     const id = `${m.title}|${m.artist}|${m.album}`, fresh = id !== this.trackId; this.trackId = id;
-    if (fresh) this.rotate();
+    this.stage.setTrack({ title: m.title, artist: m.artist, album: m.album, duration: m.duration }); if (fresh) this.rotate();
     // Some apps report the length late: look again once it is known.
     if (fresh || (this.status === 'none' && !this.lookedUpWith && m.duration > 0)) void this.lookup(m);
     if (m.art !== this.artId || fresh) void this.loadArt(m);
@@ -89,7 +91,7 @@ export class Player extends EventTarget {
     if (has('dim')) st.coverDim = s.dim; if (has('latency')) st.offset = this.offset + s.latency;
     // Picking a style by hand wins until the next song.
     if (ch?.has('theme')) this.cast = null; if (ch?.has('rotate')) this.cast = s.rotate === 'song' && this.song?.lines.length ? castFor(read(this.song)) : null;
-    if (has('theme', 'lyricsOn', 'rotate')) this.direct(); if (has('scenery')) st.setScenery(s.scenery);
+    if (has('theme', 'lyricsOn', 'rotate')) this.direct(); if (has('scenery')) st.setScenery(s.scenery); if (has('titles')) st.titlesOn = s.titles; if (has('pen')) st.penOn = s.pen; if (has('depth')) st.setDepth(s.depth);
     if (has('cover')) st.setCoverStyle(s.cover).catch(console.error);
     if (has('rim')) void st.setRim(s.rim); if (has('matchCover', 'text', 'accent', 'bright', 'rimOverride', 'rimA', 'rimB')) this.recolor();
     if (has('native')) this.send('config', s.native); if (has('keepAwake')) this.send('keepAwake', { on: s.keepAwake }); if (has('brightness')) this.send('brightness', { v: s.brightness }); if (has('orientation')) this.send('orientation', { mode: s.orientation });

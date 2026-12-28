@@ -2,6 +2,8 @@
 import { COVERS, THEMES } from '../core/catalog';
 import type { Player } from '../app/player';
 import { store } from '../app/settings';
+import { canRomanize, romanize } from '../core/romanize';
+import type { Frame } from '../core/types';
 import { button, h, icon, skipIcon } from './dom';
 
 const time = (s: number) => { s = Math.max(0, Math.floor(s || 0)); const m = Math.floor(s / 60) % 60, hr = Math.floor(s / 3600), x = String(s % 60).padStart(2, '0'); return hr ? `${hr}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
@@ -16,7 +18,7 @@ export class Chrome {
   private coverPill = h('div', { class: 'pill covers' }); private volFill = h('div', { class: 'fill' }); private lyricB!: HTMLElement; private rimB!: HTMLElement; private animB!: HTMLElement; private cupB!: HTMLElement;
 
   constructor(private p: Player, private mode: Mode, private act: ChromeActions) {
-    this.el.classList.add(mode === 'app' ? 'app' : 'lock'); this.build(); p.addEventListener('change', () => this.sync()); p.addEventListener('art', () => this.sync()); store.on(() => this.sync()); this.sync();
+    this.el.classList.add(mode === 'app' ? 'app' : 'lock'); this.build(); p.addEventListener('change', () => this.sync()); p.addEventListener('art', () => this.sync()); store.on(() => this.sync()); this.sync(); p.onTick = f => this.sing(f);
     setInterval(() => this.tick(), 250); this.tick();
     this.bar.addEventListener('input', () => { this.seeking = true; this.poke(); this.tA.textContent = time(+this.bar.value * (p.media?.duration ?? 0)); }); this.bar.addEventListener('change', () => { this.seeking = false; p.send('seek', { pos: +this.bar.value * (p.media?.duration ?? 0) }); });
   }
@@ -38,7 +40,14 @@ export class Chrome {
     }
   }
   /** Always-visible layer: clock, cover card, idle hint. Lives outside the fading controls. */
-  readonly ambient = h('div', { class: 'ambient' }, this.card, this.clock, this.hint, this.toastEl);
+  private singEl = h('div', { class: 'sing', 'aria-hidden': 'true' }); private singLine = -1; private singWord = -1; private singSong: unknown = null;
+  readonly ambient = h('div', { class: 'ambient' }, this.card, this.singEl, this.clock, this.hint, this.toastEl);
+  /** The line being sung, spelled in Latin letters with the current word lit. Nothing for lyrics already in Latin script. */
+  private sing(f: Frame) {
+    const song = this.p.stage.song, line = store.s.sing && song && song.sync !== 'title' && !f.cur.gap ? song.lines[f.cur.line] : undefined, id = line ? line.i : -1;
+    if (id !== this.singLine || song !== this.singSong) { this.singLine = id; this.singSong = song; this.singWord = -2; const said = line?.words.map(w => romanize(w.text, w.script)), ok = !!line && line.words.some(w => canRomanize(w.script)) && said!.every(x => x !== null); this.singEl.classList.toggle('on', ok); if (ok) this.singEl.replaceChildren(...said!.flatMap((x, i) => [...(i ? [' '] : []), h('span', {}, x!)])); else return; }
+    if (id >= 0 && f.cur.word !== this.singWord && this.singEl.classList.contains('on')) { this.singWord = f.cur.word; [...this.singEl.children].forEach((e, i) => { e.className = i === f.cur.word ? 'now' : i < f.cur.word ? 'done' : ''; }); }
+  }
 
   step(d: number) { const ids = THEMES.map(t => t.id), i = (ids.indexOf(this.p.themeNow) + d + ids.length) % ids.length; store.set({ theme: ids[i], lyricsOn: true }); this.toast(THEMES[i].name); this.poke(false); }
   toast(s: string) { this.toastEl.textContent = s; this.toastEl.classList.add('on'); clearTimeout(this.toastT); this.toastT = window.setTimeout(() => this.toastEl.classList.remove('on'), 1600); }

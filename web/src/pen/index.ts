@@ -15,7 +15,7 @@ export class LightPen {
     const stop = () => { this.last = null; }; const L: [string, (e: PointerEvent) => void][] = [['pointermove', add], ['pointerdown', e => { stop(); add(e); if (this.on() && e.pointerType === 'pen') { const b = source.getBoundingClientRect(); this.burst(e.clientX - b.left, e.clientY - b.top, 16); } }], ['pointerup', stop], ['pointerleave', stop], ['pointercancel', stop]];
     for (const [n, h] of L) { source.addEventListener(n, h as EventListener, { passive: true }); this.off.push(() => source.removeEventListener(n, h as EventListener)); }
   }
-  restyle() { const d = Math.min(1.25, this.env.dpr), w = Math.round(this.env.w * d), h = Math.round(this.env.h * d); if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; } const { rimA, rimB, bright } = this.env.colors; this.ramp = Array.from({ length: 24 }, (_, i) => { const p = Math.abs(((i / 24) * 2) % 2 - 1); return mix(mix(rimA, rimB, p), bright, 0.12); }); }
+  restyle() { const d = Math.min(1.25, this.env.dpr), w = Math.round(this.env.w * d), h = Math.round(this.env.h * d); if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; } const { rimA, rimB, bright } = this.env.colors; this.ramp = Array.from({ length: 24 }, (_, i) => { const p = Math.abs(((i / 24) * 2) % 2 - 1); return mix(mix(rimA, rimB, p), bright, 0.12); }); this.blobs = []; }
   /** Also used by tests. */
   put(x: number, y: number, press = 0.8) {
     const p = this.last, d = p ? Math.hypot(x - p.x, y - p.y) : 0; if (p && d < 1.5) return; const v = p ? d / Math.max(0.004, this.now - p.t) : 0, w = press * (0.65 + clamp(1 - v / 4200) * 0.6), q: P = { x, y, t: this.now, w: p ? p.w + (w - p.w) * 0.35 : w * 0.3, gap: !p || d > 260 }; this.pts.push(q); if (this.pts.length > 900) this.pts.splice(0, 200); this.last = q;
@@ -24,15 +24,23 @@ export class LightPen {
   burst(x: number, y: number, n: number) { for (let i = 0; i < n; i++) { const a = this.r() * 6.283, v = 60 + this.r() * 260; this.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: this.now, life: 0.45 + this.r() * 0.7, r: 0.9 + this.r() * 2, c: this.r() }); } }
   frame(f: Frame) {
     this.now = f.now; if (!this.pts.length && !this.sparks.length) { if (this.dirty) { this.c.clearRect(0, 0, this.cv.width, this.cv.height); this.dirty = false; } return; } this.dirty = true;
-    const { c, env } = this, d = this.cv.width / env.w, U = Math.min(env.w, env.h * 1.6) / 1480, P = this.pts, beat = 1 + f.beat.pulse * 0.45; while (P.length && this.now - P[0].t > LIFE) P.shift(); this.hue += f.dt * 0.12; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, env.w, env.h); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.lineJoin = 'round';
-    // Wide and faint first, thin and white last: three strokes make the glow, no blur needed.
-    for (const [k, al] of [[15, 0.07], [6.5, 0.2], [2.1, 0.95]] as const) for (let i = 1; i < P.length; i++) {
-      const a = P[i - 1], b = P[i]; if (b.gap) continue; const age = (this.now - b.t) / LIFE, e = 1 - age, w = b.w * k * U * e * e * beat * 1.7; if (w < 0.15) continue; const m = P[i + 1] && !P[i + 1].gap ? P[i + 1] : b, sway = Math.sin(b.t * 9 + i * 0.12) * age * 7 * U;
-      c.strokeStyle = k < 3 ? rgba(mix(this.ramp[Math.floor((this.hue + b.t * 0.5) * 24) % 24], '#ffffff', 0.72 * e), al * e) : rgba(this.ramp[Math.floor((this.hue + b.t * 0.5) * 24) % 24], al * e); c.lineWidth = w; c.beginPath(); c.moveTo((a.x + b.x) / 2, (a.y + b.y) / 2 + sway); c.quadraticCurveTo(b.x, b.y + sway, (b.x + m.x) / 2, (b.y + m.y) / 2 + sway); c.stroke();
-    }
+    const { c, env } = this, d = this.cv.width / env.w, U = Math.min(env.w, env.h * 1.6) / 1480, P = this.pts, beat = 1 + f.beat.pulse * 0.45; while (P.length && this.now - P[0].t > LIFE) P.shift(); this.hue += f.dt * 0.12; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, env.w, env.h); c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < P.length;) { let k = i + 1; while (k < P.length && !P[k].gap) k++; if (k - i > 2) this.ribbon(P.slice(i, k), U * beat); i = k; }
     this.sparks = this.sparks.filter(s => this.now - s.t < s.life); for (const s of this.sparks) { const a = this.now - s.t, e = 1 - a / s.life, g = (1 - Math.exp(-a * 3)) / 3, x = s.x + s.vx * g, y = s.y + s.vy * g + 60 * a * a, r = s.r * U * (0.5 + e); c.fillStyle = rgba(this.ramp[Math.floor(s.c * 24) % 24], 0.22 * e); c.beginPath(); c.arc(x, y, r * 3.2, 0, 7); c.fill(); c.fillStyle = rgba('#ffffff', 0.9 * e * e); c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
     c.globalCompositeOperation = 'source-over';
   }
+  /** One stroke: soft light stamped densely along the curve, then a hot core filled as a single shape, so nothing beads. */
+  private ribbon(p: P[], U: number) {
+    const c = this.c, now = this.now, S: { x: number; y: number; e: number; w: number; t: number }[] = [];
+    for (let i = 0; i < p.length - 1; i++) { const a = p[Math.max(0, i - 1)], b = p[i], q = p[i + 1], z = p[Math.min(p.length - 1, i + 2)], n = Math.max(1, Math.ceil(Math.hypot(q.x - b.x, q.y - b.y) / 5)); for (let k = 0; k < n; k++) { const u = k / n, u2 = u * u, u3 = u2 * u, h = (m: number, o: number, r: number, l: number) => 0.5 * (2 * o + (r - m) * u + (2 * m - 5 * o + 4 * r - l) * u2 + (3 * o - m - 3 * r + l) * u3), t = b.t + (q.t - b.t) * u, age = clamp((now - t) / LIFE), e = 1 - age; S.push({ x: h(a.x, b.x, q.x, z.x), y: h(a.y, b.y, q.y, z.y) + Math.sin(t * 7) * age * age * 9 * U, e, w: (b.w + (q.w - b.w) * u) * e ** 1.5 * U, t }); } }
+    if (S.length < 3) return; const n = S.length, tip = (i: number) => clamp((n - 1 - i) / 5 + 0.25);
+    let run = 99; for (let i = 0; i < n; i++) { const s = S[i], r = s.w * 23; if (i) run += Math.hypot(s.x - S[i - 1].x, s.y - S[i - 1].y); if (r < 1.5 || run < r * 0.16) continue; run = 0; const b = this.blob(Math.floor((this.hue + s.t * 0.45) * 24) % 24); c.globalAlpha = 0.085 * s.e; c.drawImage(b, s.x - r, s.y - r, r * 2, r * 2); c.globalAlpha = 0.17 * s.e; const q = r * 0.42; c.drawImage(b, s.x - q, s.y - q, q * 2, q * 2); } c.globalAlpha = 1;
+    for (const [k, white, al] of [[4.6, 0.2, 0.5], [2.1, 0.85, 1]]) { const L: number[] = [], R: number[] = []; for (let i = 0; i < n; i++) { const a = S[Math.max(0, i - 1)], b = S[Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1, w = S[i].w * k * tip(i) * 0.5, nx = -(b.y - a.y) / l, ny = (b.x - a.x) / l; L.push(S[i].x + nx * w, S[i].y + ny * w); R.push(S[i].x - nx * w, S[i].y - ny * w); }
+      const g = c.createLinearGradient(S[0].x, S[0].y, S[n - 1].x, S[n - 1].y), at = (i: number) => mix(this.ramp[Math.floor((this.hue + S[i].t * 0.45) * 24) % 24], '#ffffff', white * S[i].e); g.addColorStop(0, rgba(at(0), 0)); g.addColorStop(0.5, rgba(at(n >> 1), al * 0.7)); g.addColorStop(1, rgba(at(n - 1), al)); c.fillStyle = g;
+      c.beginPath(); c.moveTo(L[0], L[1]); for (let i = 2; i < L.length; i += 2) c.lineTo(L[i], L[i + 1]); for (let i = R.length - 2; i >= 0; i -= 2) c.lineTo(R[i], R[i + 1]); c.closePath(); c.fill('nonzero'); }
+  }
+  private blobs: (HTMLCanvasElement | undefined)[] = [];
+  private blob(i: number) { let b = this.blobs[i]; if (!b) { b = this.blobs[i] = document.createElement('canvas'); b.width = b.height = 96; const x = b.getContext('2d')!, g = x.createRadialGradient(48, 48, 0, 48, 48, 48); for (let k = 0; k <= 10; k++) g.addColorStop(k / 10, rgba(this.ramp[i], Math.exp(-3.4 * (k / 10) ** 2) * (1 - (k / 10) ** 4))); x.fillStyle = g; x.fillRect(0, 0, 96, 96); } return b; }
   get busy() { return this.pts.length > 0 || this.sparks.length > 0; }
   destroy() { this.off.forEach(f => f()); this.cv.remove(); }
 }
