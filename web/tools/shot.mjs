@@ -3,7 +3,7 @@
    node tools/shot.mjs --theme ship --song en,ta,ar --t 8.5            one PNG per combination, tiled into one sheet
    node tools/shot.mjs --theme ship --song en --t 5 --strip 12 --every 0.08    motion filmstrip (12 frames, 80 ms apart)
    Options: --w 1480 --h 924 --cover sunset|neon|mono|pastel --coverstyle microdots --opts microdots:nodes --rim --font york --scale 1.2
-            --colors default --warm 2.5 --cols 3 --tile 700 (tile width px, 0 = full size, no tiling) --still --dim 0..1 --perf --out shots/x.png */
+            --colors default --warm 2.5 --cols 3 --tile 700 (tile width px, 0 = full size, no tiling) --still --notch --dim 0..1 --perf --out shots/x.png */
 import { createRequire } from 'node:module'; import { spawn, execFileSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path';
 const require = createRequire(import.meta.url); let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(execFileSync('npm', ['root', '-g']).toString().trim() + '/playwright')); }
 const a = {}; const av = process.argv.slice(2); for (let i = 0; i < av.length; i++) if (av[i].startsWith('--')) a[av[i].slice(2)] = av[i + 1] === undefined || av[i + 1].startsWith('--') ? '' : av[++i];
@@ -19,7 +19,7 @@ try {
   let n = 0; const run = async j => {
     const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 }), tag = [j.th, j.cs, j.co, j.so, j.t].filter(Boolean).join('/'); p.setDefaultTimeout(120000);
     p.on('pageerror', e => { bad++; console.error(`[${tag}] ERROR ${e.message}`); }); p.on('console', m => { if (m.type() === 'error') { bad++; console.error(`[${tag}] console: ${m.text()}`); } });
-    const q = new URLSearchParams({ theme: j.th, song: j.so }); if (j.co || a.cover !== undefined) q.set('cover', j.co || 'sunset'); if (j.cs) q.set('coverstyle', j.cs); for (const k of ['opts', 'font', 'scale', 'colors', 'dim']) if (a[k]) q.set(k, a[k]); for (const k of ['rim', 'still', 'preview']) if (k in a) q.set(k, '1');
+    const q = new URLSearchParams({ theme: j.th, song: j.so }); if (j.co || a.cover !== undefined) q.set('cover', j.co || 'sunset'); if (j.cs) q.set('coverstyle', j.cs); for (const k of ['opts', 'font', 'scale', 'colors', 'dim']) if (a[k]) q.set(k, a[k]); for (const k of ['rim', 'still', 'preview', 'notch']) if (k in a) q.set(k, '1');
     await p.goto(`${URL0}/harness.html?${q}`); await p.evaluate(() => window.__ready);
     const res = []; for (let k = 0; k < Math.max(1, strip); k++) { const ms = await p.evaluate(([t, w]) => window.__go(t, w), [j.t + k * every, k ? every - 1 / 60 : warm]); const f = path.join(tmp, `${String(j.n).padStart(3, '0')}-${String(k).padStart(3, '0')}.png`); await p.screenshot({ path: f }); res.push(f); if (!k && 'perf' in a) { ms.sort((x, y) => x - y); console.log(`[${tag}] script ms/frame median ${ms[ms.length >> 1].toFixed(2)}  p95 ${ms[Math.floor(ms.length * 0.95)].toFixed(2)}  max ${ms.at(-1).toFixed(2)}`); } }
     await p.close(); return res;

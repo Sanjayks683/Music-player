@@ -97,6 +97,7 @@ export interface Beat {
   bands: Float32Array;
 }
 
+/** Finger, mouse, or S Pen (the pen counts while merely hovering above the glass). */
 export interface Pointer { x: number; y: number; down: boolean; /** 0..1, eases in/out with presence */ power: number }
 
 export interface Frame {
@@ -142,6 +143,9 @@ export interface Env {
   /** Per-style options, keyed by style id, e.g. opts.microdots = 'bloom'. */
   opts: Record<string, string>;
   rim: RimOptions;
+  /** Camera notch in CSS px, relative to the stage, or null. On the Tab S9 Ultra it sits at the middle of one long edge
+   *  (top in landscape, a side in portrait). Keep text out of it; the rim light flows around it. */
+  notch: { x: number; y: number; w: number; h: number } | null;
 }
 
 export interface RimOptions {

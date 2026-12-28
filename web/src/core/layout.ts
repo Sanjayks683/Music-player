@@ -16,8 +16,10 @@ export function shape(text: string, font: string, size: number): Shape {
   const key = font + '\u0000' + text; const hit = cache.get(key); if (hit) return hit;
   const c = measurer(), script = scriptOf(text), rtl = isRtl(script); c.font = font; c.direction = rtl ? 'rtl' : 'ltr'; c.textAlign = 'left';
   const m = c.measureText(text), parts = clusters(text), cl: Cluster[] = []; let pre = '', px = 0;
-  for (const p of parts) { pre += p; const nx = pre === text ? m.width : c.measureText(pre).width; cl.push({ text: p, x: rtl ? m.width - nx : px, w: Math.max(0.01, nx - px) }); px = nx; }
-  const s: Shape = { text, font, size, w: m.width, asc: m.actualBoundingBoxAscent, desc: m.actualBoundingBoxDescent, cl, script, rtl, cursive: isCursive(script) };
+  const joined = isCursive(script);
+  // Each letter's pen position includes kerning with the letter before it ("Yo"); joined scripts keep their share of the run.
+  for (const p of parts) { pre += p; const nx = pre === text ? m.width : c.measureText(pre).width, own = joined ? nx - px : c.measureText(p).width; cl.push({ text: p, x: rtl ? m.width - nx : joined ? px : nx - own, w: Math.max(0.01, own) }); px = nx; }
+  const s: Shape = { text, font, size, w: m.width, asc: m.actualBoundingBoxAscent, desc: m.actualBoundingBoxDescent, cl, script, rtl, cursive: joined };
   if (cache.size > 6000) cache.clear(); cache.set(key, s); return s;
 }
 /** Call after fonts change or finish loading. */

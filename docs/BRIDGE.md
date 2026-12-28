@@ -17,6 +17,7 @@ Everything is JSON. Times are seconds unless named `Ms`.
 - `battery` `{level 0..100, charging}`
 - `library` `Track[]` = `{id, title, artist, album, duration, art}`
 - `visible` `{on}`
+- `notch` `{x, y, w, h}` in CSS px (physical px / density) relative to the WebView, or `null`. From `DisplayCutout.getBoundingRects()`; re-sent on rotation and resize. Part of `get("state")` too.
 
 ## NativeConfig (persisted natively so the lock screen can act without the web layer)
 `{autoAod: boolean, aodOnlyCharging: boolean, wakeOnPlay: boolean, stopAfterPauseMin: number, beat: boolean, allowApps: string[] | null}`

@@ -8,6 +8,8 @@ const q = new URLSearchParams(location.search), get = (k: string, d = '') => q.g
 const stage = new Stage(document.getElementById('s')!, { reduceMotion: q.has('still'), preview: q.has('preview'), font: fontById(get('font', 'pro')), scale: +get('scale', '1') });
 get('opts').split(',').filter(Boolean).forEach(p => { const [k, v] = p.split(':'); stage.env.opts[k] = v; });
 stage.offset = 0; let now = 0;
+// Shape of the Tab S9 Ultra's camera notch: middle of the top edge in landscape, of the left edge in portrait.
+if (q.has('notch')) { const w = innerWidth, h = innerHeight; stage.env.notch = w > h ? { x: w / 2 - 74, y: 0, w: 148, h: 22 } : { x: 0, y: h / 2 - 74, w: 22, h: 148 }; }
 /** 120 bpm test beat, so beat reactions look the same in every capture. */
 function fakeSpectrum(t: number) { const ph = (t * 2) % 1, kick = Math.exp(-ph * 7), hat = Math.exp(-((t * 4) % 1) * 9); return Float32Array.from({ length: 32 }, (_, i) => Math.max(0, (i < 7 ? kick * (0.9 - i * 0.05) + 0.12 : i < 20 ? 0.34 + noise(t * 3, i) * 0.22 : hat * 0.45 + 0.08))); }
 const ready = (async () => {

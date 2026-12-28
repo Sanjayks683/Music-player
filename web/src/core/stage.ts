@@ -37,16 +37,17 @@ export class Stage {
   constructor(readonly root: HTMLElement, init: Partial<Env> = {}) {
     if (getComputedStyle(root).position === 'static') root.style.position = 'relative'; root.style.overflow = 'hidden';
     root.append(this.bg, this.coverL, this.lyricL, this.rimL);
-    this.env = { w: root.clientWidth || 1, h: root.clientHeight || 1, dpr: 1, colors: { ...DEFAULT_COLORS }, font: FONTS[0], scale: 1, reduceMotion: false, preview: false, opts: {}, rim: { on: false, thickness: 0.5, glow: 0.8, gradient: 2, mode: 'sync' }, ...init };
+    this.env = { w: root.clientWidth || 1, h: root.clientHeight || 1, dpr: 1, colors: { ...DEFAULT_COLORS }, font: FONTS[0], scale: 1, reduceMotion: false, preview: false, opts: {}, rim: { on: false, thickness: 0.5, glow: 0.8, gradient: 2, mode: 'sync' }, notch: null, ...init };
     this.sizeDpr(); this.ro = new ResizeObserver(() => { const w = root.clientWidth, h = root.clientHeight; if (w && h && (w !== this.env.w || h !== this.env.h)) { this.env.w = w; this.env.h = h; this.sizeDpr(); this.restyle(); } }); this.ro.observe(root);
     const move = (e: PointerEvent, down: boolean) => { const r = root.getBoundingClientRect(); this.pointer.x = e.clientX - r.left; this.pointer.y = e.clientY - r.top; this.pointer.down = down; };
-    root.addEventListener('pointerdown', e => move(e, true)); root.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || this.pointer.down) move(e, true); });
+    root.addEventListener('pointerdown', e => move(e, true)); root.addEventListener('pointermove', e => { if (e.pointerType !== 'touch' || this.pointer.down) move(e, true); });
     for (const n of ['pointerup', 'pointercancel', 'pointerleave'] as const) root.addEventListener(n, () => { this.pointer.down = false; });
   }
   private sizeDpr() { const cap = this.env.preview ? 1.25 : this.quality === 'high' ? 2.25 : this.quality === 'save' ? 1 : 1.6; this.env.dpr = Math.max(0.75, Math.min(window.devicePixelRatio || 1, cap) * this.adapt); }
   setQuality(q: Quality) { this.quality = q; this.adapt = 1; this.sizeDpr(); this.restyle(); }
   restyle() { clearShapes(); this.theme?.restyle(); this.cover?.restyle(); this.rim?.restyle(); this.jumped = true; }
   setColors(c: Colors) { this.env.colors = c; this.restyle(); }
+  setNotch(n: Env['notch']) { const o = this.env.notch; if (o === n || (o && n && o.x === n.x && o.y === n.y && o.w === n.w && o.h === n.h)) return; this.env.notch = n; this.restyle(); }
   setBackground(css: string) { this.bg.style.background = css; }
   async setSong(s: Song | null) { this.song = s; this.lyricL.lang = s?.lang || ''; await loadFontsFor(s, this.env.font); if (this.song !== s) return; clearShapes(); this.theme?.setSong(s); this.jumped = true; }
   async setFont(f: Env['font']) { await loadFontsFor(this.song, f); this.env.font = f; this.restyle(); }

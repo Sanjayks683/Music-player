@@ -67,7 +67,7 @@ export function buildSong(raw: RawSong): Song {
 export function titleSong(title: string, artist: string, duration: number, album = ''): Song {
   const lines: RawLine[] = [], total = Math.max(duration || 240, 30);
   const parts = [title, artist, ...(album && album !== title ? [album] : [])].filter(Boolean);
-  for (let t = 1.2, i = 0; t < total - 3; t += 6.5, i++) lines.push({ text: parts[i % parts.length], start: t, end: t + 2.6 });
+  if (parts.length) for (let t = 1.2, i = 0; t < total - 3; t += 6.5, i++) lines.push({ text: parts[i % parts.length], start: t, end: t + 2.6 });
   return { ...buildSong({ title, artist, album, duration: total, lines, sync: 'line' }), sync: 'title' };
 }
 
@@ -89,6 +89,6 @@ export function cursorAt(song: Song | null, t: number): Cursor {
   if (li < 0) return { line: -1, word: -1, gi: -1, lineP: 0, wordP: 0, gap: untilNext > 1.2, untilNext };
   const l = song.lines[li], wi = last(l.words, w => w.start <= t), w = l.words[wi];
   const p = (a: number, b: number) => Math.min(1, Math.max(0, (t - a) / Math.max(0.001, b - a)));
-  return { line: li, word: wi, gi: w ? w.gi : l.words[0].gi - 1, lineP: p(l.start, l.end), wordP: w ? p(w.start, w.end) : 0, gap: t > l.end + 0.8 && untilNext > 1.2, untilNext };
+  return { line: li, word: wi, gi: w ? w.gi : l.words[0].gi - 1, lineP: p(l.start, l.end), wordP: w ? p(w.start, w.end) : 0, gap: t > l.end + 0.5 && untilNext > 1.2, untilNext };
 }
 export { clusters };

@@ -29,6 +29,9 @@ export function similar(a: string, b: string): number {
   return Math.max(dice, x.length > 3 && y.length > 3 && (` ${x} `.includes(` ${y} `) || ` ${y} `.includes(` ${x} `)) ? 0.85 : 0);
 }
 
+/** Some entries are empty shells wrongly marked instrumental (common under film composers' names). */
+export const hasText = (h: LrcHit) => !!(h.syncedLyrics?.trim() || h.plainLyrics?.trim() || (h.lyricsfile && !/^lines:\s*\[\s*\]\s*$/m.test(h.lyricsfile)));
+
 export function scoreHit(h: LrcHit, t: TrackInfo, pref: ScriptPref = 'auto'): number {
   const title = Math.max(similar(cleanTitle(h.trackName), cleanTitle(t.title)), similar(h.trackName, t.title));
   const arts = t.artist.split(/\s*(?:,|;|&|\/|、|·|•)\s*/u).filter(Boolean);
@@ -39,7 +42,7 @@ export function scoreHit(h: LrcHit, t: TrackInfo, pref: ScriptPref = 'auto'): nu
   const dd = t.duration > 0 ? Math.abs(h.duration - t.duration) : 3;
   let s = titleOk * 40 + artist * 28;
   s += dd <= 1.5 ? 24 : dd <= 3 ? 20 : dd <= 6 ? 11 : dd <= 12 ? -2 : dd <= 25 ? -18 : -40;
-  if (h.hasWordSync) s += 9; if (h.syncedLyrics || h.lyricsfile) s += 12; else if (h.plainLyrics) s -= 8; else if (!h.instrumental) s -= 60;
+  if (!hasText(h)) s -= 45; else { if (h.hasWordSync) s += 9; if (h.syncedLyrics || h.lyricsfile) s += 12; else s -= 8; }
   if (titleOk < 0.35) s -= 40; if (artist < 0.2 && dd > 3) s -= 20;
   if (pref !== 'auto') { const latin = scriptOf((h.plainLyrics ?? h.syncedLyrics ?? '').replace(/\[[\d:.]+\]/g, '').slice(0, 600)) === 'latin'; s += (pref === 'latin') === latin ? 14 : 0; }
   return s;
@@ -70,6 +73,9 @@ export async function findLyrics(t: TrackInfo, pref: ScriptPref = 'auto', signal
   if (res.every(r => r.status === 'rejected')) throw (res[0] as PromiseRejectedResult).reason;
   res.forEach(r => r.status === 'fulfilled' && add(r.value));
   let best = rank();
+  // Film songs list the composer first and the singer later, or the other way round: ask for each of them.
+  const others = [...new Set(t.artist.split(/\s*(?:,|;|&|\/|、|·|•)\s*/u).map(firstArtist))].filter(a => a && a !== artist).slice(0, 3);
+  if (others.length && (!best.length || best[0].score < 92)) { (await Promise.allSettled(others.map(a => get<LrcHit[]>('search', { track_name: title, artist_name: a }, signal)))).forEach(r => r.status === 'fulfilled' && add(r.value)); best = rank(); }
   if (!best.length || best[0].score < ACCEPT + 14) {
     add(await get<LrcHit[]>('search', { q: `${title} ${artist}`.trim() }, signal)); best = rank();
     if (!best.length || best[0].score < ACCEPT) { add(await get<LrcHit[]>('search', { track_name: title }, signal)); best = rank(); }
@@ -119,12 +125,9 @@ export async function lyricsFor(t: TrackInfo, pref: ScriptPref, signal?: AbortSi
   if (saved?.hit) { const s = songFromHit(saved.hit, t); if (s) return { song: s, offset, status: 'found', hit: saved.hit }; }
   if (saved?.none && Date.now() - saved.none < 6 * 3600e3) return { song: fallbackSong(t), offset, status: 'none' };
   try {
-    const best = (await findLyrics(t, pref, signal))[0];
-    if (best && best.score >= ACCEPT) {
-      const song = songFromHit(best.hit, t);
-      if (song) { await save(key, { ...saved, none: undefined, hit: best.hit }); return { song, offset, status: 'found', hit: best.hit }; }
-      if (best.hit.instrumental) return { song: fallbackSong(t), offset, status: 'instrumental' };
-    }
+    const all = await findLyrics(t, pref, signal);
+    for (const { hit } of all.filter(x => x.score >= ACCEPT).slice(0, 5)) { const song = songFromHit(hit, t); if (song) { await save(key, { ...saved, none: undefined, hit }); return { song, offset, status: 'found', hit }; } }
+    if (all.some(x => x.hit.instrumental && x.score >= ACCEPT - 45)) return { song: fallbackSong(t), offset, status: 'instrumental' };
     await save(key, { ...saved, none: Date.now() });
     return { song: fallbackSong(t), offset, status: 'none' };
   } catch (e) { if (signal?.aborted) throw e; return { song: fallbackSong(t), offset, status: 'offline' }; }

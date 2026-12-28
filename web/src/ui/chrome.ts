@@ -1,0 +1,66 @@
+/** Controls that float over the stage and fade away: now-playing bar, lock-screen player, clock, idle screen. */
+import { COVERS, THEMES } from '../core/catalog';
+import type { Player } from '../app/player';
+import { store } from '../app/settings';
+import { button, h, icon, skipIcon } from './dom';
+
+const time = (s: number) => { s = Math.max(0, Math.floor(s || 0)); const m = Math.floor(s / 60) % 60, hr = Math.floor(s / 3600), x = String(s % 60).padStart(2, '0'); return hr ? `${hr}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+export type Mode = 'app' | 'lock' | 'dream';
+export interface ChromeActions { gallery(): void; settings(page?: string): void; library(): void }
+
+export class Chrome {
+  readonly el = h('div', { class: 'chrome' }); private shown = false; private timer = 0; private seeking = false; private toastT = 0;
+  private title = h('div', { class: 'title', dir: 'auto' }); private artist = h('div', { class: 'artist', dir: 'auto' }); private toastEl = h('div', { class: 'toast', role: 'status' });
+  private playB = button('Play or pause', [icon('play')], () => this.p.send('toggle'), 'big'); private bar = h('input', { type: 'range', min: 0, max: 1, step: 0.001, value: 0, class: 'scrub', 'aria-label': 'Song position' }); private tA = h('span'); private tB = h('span');
+  private clock = h('div', { class: 'clock' }, h('div', { class: 'date' }), h('div', { class: 'time' }), h('div', { class: 'batt' })); private card = h('div', { class: 'card' }); private hint = h('div', { class: 'hint' }); private styleName = h('span', { class: 'stylename' }); private pins = h('div', { class: 'pins' });
+  private coverPill = h('div', { class: 'pill covers' }); private volFill = h('div', { class: 'fill' }); private lyricB!: HTMLElement; private rimB!: HTMLElement; private animB!: HTMLElement; private cupB!: HTMLElement;
+
+  constructor(private p: Player, private mode: Mode, private act: ChromeActions) {
+    this.el.classList.add(mode === 'app' ? 'app' : 'lock'); this.build(); p.addEventListener('change', () => this.sync()); p.addEventListener('art', () => this.sync()); store.on(() => this.sync()); this.sync();
+    setInterval(() => this.tick(), 250); this.tick();
+    this.bar.addEventListener('input', () => { this.seeking = true; this.poke(); this.tA.textContent = time(+this.bar.value * (p.media?.duration ?? 0)); }); this.bar.addEventListener('change', () => { this.seeking = false; p.send('seek', { pos: +this.bar.value * (p.media?.duration ?? 0) }); });
+  }
+  private transport(vertical: boolean) { const p = this.p, b = [button('Back 15 seconds', [skipIcon(-1)], () => p.send('skip', { by: -15 })), button('Previous', [icon('rewind')], () => p.send('prev')), this.playB, button('Next', [icon('fast-forward')], () => p.send('next')), button('Forward 15 seconds', [skipIcon(1)], () => p.send('skip', { by: 15 }))]; return h('div', { class: vertical ? 'col' : 'row' }, b); }
+  private build() {
+    this.lyricB = button('Lyrics on or off', [icon('subtitles')], () => store.set({ lyricsOn: !store.s.lyricsOn })); this.rimB = button('Edge light on or off', [icon('lightbulb')], () => store.rim({ on: !store.s.rim.on }));
+    this.animB = button('Edge light movement', [icon('waveform')], () => { const m = ['sync', 'default', 'idle', 'still'] as const, n = m[(m.indexOf(store.s.rim.mode) + 1) % 4]; store.rim({ mode: n, on: true }); this.toast({ sync: 'Light follows the music', default: 'Light moves gently', idle: 'Light drifts slowly', still: 'Light holds still' }[n]); });
+    const paletteB = button('Cover style', [icon('palette')], () => { this.coverPill.classList.toggle('open'); this.poke(); }); this.coverPill.append(h('div', { class: 'opts' }), paletteB);
+    if (this.mode === 'app') this.el.append(
+      h('div', { class: 'topbar' }, this.pins),
+      h('div', { class: 'dock' }, h('div', { class: 'names' }, this.title, this.artist), this.transport(false), h('div', { class: 'seek' }, this.tA, this.bar, this.tB),
+        h('div', { class: 'row tools' }, this.coverPill, this.animB, this.rimB, h('button', { type: 'button', class: 'btn wide', onclick: () => this.act.gallery() }, icon('squares-four'), this.styleName), h('button', { type: 'button', class: 'btn wide', onclick: () => this.act.settings() }, 'Settings'), this.lyricB, button('Library', [icon('playlist')], () => this.act.library()))),
+      button('Previous style', [icon('caret-left')], () => this.step(-1), 'side left'), button('Next style', [icon('caret-right')], () => this.step(1), 'side right'));
+    else {
+      const vol = h('div', { class: 'vol', role: 'slider', 'aria-label': 'Volume', tabindex: 0 }, this.volFill, icon('speaker-high')); const drag = (e: PointerEvent) => { const r = vol.getBoundingClientRect(), v = Math.min(1, Math.max(0, 1 - (e.clientY - r.top) / r.height)); this.volFill.style.height = v * 100 + '%'; this.p.send('volume', { v }); this.poke(); };
+      vol.addEventListener('pointerdown', e => { e.stopPropagation(); vol.setPointerCapture(e.pointerId); drag(e); }); vol.addEventListener('pointermove', e => { if (vol.hasPointerCapture(e.pointerId)) drag(e); });
+      this.cupB = button('Keep the screen on', [icon('coffee')], () => store.set({ keepAwake: !store.s.keepAwake }));
+      this.el.append(h('div', { class: 'locker' }, this.transport(true), h('div', { class: 'col' }, vol, this.cupB, button('Next style', [icon('squares-four')], () => this.step(1)), button('Close', [icon('arrows-in-simple')], () => this.p.send('exit')))), h('div', { class: 'lockname' }, this.title, this.artist));
+    }
+  }
+  /** Always-visible layer: clock, cover card, idle hint. Lives outside the fading controls. */
+  readonly ambient = h('div', { class: 'ambient' }, this.card, this.clock, this.hint, this.toastEl);
+
+  step(d: number) { const ids = THEMES.map(t => t.id), i = (ids.indexOf(store.s.theme) + d + ids.length) % ids.length; store.set({ theme: ids[i], lyricsOn: true }); this.toast(THEMES[i].name); this.poke(false); }
+  toast(s: string) { this.toastEl.textContent = s; this.toastEl.classList.add('on'); clearTimeout(this.toastT); this.toastT = window.setTimeout(() => this.toastEl.classList.remove('on'), 1600); }
+  poke(show = true) { if (show && !this.shown) { this.shown = true; this.el.classList.add('on'); } clearTimeout(this.timer); this.timer = window.setTimeout(() => this.hide(), 6000); }
+  hide() { this.shown = false; this.el.classList.remove('on'); this.coverPill.classList.remove('open'); clearTimeout(this.timer); }
+  toggle() { this.shown ? this.hide() : this.poke(); } get open() { return this.shown; }
+
+  private sync() {
+    const m = this.p.media, s = store.s; this.title.textContent = m?.title ?? 'Nothing playing'; this.artist.textContent = m ? m.artist || m.appLabel : 'Start a song in any music app'; this.playB.replaceChildren(icon(m?.playing ? 'pause' : 'play'));
+    const th = THEMES.find(t => t.id === s.theme); this.styleName.textContent = th?.name ?? 'Styles'; this.lyricB.classList.toggle('sel', s.lyricsOn); this.lyricB.replaceChildren(icon(s.lyricsOn ? 'subtitles' : 'subtitles-slash')); this.rimB.classList.toggle('sel', s.rim.on); this.cupB?.classList.toggle('sel', s.keepAwake); if (m) this.volFill.style.height = m.volume * 100 + '%';
+    this.coverPill.firstElementChild!.replaceChildren(...[{ id: '', name: 'Black' }, ...COVERS].map(c => h('button', { type: 'button', class: s.cover === c.id ? 'opt sel' : 'opt', onclick: () => { store.set({ cover: c.id }); this.poke(); } }, c.name)));
+    this.pins.replaceChildren(...s.pinned.map(id => THEMES.find(t => t.id === id)).filter(t => !!t).map(t => h('button', { type: 'button', class: s.theme === t.id && s.lyricsOn ? 'opt sel' : 'opt', onclick: () => { store.set({ theme: t.id, lyricsOn: true }); this.poke(); } }, t.name)));
+    const showCard = !!m && !s.lyricsOn && !s.cover; this.card.classList.toggle('on', showCard); if (showCard) { if (this.p.img) { const c = h('canvas', { width: 720, height: 720 }); c.getContext('2d')!.drawImage(this.p.img, 0, 0, 720, 720); this.card.replaceChildren(h('div', { class: 'frame' }, c), h('div', { class: 'ct', dir: 'auto' }, m!.title), h('div', { class: 'ca', dir: 'auto' }, m!.artist)); } else this.card.replaceChildren(h('div', { class: 'ct', dir: 'auto' }, m!.title), h('div', { class: 'ca', dir: 'auto' }, m!.artist)); }
+    this.tick();
+  }
+  private tick() {
+    const m = this.p.media, s = store.s, now = new Date(), idle = !m, resting = idle || (!m.playing && this.mode !== 'app');
+    const on = s.clock === 'always' || (s.clock === 'auto' && (this.mode !== 'app' || idle)); this.clock.classList.toggle('on', on); this.clock.classList.toggle('large', resting); this.ambient.classList.toggle('idle', idle);
+    const [d, t, b] = this.clock.children as unknown as HTMLElement[]; d.textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); t.textContent = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: !s.hour24 }).replace(/\s?[AP]M/, '');
+    b.textContent = this.p.battery.level >= 0 && resting ? `${this.p.battery.level}%${this.p.battery.charging ? ' · charging' : ''}` : ''; this.hint.textContent = idle ? (this.p.source.native && !this.p.perms.listener ? 'Tap to connect your music apps' : 'Play something in any music app') : '';
+    if (m && !this.seeking) { const pos = Math.min(m.duration || Infinity, this.p.stage.clock.get()); this.bar.value = String(m.duration ? pos / m.duration : 0); this.tA.textContent = time(pos); this.tB.textContent = m.duration ? time(m.duration) : ''; this.bar.style.setProperty('--p', `${m.duration ? (pos / m.duration) * 100 : 0}%`); }
+    // Move everything a few pixels now and then so nothing burns into the OLED panel.
+    if (s.shift) { const k = Math.floor(Date.now() / 60000), x = ((k * 7) % 13) - 6, y = ((k * 5) % 11) - 5; document.documentElement.style.setProperty('--sx', x + 'px'); document.documentElement.style.setProperty('--sy', y + 'px'); }
+  }
+}

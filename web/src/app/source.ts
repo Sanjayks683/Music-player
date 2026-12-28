@@ -1,0 +1,39 @@
+/** Where the music comes from: the Android bridge on the tablet, a built-in demo everywhere else. */
+import { DEMO_COVERS, FIXTURES, demoCover } from '../dev/fixtures';
+import type { Song } from '../core/types';
+
+export interface Media { key: string; title: string; artist: string; album: string; duration: number; pos: number; ageMs: number; speed: number; playing: boolean; app: string; appLabel: string; art: string; volume: number; canSkip: boolean; canSeek: boolean; /** demo only */ song?: Song; image?: () => Promise<ImageBitmap> }
+export interface Track { id: number; title: string; artist: string; album: string; duration: number; art: string }
+export interface Perms { listener: boolean; overlay: boolean; audio: boolean; library: boolean; notifications: boolean; battery: boolean }
+export interface Handlers { media(m: Media | null): void; spectrum(b: Float32Array): void; perms(p: Perms): void; battery(b: { level: number; charging: boolean }): void; library(t: Track[]): void; visible(on: boolean): void; notch(r: { x: number; y: number; w: number; h: number } | null): void }
+export interface Source { readonly native: boolean; start(h: Handlers): void; send(name: string, data?: object): void }
+
+interface Bridge { send(name: string, json: string): void; get(name: string): string }
+declare global { interface Window { AfterglowNative?: Bridge; __native?: (type: string, payload: unknown) => void; __spec?: (hex: string) => void; __back?: () => boolean } }
+
+class NativeSource implements Source {
+  readonly native = true; constructor(private b: Bridge) {}
+  start(h: Handlers) {
+    const bands = new Float32Array(32);
+    window.__spec = x => { for (let i = 0; i < 32; i++) bands[i] = parseInt(x.substr(i * 2, 2), 16) / 255 || 0; h.spectrum(bands); };
+    window.__native = (type, p) => { const v = typeof p === 'string' ? JSON.parse(p) : p; if (type in h) (h as unknown as Record<string, (x: unknown) => void>)[type](type === 'visible' ? (v as { on: boolean }).on : v); };
+    try { const s = JSON.parse(this.b.get('state') || '{}'); if (s.perms) h.perms(s.perms); if (s.battery) h.battery(s.battery); if (s.notch) h.notch(s.notch); h.media(s.media ?? null); } catch { h.media(null); }
+    this.send('ready');
+  }
+  send(name: string, data: object = {}) { try { this.b.send(name, JSON.stringify(data)); } catch { /* shell went away */ } }
+}
+
+class DemoSource implements Source {
+  readonly native = false; private i = 0; private pos = 0; private at = 0; private on = true; private vol = 0.6; private h!: Handlers;
+  private ids = ['en', 'ta', 'hi', 'ja', 'mix', 'ar', 'ko', 'te', 'es', 'zh', 'th', 'ru', 'rap'];
+  start(h: Handlers) { this.h = h; this.at = performance.now(); h.perms({ listener: true, overlay: true, audio: true, library: true, notifications: true, battery: true }); h.battery({ level: 84, charging: true }); this.emit(); setInterval(() => { if (this.on && this.now() > FIXTURES[this.ids[this.i]]().duration) this.go(1); }, 500); }
+  private now() { return this.pos + (this.on ? (performance.now() - this.at) / 1000 : 0); }
+  private mark(p = this.now()) { this.pos = Math.max(0, p); this.at = performance.now(); }
+  private go(d: number) { this.i = (this.i + d + this.ids.length) % this.ids.length; this.mark(0); this.emit(); }
+  private emit() { const s = FIXTURES[this.ids[this.i]](), kind = DEMO_COVERS[this.i % DEMO_COVERS.length]; this.h.media({ key: s.id, title: s.title, artist: s.artist, album: s.album, duration: s.duration, pos: this.now(), ageMs: 0, speed: 1, playing: this.on, app: 'demo', appLabel: 'Demo', art: kind, volume: this.vol, canSkip: true, canSeek: true, song: s, image: () => demoCover(kind) }); }
+  send(n: string, d: Record<string, number> = {}) {
+    if (n === 'toggle' || n === 'play' || n === 'pause') { this.mark(); this.on = n === 'toggle' ? !this.on : n === 'play'; } else if (n === 'next') return this.go(1); else if (n === 'prev') return this.go(this.now() > 4 ? 0 : -1); else if (n === 'seek') this.mark(d.pos); else if (n === 'skip') this.mark(this.now() + d.by); else if (n === 'volume') this.vol = d.v; else return;
+    this.emit();
+  }
+}
+export const makeSource = (): Source => (window.AfterglowNative ? new NativeSource(window.AfterglowNative) : new DemoSource());

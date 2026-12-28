@@ -1,4 +1,4 @@
-import yaml from 'js-yaml';
+import { load as parseYaml } from 'js-yaml';
 import type { RawLine, RawWord } from './timing';
 
 const stamp = (m: string, s: string) => +m * 60 + parseFloat(s.replace(':', '.'));
@@ -42,7 +42,7 @@ interface LfLine { text?: unknown; start_ms?: number; end_ms?: number; words?: L
 /** LRCLIB "lyricsfile" YAML: lines with real start/end and, for many songs, per-word stamps. */
 export function parseLyricsfile(text: string): { lines: RawLine[]; word: boolean; lang?: string } | null {
   let d: { metadata?: { language?: string; offset_ms?: number }; lines?: LfLine[] };
-  try { d = yaml.load(text) as typeof d; } catch { return null; }
+  try { d = parseYaml(text) as typeof d; } catch { return null; }
   if (!d?.lines?.length) return null;
   const off = (d.metadata?.offset_ms ?? 0) / 1000; let word = false;
   const lines = d.lines.filter(l => typeof l.start_ms === 'number').map((l): RawLine => {

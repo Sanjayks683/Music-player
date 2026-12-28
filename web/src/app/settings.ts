@@ -1,0 +1,39 @@
+import type { RimOptions } from '../core/types';
+import type { ScriptPref } from '../core/lyrics';
+import type { Quality } from '../core/stage';
+import { DEFAULT_COLORS } from '../core/color';
+
+export interface NativeConfig { autoAod: boolean; aodOnlyCharging: boolean; wakeOnPlay: boolean; stopAfterPauseMin: number; beat: boolean; allowApps: string[] | null }
+export interface Settings {
+  theme: string; lyricsOn: boolean; pinned: string[]; rotate: 'off' | 'pinned' | 'all';
+  cover: string; microdots: string; dim: number;
+  matchCover: boolean; text: string; accent: string; bright: string;
+  font: string; scale: number;
+  rim: RimOptions; rimOverride: boolean; rimA: string; rimB: string;
+  clock: 'auto' | 'always' | 'off'; hour24: boolean; shift: boolean;
+  quality: Quality; fps: 0 | 60 | 30; reduceMotion: boolean;
+  keepAwake: boolean; brightness: number; orientation: 'auto' | 'landscape' | 'portrait';
+  script: ScriptPref; latency: number; native: NativeConfig; welcomed: boolean;
+}
+export const DEFAULTS: Settings = {
+  theme: 'fisheye-visual', lyricsOn: true, pinned: ['fisheye-visual', 'record', 'messages', 'wall'], rotate: 'off',
+  cover: '', microdots: 'bloom', dim: 0.62,
+  matchCover: true, text: DEFAULT_COLORS.text, accent: DEFAULT_COLORS.accent, bright: DEFAULT_COLORS.bright,
+  font: 'pro', scale: 1,
+  rim: { on: true, thickness: 0.5, glow: 0.8, gradient: 2, mode: 'sync' }, rimOverride: false, rimA: DEFAULT_COLORS.rimA, rimB: DEFAULT_COLORS.rimB,
+  clock: 'auto', hour24: !/[ap]m/i.test(new Date().toLocaleTimeString()), shift: true,
+  quality: 'auto', fps: 0, reduceMotion: false,
+  keepAwake: true, brightness: -1, orientation: 'auto',
+  script: 'auto', latency: 0, native: { autoAod: true, aodOnlyCharging: false, wakeOnPlay: false, stopAfterPauseMin: 5, beat: true, allowApps: null }, welcomed: false,
+};
+const KEY = 'afterglow.settings';
+type Sub = (s: Settings, changed: Set<keyof Settings>) => void;
+class Store {
+  s: Settings; private subs = new Set<Sub>();
+  constructor() { let o: Partial<Settings> = {}; try { o = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { /* fresh start */ } this.s = { ...DEFAULTS, ...o, rim: { ...DEFAULTS.rim, ...o.rim }, native: { ...DEFAULTS.native, ...o.native } }; }
+  set(p: Partial<Settings>) { const ch = new Set(Object.keys(p) as (keyof Settings)[]); this.s = { ...this.s, ...p }; try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch { /* private mode */ } this.subs.forEach(f => f(this.s, ch)); }
+  rim(p: Partial<RimOptions>) { this.set({ rim: { ...this.s.rim, ...p } }); }
+  native(p: Partial<NativeConfig>) { this.set({ native: { ...this.s.native, ...p } }); }
+  on(f: Sub) { this.subs.add(f); return () => { this.subs.delete(f); }; }
+}
+export const store = new Store();
