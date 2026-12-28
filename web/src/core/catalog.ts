@@ -3,6 +3,8 @@ export type Group = 'Made for the song' | 'Kinetic type' | 'Motion scenes' | 'Ma
 export interface ThemeInfo { id: string; name: string; group: Group; blurb: string; /** grainy gradient behind the gallery tile: shadow, body, glow */ tint: [string, string, string]; /** keeps its own colours */ fixed?: boolean }
 export const THEMES: ThemeInfo[] = [
   { id: 'story', name: 'Story', group: 'Made for the song', blurb: 'Every word acts out what it means, in a world made for this one song.', tint: ['#120a2a', '#5b2fb0', '#ff8f5a'] },
+  { id: 'neon', name: 'Neon', group: 'Made for the song', blurb: 'The line bent from glass tubes, flickering on over a dark street.', tint: ['#120418', '#7a1f8a', '#22d3ee'] },
+  { id: 'ink', name: 'Ink', group: 'Made for the song', blurb: 'Words bloom like ink dropped into still water.', tint: ['#050a14', '#1f3f7a', '#c9b8f0'] },
   { id: 'ship', name: 'Ship', group: 'Kinetic type', blurb: 'Words land one by one on a wall that drifts in 3D.', tint: ['#0a1a38', '#1d6aa5', '#d9854a'] },
   { id: 'fisheye', name: 'Fisheye', group: 'Kinetic type', blurb: 'A tight stack of three words, bulging through a lens.', tint: ['#1d0f48', '#a92f76', '#ee8a5c'] },
   { id: 'visual', name: 'Visual', group: 'Kinetic type', blurb: 'A centred stack, with an icon for every word that has one.', tint: ['#0b2a25', '#2f9a7e', '#d9c565'] },
@@ -30,6 +32,8 @@ export const COVERS: CoverInfo[] = [
   { id: 'codestyle', name: 'Codestyle', blurb: 'Drawn in monospaced text, with code crawling through it.' },
   { id: 'headliner', name: 'Headliner', blurb: 'A wall of square LED bulbs with a soft glow.' },
   { id: 'stitch', name: 'Stitch', blurb: 'Cross-stitch on black cloth.' },
+  { id: 'relief', name: 'Relief', blurb: 'The cover carved in metal and lit by a moving lamp. Tilt the tablet.' },
+  { id: 'liquid', name: 'Liquid', blurb: 'The cover as flowing paint that the bass pushes around.' },
 ];
 const themeMods = import.meta.glob<{ default: ThemeModule }>('../themes/*/index.ts');
 const coverMods = import.meta.glob<{ default: CoverModule }>('../covers/*/index.ts');

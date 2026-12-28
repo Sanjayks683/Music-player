@@ -15,7 +15,9 @@ function fakeSpectrum(t: number) { const ph = (t * 2) % 1, kick = Math.exp(-ph *
 const ready = (async () => {
   if (q.has('cover')) { const img = await demoCover(get('cover', 'sunset')); stage.setCover(img); if (get('colors') !== 'default') stage.setColors(paletteOf(img)); }
   await stage.setSong(FIXTURES[get('song', 'en')]()); if (get('coverstyle')) await stage.setCoverStyle(get('coverstyle'));
-  if (q.has('rim')) await stage.setRim({ on: true }); if (get('theme')) await stage.setTheme(get('theme')); if (q.has('scenery')) stage.setScenery(true); if (q.has('dim')) stage.coverDim = +get('dim');
+  if (q.has('rim')) await stage.setRim({ on: true }); if (get('theme')) await stage.setTheme(get('theme')); if (q.has('scenery')) stage.setScenery(true); if (q.has('titles')) { const s = stage.song!; stage.titlesOn = true; stage.setTrack({ title: s.title, artist: s.artist, album: s.album, duration: s.duration }); }
+  if (q.has('tilt')) { const [x, y] = get('tilt').split(':').map(Number); Object.defineProperty(stage.env, 'tilt', { value: { get x() { return x; }, set x(_) {}, get y() { return y || 0; }, set y(_) {} } }); }
+  if (q.has('pen')) { stage.penOn = true; stage.onFrame = f => { const a = f.now * 2.1; stage.pen.put(innerWidth * (0.5 + 0.36 * Math.sin(a)), innerHeight * (0.5 + 0.3 * Math.sin(a * 1.62 + 0.6)), 0.9); }; } if (q.has('dim')) stage.coverDim = +get('dim');
 })();
 /** Switch song in place, as happens during playback. */
 window.__song = async id => { await ready; await stage.setSong(id ? FIXTURES[id]() : null); return stage.song?.lines.map(l => [l.start, l.end]) ?? []; };

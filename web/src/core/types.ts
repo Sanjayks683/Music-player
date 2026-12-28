@@ -146,6 +146,9 @@ export interface Env {
   /** Camera notch in CSS px, relative to the stage, or null. On the Tab S9 Ultra it sits at the middle of one long edge
    *  (top in landscape, a side in portrait). Keep text out of it; the rim light flows around it. */
   notch: { x: number; y: number; w: number; h: number } | null;
+  /** How the tablet is being tilted, each -1..1, smoothed, 0 at rest (it re-centres by itself). x > 0: right edge away from the viewer.
+   *  The stage already shifts whole layers with it; read it for real parallax or moving light inside a layer. */
+  tilt: { x: number; y: number };
 }
 
 export interface RimOptions {
