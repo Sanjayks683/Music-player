@@ -59,6 +59,13 @@ export function clusters(s: string): string[] {
 const PUNCT = /^[\p{P}\p{S}]+$/u;
 const JOIN_PREV = /^[\p{Script=Hiragana}ー、。！？「」『』…・,.!?]+$/u;
 
+const tags = new Map<string, string | undefined>();
+/** Lyric files carry odd language tags ("z1", "jp"). Only a tag the browser accepts may reach Intl. */
+export function safeLang(lang?: string): string | undefined {
+  if (!lang) return undefined; if (tags.has(lang)) return tags.get(lang);
+  let ok: string | undefined; try { ok = Intl.getCanonicalLocales(lang)[0]; if (ok && !Intl.Segmenter.supportedLocalesOf(ok).length) ok = undefined; } catch { ok = undefined; } tags.set(lang, ok); return ok;
+}
+
 /** Split a line into singable words for any language, remembering which ones a space follows. */
 export function splitWords(line: string, lang?: string): { text: string; space: boolean }[] {
   const out: { text: string; space: boolean }[] = [];
@@ -66,7 +73,7 @@ export function splitWords(line: string, lang?: string): { text: string; space: 
     if (!chunk) continue;
     const sc = scriptOf(chunk);
     if (!isUnspaced(sc) || clusters(chunk).length <= 2) { out.push({ text: chunk, space: true }); continue; }
-    const loc = lang || ({ han: 'zh', kana: 'ja', thai: 'th', lao: 'lo', khmer: 'km', myanmar: 'my' } as Record<string, string>)[sc];
+    const loc = safeLang(lang) ?? ({ han: 'zh', kana: 'ja', thai: 'th', lao: 'lo', khmer: 'km', myanmar: 'my' } as Record<string, string>)[sc];
     const seg = new Intl.Segmenter(loc, { granularity: 'word' });
     const parts: string[] = [];
     for (const { segment } of seg.segment(chunk)) {
@@ -102,7 +109,7 @@ export function syllables(word: string): number {
 }
 
 /** Uppercase only where a script has case, honouring Turkish/Greek rules by language. */
-export const upper = (s: string, lang?: string) => { try { return s.toLocaleUpperCase(lang || undefined); } catch { return s.toUpperCase(); } };
+export const upper = (s: string, lang?: string) => { try { return s.toLocaleUpperCase(safeLang(lang)); } catch { return s.toUpperCase(); } };
 
 /** Word stripped of punctuation and case, for lookups. */
 export const bare = (s: string) => s.normalize('NFC').toLowerCase().replace(/^[\p{P}\p{S}\s]+|[\p{P}\p{S}\s]+$/gu, '').replace(/’/g, "'");

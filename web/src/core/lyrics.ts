@@ -90,7 +90,9 @@ export async function findLyrics(t: TrackInfo, pref: ScriptPref = 'auto', signal
   return best;
 }
 
-export function songFromHit(h: LrcHit, t: TrackInfo): Song | null {
+/** A damaged entry counts as no match, so the next best one gets its turn. */
+export function songFromHit(h: LrcHit, t: TrackInfo): Song | null { try { return songOf(h, t); } catch (e) { console.warn('unreadable lyrics', h.id, e); return null; } }
+function songOf(h: LrcHit, t: TrackInfo): Song | null {
   const base = { id: `lrclib:${h.id}`, title: t.title, artist: t.artist, album: t.album, duration: t.duration || h.duration };
   const lf = h.lyricsfile ? parseLyricsfile(h.lyricsfile) : null;
   const lrc = !lf && h.syncedLyrics ? parseLrc(h.syncedLyrics) : null;

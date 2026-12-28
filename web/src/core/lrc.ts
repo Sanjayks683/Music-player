@@ -2,17 +2,19 @@ import { load as parseYaml } from 'js-yaml';
 import type { RawLine, RawWord } from './timing';
 
 const stamp = (m: string, s: string) => +m * 60 + parseFloat(s.replace(':', '.'));
+/** [mm:ss.xx] in front of lines and <mm:ss.xx> between words. Some files put spaces inside. */
+const LINE = /\[\s*(\d{1,3})\s*:\s*(\d{1,2}(?:[.:]\d{1,3})?)\s*\]/g, WORD = /<\s*(\d{1,3})\s*:\s*(\d{1,2}(?:[.:]\d{1,3})?)\s*>/g;
 
 /** LRC, including enhanced <mm:ss.xx> word stamps, repeated stamps, and [offset:]. */
 export function parseLrc(text: string): { lines: RawLine[]; word: boolean } {
   const out: RawLine[] = []; let word = false;
   const off = -(parseFloat(text.match(/^\[offset:\s*([+-]?\d+)/im)?.[1] ?? '0') / 1000);
   for (const row of text.split(/\r?\n/)) {
-    const st = [...row.matchAll(/\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]/g)];
+    const st = [...row.matchAll(LINE)];
     if (!st.length) continue;
     const body = row.slice(st[st.length - 1].index! + st[st.length - 1][0].length);
-    const marks = [...body.matchAll(/<(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)>/g)];
-    const plain = body.replace(/<[\d:.]+>/g, '').trim();
+    const marks = [...body.matchAll(WORD)];
+    const plain = body.replace(WORD, '').replace(/ {2,}/g, ' ').trim();
     for (const m of st) {
       const start = Math.max(0, stamp(m[1], m[2]) + off);
       let words: RawWord[] | undefined, end: number | undefined;
@@ -48,7 +50,9 @@ export function parseLyricsfile(text: string): { lines: RawLine[]; word: boolean
   const lines = d.lines.filter(l => typeof l.start_ms === 'number').map((l): RawLine => {
     const words = l.words?.filter(w => typeof w.start_ms === 'number').map(w => ({ text: String(w.text ?? ''), start: w.start_ms! / 1000 + off, end: w.end_ms !== undefined ? w.end_ms / 1000 + off : undefined }));
     if (words?.length) word = true;
-    return { text: String(l.text ?? ''), start: l.start_ms! / 1000 + off, end: l.end_ms !== undefined ? l.end_ms / 1000 + off : undefined, words: words?.length ? words : undefined };
+    // Word stamps left inside the text of a line: read them instead of singing them.
+    const raw = String(l.text ?? ''); if (raw.search(WORD) >= 0) { const t = l.start_ms! / 1000, one = parseLrc(`[${Math.floor(t / 60)}:${(t % 60).toFixed(2)}]${raw}`); if (one.lines[0]) { word ||= one.word; return { ...one.lines[0], end: one.lines[0].end ?? (l.end_ms !== undefined ? l.end_ms / 1000 + off : undefined) }; } }
+    return { text: raw, start: l.start_ms! / 1000 + off, end: l.end_ms !== undefined ? l.end_ms / 1000 + off : undefined, words: words?.length ? words : undefined };
   });
   return lines.length ? { lines, word, lang: d.metadata?.language } : null;
 }
