@@ -29,7 +29,7 @@ class Butter implements ThemeInstance {
   }
   private lay(s: Slot): Phrase {
     if (s.laid) return s.laid; const { env } = this, wide = env.w > env.h, em = trackOf(s.words, -0.02), rtl = this.song!.lines[s.words[0].line].rtl;
-    const b = wrap(env, s.words, this.size, env.w * (wide ? 0.84 : 0.88), { rtl, align: 'center', weight: this.wt, track: em, oneRow: env.w * (wide ? 0.75 : 0.88), maxRows: wide ? 2 : 4, minScale: 0.72, leadEm: w => (iconFor(w) ? ICON + ICON_GAP : 0) });
+    const b = wrap(env, s.words, this.size, env.w * (wide ? 0.84 : 0.88), { rtl, align: 'center', weight: this.wt, track: em, oneRow: env.w * (wide ? 0.75 : 0.88), maxRows: wide ? 2 : 4, minScale: 0.55, leadEm: w => (iconFor(w) ? ICON + ICON_GAP : 0) });
     const is = ICON * b.size, toks: Tok[] = b.items.map(it => ({ w: it.word, s: it.s, x: it.x, row: it.row, icon: it.lead ? iconFor(it.word) : null, ix: rtl ? it.s.w + it.lead - is : -it.lead, em, mid: 0 }));
     // Track where the middle of the row lies after each word, so the row can stay centred on what has arrived.
     b.rows.forEach(r => { let lo = Infinity, hi = -Infinity; for (let i = r.from; i < r.to; i++) { const k = toks[i]; lo = Math.min(lo, k.x + (k.icon ? Math.min(0, k.ix) : 0)); hi = Math.max(hi, k.x + Math.max(k.s.w, k.icon ? k.ix + is : 0)); k.mid = (lo + hi) / 2; } });
@@ -51,7 +51,7 @@ class Butter implements ThemeInstance {
     // Rows make room for each other the same way words do.
     const shift: number[] = []; for (let r = 0; r < P.rows; r++) shift.push(0);
     for (let i = 0; i < P.toks.length; i++) { const k = P.toks[i], p = P.toks[i - 1]; if (!p || p.row !== k.row) { shift[k.row] = P.mids[k.row] - k.mid; if (k.row) top -= (P.lh / 2) * slide(arrive(k.w)); } else shift[k.row] -= (k.mid - p.mid) * slide(arrive(k.w)); }
-    const x0 = env.w / 2 - P.w / 2 + left, y0 = env.h / 2 + z * 0.33 + top;
+    const mx = env.w * 0.05, x0 = clamp(env.w / 2 - P.w / 2 + left, mx, Math.max(mx, env.w - mx - P.w)), y0 = env.h / 2 + z * 0.33 + top;
     // Words the light is on go down first: the light tints whatever is already there, so nothing else may be.
     for (const lit of [true, false]) P.toks.forEach((k, i) => {
       if (this.lit(k, t) !== lit) return; const at = arrive(k.w), age = t - at; if (age <= 0) return;

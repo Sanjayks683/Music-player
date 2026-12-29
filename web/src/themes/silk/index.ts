@@ -33,7 +33,7 @@ class Silk implements ThemeInstance {
   }
   private lay(s: Sheet): Tok[] {
     if (s.toks) return s.toks; const { env } = this, { w, h } = env, wide = w > h, em = trackOf(s.line.words, -0.016), size = Math.min(w, h * 1.6) * (wide ? 0.076 : 0.1) * env.scale * (env.preview ? 1.12 : 1);
-    const lh = (z: number) => z * 1.25 * boostOf(s.line), rows = Math.max(1, Math.floor((h * 0.86) / lh(size))), b = wrap(env, s.line.words, size, w * (wide ? 0.76 : 0.86), { rtl: s.line.rtl, weight: 500, track: em, maxRows: Math.min(rows, wide ? 4 : 7), minScale: 0.6, oneRow: w * (wide ? 0.7 : 0.86) }), H = lh(b.size), r = rng(s.line.i * 31 + 5);
+    const lh = (z: number) => z * 1.25 * boostOf(s.line), rows = Math.max(1, Math.floor((h * 0.8) / lh(size))), b = wrap(env, s.line.words, size, w * (wide ? 0.76 : 0.86), { rtl: s.line.rtl, weight: 500, track: em, maxRows: Math.min(rows, wide ? 4 : 7), minScale: 0.45, oneRow: w * (wide ? 0.7 : 0.86) }), H = lh(b.size), r = rng(s.line.i * 31 + 5);
     s.size = b.size; s.x = (w - b.w) / 2; s.y = h / 2 - ((b.rows.length - 1) * H) / 2 + b.size * 0.34;
     return (s.toks = b.items.map(it => ({ w: it.word, s: it.s, x: it.x, y: it.row * H, em, at: [], far: 0.74 + 0.26 * r(), seed: r() * 90 })));
   }

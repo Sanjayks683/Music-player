@@ -40,6 +40,15 @@ describe('matching', () => {
   it('does not hand a nameless stream somebody’s song', () => { const t = { title: 'Home', artist: '', duration: 0 }; expect(scoreHit(hit({ trackName: 'Home', artistName: 'Michael Bublé', duration: 224, hasWordSync: true }), t)).toBeLessThan(ACCEPT); });
   it('ignores empty entries marked instrumental', () => { const t = { title: 'Tum Hi Ho', artist: 'Mithoon, Arijit Singh', duration: 262 }, shell = hit({ trackName: 'Tum Hi Ho', artistName: 'Mithoon', duration: 262, instrumental: true, plainLyrics: '', syncedLyrics: null, lyricsfile: "version: '1.0'\nlines: []\n" }), real = hit({ trackName: 'Tum Hi Ho', artistName: 'Arijit Singh', duration: 262 }); expect(scoreHit(real, t)).toBeGreaterThan(scoreHit(shell, t) + 40); });
   it('compares any script', () => { expect(similar('காதல்', 'காதல்')).toBe(1); expect(similar('Beyoncé', 'Beyonce')).toBe(1); expect(similar('abc', 'xyz')).toBe(0); });
+  it('rejects wrong cross-script songs, wrong artists with same title, and unsynced over synced', () => {
+    const t = { title: 'Softly', artist: 'Karan Aujla', duration: 155 };
+    expect(scoreHit(hit({ trackName: 'ਜੱਟ ਦਾ ਮੁਕਾਬਲਾ', artistName: 'Karan Aujla', duration: 155, syncedLyrics: '[00:01.00]ਜੱਟ' }), t, 'native')).toBeLessThan(ACCEPT);
+    expect(scoreHit(hit({ trackName: 'ਦਿਲ ਮੇਰਾ', artistName: 'Karan Aujla', duration: 155, syncedLyrics: '[00:01.00]ਦਿਲ ਮੇਰਾ' }), { title: 'Dil Mera', artist: 'Karan Aujla', duration: 155 }, 'native')).toBeGreaterThan(ACCEPT);
+    expect(scoreHit(hit({ trackName: 'Lover', artistName: 'Taylor Swift', duration: 221 }), { title: 'Lover', artist: 'Diljit Dosanjh', duration: 221 })).toBeLessThan(ACCEPT);
+    const syncedLatin = hit({ trackName: 'Softly', artistName: 'Karan Aujla', duration: 158, plainLyrics: 'Softly softly', syncedLyrics: '[00:01.00]Softly softly' });
+    const unsyncedGurmukhi = hit({ trackName: 'Softly', artistName: 'Karan Aujla', duration: 155, plainLyrics: 'ਸੌਫਟਲੀ ਸੌਫਟਲੀ', syncedLyrics: null });
+    expect(scoreHit(syncedLatin, t, 'native')).toBeGreaterThan(scoreHit(unsyncedGurmukhi, t, 'native'));
+  });
 });
 it('palettes stay readable', () => { for (const c of [[200, 30, 40], [10, 10, 12], [240, 240, 240], [20, 60, 200], [90, 200, 120]]) { const px = new Uint8ClampedArray(64 * 64 * 4); for (let i = 0; i < px.length; i += 4) { px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; px[i + 3] = 255; } const p = paletteFrom(px); expect(lum(p.text)).toBeGreaterThan(0.2); expect(lum(p.bg)).toBeLessThan(0.02); expect(rgb(p.accent).every(v => v >= 0 && v <= 255)).toBe(true); } });
 it('picks the colour people would name', () => { const S = 64, px = new Uint8ClampedArray(S * S * 4); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = (y * S + x) * 4, sky = y < 43, p = y / 43; px[i] = sky ? 27 + 213 * p : 13; px[i + 1] = sky ? 17 + 84 * p : 26; px[i + 2] = sky ? 64 : 58; px[i + 3] = 255; } const [r, , b] = rgb(paletteFrom(px).accent); expect(r).toBeGreaterThan(b); });

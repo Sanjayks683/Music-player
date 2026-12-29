@@ -1,5 +1,6 @@
 /** Finds lyrics on LRCLIB (open database, no key, every language) and picks the best match. */
 import { parseLrc, parseLyricsfile } from './lrc';
+import { romanize } from './romanize';
 import { buildSong, titleSong, untimedLines, type RawLine } from './timing';
 import { scriptOf } from './text';
 import { amend, findSaved, note, openSaved, type Alias } from './saved';
@@ -29,22 +30,32 @@ export function similar(a: string, b: string): number {
   const dice = (2 * hit) / (n || 1);
   return Math.max(dice, x.length > 3 && y.length > 3 && (` ${x} `.includes(` ${y} `) || ` ${y} `.includes(` ${x} `)) ? 0.85 : 0);
 }
+function romanTitle(s: string): string | null {
+  const out: string[] = [];
+  for (const w of s.trim().split(/\s+/u)) { if (!w) continue; const sc = scriptOf(w); if (sc === 'latin' || sc === 'other') { out.push(w); continue; } const r = romanize(w, sc); if (!r) return null; out.push(r); }
+  return out.length ? out.join(' ') : null;
+}
 
 /** Some entries are empty shells wrongly marked instrumental (common under film composers' names). */
 export const hasText = (h: LrcHit) => !!(h.syncedLyrics?.trim() || h.plainLyrics?.trim() || (h.lyricsfile && !/^lines:\s*\[\s*\]\s*$/m.test(h.lyricsfile)));
 
 export function scoreHit(h: LrcHit, t: TrackInfo, pref: ScriptPref = 'auto'): number {
-  const title = Math.max(similar(cleanTitle(h.trackName), cleanTitle(t.title)), similar(h.trackName, t.title));
+  const ch = cleanTitle(h.trackName), ct = cleanTitle(t.title);
+  const title = Math.max(similar(ch, ct), similar(h.trackName, t.title));
   const arts = t.artist.split(/\s*(?:,|;|&|\/|、|·|•)\s*/u).filter(Boolean);
   const artist = Math.max(similar(h.artistName, t.artist), ...arts.map(a => similar(h.artistName, a)), 0);
-  // Titles written in another script (Tamil vs romanised) can't be compared; lean on artist and length.
-  const cross = scriptOf(h.trackName) !== scriptOf(t.title);
-  const titleOk = cross ? Math.max(title, artist > 0.6 ? 0.55 : 0) : title;
   const dd = t.duration > 0 ? Math.abs(h.duration - t.duration) : 3;
+  // Titles in different scripts: romanize and compare phonetically when possible; only lean on artist+exact length for scripts that cannot be romanized (e.g. Hanzi).
+  const cross = scriptOf(ch) !== scriptOf(ct);
+  let titleOk = title;
+  if (cross) {
+    const rh = romanTitle(ch), rt = romanTitle(ct);
+    titleOk = rh && rt ? Math.max(title, similar(rh, rt)) : Math.max(title, artist > 0.7 && dd <= 1.5 ? 0.55 : 0);
+  }
   let s = titleOk * 40 + artist * 28;
   s += dd <= 1.5 ? 24 : dd <= 3 ? 20 : dd <= 6 ? 11 : dd <= 12 ? -2 : dd <= 25 ? -18 : -40;
-  if (!hasText(h)) s -= 45; else { if (h.hasWordSync) s += 9; if (h.syncedLyrics || h.lyricsfile) s += 12; else s -= 8; }
-  if (titleOk < 0.35) s -= 40; if (artist < 0.2) s -= !(t.duration > 0) ? 32 : dd > 3 ? 20 : 0;
+  if (!hasText(h)) s -= 45; else { if (h.hasWordSync) s += 9; if (h.syncedLyrics || h.lyricsfile) s += 12; else s -= 24; }
+  if (titleOk < 0.35) s -= 40; if (artist < 0.2) s -= !(t.duration > 0) ? 32 : dd > 3 ? 32 : 22;
   if (pref !== 'auto') { const latin = scriptOf((h.plainLyrics ?? h.syncedLyrics ?? '').replace(/\[[\d:.]+\]/g, '').slice(0, 600)) === 'latin'; s += (pref === 'latin') === latin ? 14 : 0; }
   return s;
 }

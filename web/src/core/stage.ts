@@ -17,11 +17,11 @@ export class SongClock {
   constructor(private clock = () => performance.now() / 1000) {}
   /** `age` = seconds since `pos` was true. */
   sync(pos: number, playing: boolean, speed = 1, age = 0) {
-    const now = this.clock(), truth = pos + (playing ? age * speed : 0), have = this.get(now), d = truth - have;
-    const small = playing && this.playing && speed === this.speed && Math.abs(d) < 0.25;
+    const now = this.clock(), truth = Math.max(0, pos + (playing ? age * speed : 0)), have = this.get(now), d = truth - have;
+    const small = playing && this.playing && speed === this.speed && Math.abs(d) < 0.2;
     this.base = small ? have : truth; this.slew = small ? d : 0; this.at = now; this.playing = playing; this.speed = speed || 1;
   }
-  get(now = this.clock()) { const e = now - this.at; return this.base + (this.playing ? e * this.speed : 0) + this.slew * clamp(e / 1.5); }
+  get(now = this.clock()) { const e = now - this.at; return this.base + (this.playing ? e * this.speed : 0) + this.slew * clamp(e / 0.5); }
 }
 
 const layer = (z: number) => { const d = document.createElement('div'); d.style.cssText = `position:absolute;inset:0;z-index:${z};overflow:hidden;contain:strict`; return d; };

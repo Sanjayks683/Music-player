@@ -135,7 +135,7 @@ export class Composer {
   }
   /** Place every word for one layout. Returns null when it does not fit, so the caller can try smaller. */
   private arrange(fam: Fam, casts: Cast[], big: number, small: number, l: Line, side: number, force = false): Row[] | null {
-    const { env } = this, port = env.h > env.w, W = env.w * (port ? 0.88 : 0.85), Hh = env.h * (port ? 0.7 : 0.8), rtl = l.rtl, dir = rtl ? -1 : 1; if (fam === 'lonely') big = Math.max(small * 1.05, Math.min(big, small * 1.7));
+    const { env } = this, port = env.h > env.w, W = env.w * (port ? 0.84 : 0.82), Hh = env.h * (port ? 0.66 : 0.72), rtl = l.rtl, dir = rtl ? -1 : 1; if (fam === 'lonely') big = Math.max(small * 1.05, Math.min(big, small * 1.7));
     const seconds = new Set(casts.filter(c => c.big === 1).map(c => c.g)).size; for (const c of casts) { c.em = (c.big >= 1.5 ? big : c.big > 0 ? Math.max(small * 1.3, Math.min(big * (seconds > 1 ? 0.52 : 0.66), big)) : small) * (OPTICAL[c.face.script] ?? 1); c.rot = c.z = c.curve = 0; }
     const ch = this.chunks(casts), lead = ch.find(c => c.rank === 2) ?? ch[0]; const boost = lineBoost(l.script), rows: Row[] = [];
     // A single word too wide for the page shrinks on its own.
@@ -174,9 +174,16 @@ export class Composer {
   }
   /** Centre the composition, lean it where its meaning belongs, keep it on screen and off the camera. */
   private settle(s: Scene, h: Hint, k: () => number) {
-    const { env } = this, port = env.h > env.w; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-    for (const c of s.casts) { const w = (c.face.x1 - c.face.x0) * c.em, sag = c.rot ? Math.abs(Math.sin(c.rot)) * w * 0.5 : 0; x0 = Math.min(x0, c.x + c.face.x0 * c.em); x1 = Math.max(x1, c.x + c.face.x1 * c.em); y0 = Math.min(y0, c.y - c.face.asc * c.em - sag); y1 = Math.max(y1, c.y + c.face.desc * c.em + sag); }
-    const mx = env.w * 0.055, my = env.h * (port ? 0.09 : 0.085), rx = Math.max(0, env.w / 2 - mx - (x1 - x0) / 2), ry = Math.max(0, env.h / 2 - my - (y1 - y0) / 2), alone = s.fam === 'lonely', off = s.fam === 'left' ? -0.11 : s.fam === 'right' ? 0.11 : 0, fl = s.line.rtl ? -1 : 1;
+    const { env } = this, port = env.h > env.w, mx = env.w * 0.06, my = env.h * (port ? 0.11 : 0.105);
+    const bounds = () => {
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (const c of s.casts) { const w = (c.face.x1 - c.face.x0) * c.em, sag = c.rot ? Math.abs(Math.sin(c.rot)) * w * 0.5 : 0; x0 = Math.min(x0, c.x + c.face.x0 * c.em); x1 = Math.max(x1, c.x + c.face.x1 * c.em); y0 = Math.min(y0, c.y - c.face.asc * c.em - sag); y1 = Math.max(y1, c.y + c.face.desc * c.em + sag); }
+      return [x0, x1, y0, y1] as const;
+    };
+    let [x0, x1, y0, y1] = bounds();
+    const fit = Math.min(1, (env.w - 2 * mx) / Math.max(1, x1 - x0), (env.h - 2 * my) / Math.max(1, y1 - y0));
+    if (fit < 1) { for (const c of s.casts) { c.em *= fit; c.x *= fit; c.y *= fit; c.curve /= fit; } [x0, x1, y0, y1] = bounds(); }
+    const rx = Math.max(0, env.w / 2 - mx - (x1 - x0) / 2), ry = Math.max(0, env.h / 2 - my - (y1 - y0) / 2), alone = s.fam === 'lonely', off = s.fam === 'left' ? -0.11 : s.fam === 'right' ? 0.11 : 0, fl = s.line.rtl ? -1 : 1;
     const ax = clamp(env.w * ((h.ax ?? 0) + off * fl * Math.min(1, ((x1 - x0) / env.w) * 1.5) + (alone ? s.side * (0.12 + k() * 0.1) : (k() - 0.5) * 0.03)), -rx, rx), ay = clamp(env.h * ((h.ay ?? 0) + (alone ? (k() - 0.5) * 0.34 : (k() - 0.5) * 0.04) - (port ? 0.02 : 0)), -ry, ry), dx = ax - (x0 + x1) / 2, dy = ay - (y0 + y1) / 2;
     { let a = 1e9, b = -1e9, q = 1e9, d = -1e9; for (const c of s.casts) { c.hx = c.x += dx; c.hy = c.y += dy; a = Math.min(a, c.x + c.face.x0 * c.em); b = Math.max(b, c.x + c.face.x1 * c.em); q = Math.min(q, c.y - c.face.asc * c.em); d = Math.max(d, c.y + c.face.desc * c.em); s.mx.push((a + b) / 2); s.my.push((q + d) / 2); } } s.x0 = x0 + dx; s.x1 = x1 + dx; s.y0 = y0 + dy; s.y1 = y1 + dy;
     for (const g of s.groups) { g.x0 = g.y0 = 1e9; g.x1 = g.y1 = -1e9; for (const c of g.casts) { g.x0 = Math.min(g.x0, c.x + c.face.x0 * c.em); g.x1 = Math.max(g.x1, c.x + c.face.x1 * c.em); g.y0 = Math.min(g.y0, c.y - c.face.asc * c.em); g.y1 = Math.max(g.y1, c.y + c.face.desc * c.em); } g.cx = (g.x0 + g.x1) / 2; g.cy = (g.y0 + g.y1) / 2; let best = -1; for (const c of g.casts) { const v = clusters(bare(c.w.text)).length + c.gi * 0.45 + (c.w.end - c.w.start); if (v > best) { best = v; g.key = c; } if (Math.abs(c.y - g.casts[0].y) > c.em * 0.2) g.row = false; } }

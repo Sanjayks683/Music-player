@@ -30,7 +30,7 @@ const bez = (p: number[][]) => curve(t => { const u = 1 - t, a = u * u * u, b = 
 
 export const unitSize = (env: Env) => Math.min(env.w, env.h * 1.5);
 /** The room a sign may take, px. */
-export function room(env: Env) { const tall = env.h > env.w, n = env.notch, side = n && tall && n.x < env.w / 2 ? n.x + n.w : 0, k = Math.min(1.1, Math.max(0.6, env.scale)); return { w: (env.w * (tall ? 0.86 : 0.84) - side * 2) * k, h: env.h * (tall ? 0.56 : 0.64) * k, y: env.h * (tall ? 0.44 : 0.43) }; }
+export function room(env: Env) { const tall = env.h > env.w, n = env.notch, side = n && tall && n.x < env.w / 2 ? n.x + n.w : 0, k = Math.min(1, Math.max(0.6, env.scale)); return { w: (env.w * (tall ? 0.86 : 0.84) - side * 2) * k, h: env.h * (tall ? 0.56 : 0.64) * k, y: env.h * (tall ? 0.44 : 0.43) }; }
 
 export function planSign(env: Env, u: Unit, r: Reading, last: string): { plan: Plan; look: string } {
   const R = rng(u.seed), box = room(env), U = unitSize(env), words = u.words, n = words.length, tall = env.h > env.w, font = fontCss(env, REF, WEIGHT);

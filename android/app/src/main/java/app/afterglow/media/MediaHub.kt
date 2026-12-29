@@ -381,8 +381,8 @@ class MediaHub(private val context: Context) {
 
     private companion object {
         const val DEBOUNCE_MS = 120L
-        const val SETTLE_MS = 900L
+        const val SETTLE_MS = 500L
         const val AIM_MS = 1_500L
-        const val HEARTBEAT_MS = 15_000L
+        const val HEARTBEAT_MS = 2_000L
     }
 }
