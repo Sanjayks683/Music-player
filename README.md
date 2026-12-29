@@ -36,11 +36,11 @@ Android doesn't let any app replace Samsung's own Always On Display. Afterglow a
 
 Tap for controls. Flick sideways or use the arrows for the next style, flick up for the whole song as a list. In the magnetic styles, hover the S Pen over the dots. **Settings → Extras** has the titles, light pen, depth, sky and a sing-along line that spells lyrics in Latin letters. **Settings → Lyrics and timing** shifts the words for Bluetooth delay, picks another version of the lyrics, or takes your own.
 
-**Settings → Translation** (or the translate button) switches the meaning line on. Each language is downloaded once, about 30 MB, over Wi-Fi unless you allow mobile data. Malayalam and Punjabi are not available yet. Lyrics written in Latin letters are looked up in their own script first.
+**Settings → Translation** (or the translate button) switches the meaning line on. Most languages download once (about 30 MB, over Wi-Fi unless you allow mobile data) and translate on the tablet; Punjabi (Gurmukhi) translates online with no download and is saved on the tablet for offline replay. Malayalam is not available yet. Lyrics written in Latin letters are looked up in their own script first.
 
 **Settings → Saved lyrics** keeps lyrics for later: paste a list of songs, open or share a text, CSV or M3U file, or save every song stored on the tablet. A playlist link alone is not enough, because it doesn't contain the songs.
 
-**What goes online:** the names of songs go to the lyrics service LRCLIB, and languages for the translator are downloaded from Google. Lyrics are never sent anywhere to be translated, and Google's usage reports are switched off.
+**What goes online:** the names of songs go to the lyrics service LRCLIB, languages for the on-device translator are downloaded from Google, and Punjabi lines are translated through Google Translate (then cached on the tablet). Google's usage reports are switched off.
 
 ## How it is made
 

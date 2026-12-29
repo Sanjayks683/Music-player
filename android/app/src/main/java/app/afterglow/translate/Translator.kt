@@ -7,7 +7,7 @@ import android.content.Context
  * languages in memory at once cost more than they give. Main thread only.
  */
 class Translator(private val engine: Engine, net: Net, room: () -> Long, private val later: Later) {
-    constructor(context: Context) : this(MlKitEngine(context), AndroidNet(context), { context.filesDir.usableSpace }, mainLater)
+    constructor(context: Context) : this(OnlineFallbackEngine(MlKitEngine(context)), AndroidNet(context), { context.filesDir.usableSpace }, mainLater)
 
     private class Job(
         val owner: Any,
@@ -112,7 +112,7 @@ class Translator(private val engine: Engine, net: Net, room: () -> Long, private
         if (job.installedOnly) {
             return models.ready {
                 if (job.over) return@ready
-                if (models.missing(job.from, job.to).isNotEmpty()) return@ready end(job, "unsupported")
+                if (engine.needsModel(job.from, job.to) && models.missing(job.from, job.to).isNotEmpty()) return@ready end(job, "unsupported")
                 job.known = true
                 next()
             }
@@ -121,13 +121,15 @@ class Translator(private val engine: Engine, net: Net, room: () -> Long, private
         say(job, false)
         models.ready {
             if (job.over) return@ready
-            for (code in models.missing(job.from, job.to)) if (!job.over) models.fetch(code, job.anyNetwork)
+            if (engine.needsModel(job.from, job.to)) {
+                for (code in models.missing(job.from, job.to)) if (!job.over) models.fetch(code, job.anyNetwork)
+            }
             next()
         }
     }
 
     private fun onModels() {
-        jobs.filter { it.known && models.missing(it.from, it.to).any(models::failed) }.forEach { end(it, "download") }
+        jobs.filter { it.known && engine.needsModel(it.from, it.to) && models.missing(it.from, it.to).any(models::failed) }.forEach { end(it, "download") }
         val state = state()
         listeners.toList().forEach { it(state) }
         next()
@@ -136,7 +138,7 @@ class Translator(private val engine: Engine, net: Net, room: () -> Long, private
     /** One line at a time, so a new song never waits longer than one line. */
     private fun next() {
         while (!working) {
-            val job = jobs.firstOrNull { it.known && models.missing(it.from, it.to).isEmpty() } ?: return rest()
+            val job = jobs.firstOrNull { it.known && (!engine.needsModel(it.from, it.to) || models.missing(it.from, it.to).isEmpty()) } ?: return rest()
             if (job.at == job.lines.size) {
                 end(job)
                 continue

@@ -38,11 +38,11 @@ export class GlossLine {
   }
 }
 
-/** What Google's translator knows, for when there is no tablet to ask. */
-const KNOWN = 'af ar be bg bn ca cs cy da de el en eo es et fa fi fr ga gl gu he hi hr ht hu id is it ja ka kn ko lt lv mk mr ms mt nl no pl pt ro ru sk sl sq sv sw ta te th tl tr uk ur vi zh'.split(' ');
+/** What the translator knows, for when there is no tablet to ask. */
+const KNOWN = 'af ar be bg bn ca cs cy da de el en eo es et fa fi fr ga gl gu he hi hr ht hu id is it ja ka kn ko lt lv mk mr ms mt nl no pa pl pt ro ru sk sl sq sv sw ta te th tl tr uk ur vi zh'.split(' ');
 /** English first, then what this tablet and its songs speak, then the rest by name. */
 export function inOrder(all: string[], mine: readonly string[] = navigator.languages): { likely: string[]; rest: string[] } {
-  const likely = [...new Set(['en', ...mine.map(l => l.toLowerCase().split('-')[0]).map(l => ({ iw: 'he', nb: 'no', fil: 'tl' } as Record<string, string>)[l] ?? l), 'ta', 'hi', 'te', 'kn', 'ko', 'es'])].filter(c => all.includes(c)); return { likely, rest: all.filter(c => !likely.includes(c)).sort((a, b) => nameOf(a).localeCompare(nameOf(b))) };
+  const likely = [...new Set(['en', ...mine.map(l => l.toLowerCase().split('-')[0]).map(l => ({ iw: 'he', nb: 'no', fil: 'tl' } as Record<string, string>)[l] ?? l), 'pa', 'ta', 'hi', 'te', 'kn', 'ko', 'es'])].filter(c => all.includes(c)); return { likely, rest: all.filter(c => !likely.includes(c)).sort((a, b) => nameOf(a).localeCompare(nameOf(b))) };
 }
 
 export function glossPage(p: Player): HTMLElement {
@@ -56,17 +56,17 @@ export function glossPage(p: Player): HTMLElement {
     now.replaceChildren(...(m ? [h('b', { dir: 'auto' }, m.title)] : []), h('span', {}, p.status === 'loading' ? 'Looking for lyrics…' : g.more()));
     to.replaceChildren(...(moreTo ? [...likely, ...rest] : likely.includes(s.glossTo) ? likely : [...likely, s.glossTo]).map(c => pill(nameOf(c), () => store.set({ glossTo: c }), c === s.glossTo)), ...(moreTo ? [] : [pill('More…', () => { moreTo = true; })]));
     if (!native) return; if (!t) return list.replaceChildren(h('p', { class: 'note' }, 'Asking the translator…')); if (!t.all.length) { get.hidden = true; return list.replaceChildren(h('p', { class: 'note' }, 'The translator doesn’t run on this tablet.')); }
-    const mb = (c: string, i: 0 | 1) => t.sizes[c]?.[i] ?? (i ? 45 : 35), here = [...new Set([...t.busy, ...Object.keys(t.errors), ...t.have])].filter(c => c !== 'en').sort((a, b) => nameOf(a).localeCompare(nameOf(b))), fetch = (c: string) => p.send('languageGet', { code: c, anyNetwork: store.s.glossCell }), drop = (c: string) => p.send('languageDrop', { code: c });
+    const mb = (c: string, i: 0 | 1) => t.sizes[c]?.[i] ?? (i ? 45 : 35), downloadable = (c: string) => c !== 'en' && (!!t.sizes[c] || t.busy.includes(c) || !!t.errors[c]), here = [...new Set([...t.busy, ...Object.keys(t.errors), ...t.have])].filter(downloadable).sort((a, b) => nameOf(a).localeCompare(nameOf(b))), fetch = (c: string) => p.send('languageGet', { code: c, anyNetwork: store.s.glossCell }), drop = (c: string) => p.send('languageDrop', { code: c });
     list.replaceChildren(...here.map(c => {
       const wait = t.waiting.includes(c), busy = t.busy.includes(c), bad = !busy && t.errors[c], r = row(nameOf(c), wait ? `${s.glossCell ? 'Waits for the internet' : 'Waits for Wi-Fi'}, ${mb(c, 0)} MB` : busy ? `Downloading, ${mb(c, 0)} MB…` : bad ? (bad === 'space' ? 'Not enough free space. It needs about 160 MB while it unpacks.' : 'Couldn’t be downloaded. Check the internet connection.') : `${mb(c, 1)} MB on the tablet`,
         bad ? h('button', { type: 'button', class: 'btn wide', onclick: () => fetch(c) }, 'Try again') : null, bad ? null : button(busy ? `Stop downloading ${nameOf(c)}` : `Delete ${nameOf(c)}`, [icon(busy ? 'x' : 'trash')], () => drop(c))); r.classList.add('lang'); if (bad) r.querySelector('small')!.classList.add('bad'); return r;
     }), here.length ? '' : h('p', { class: 'note' }, 'None yet. A language is downloaded when a song needs it.'));
-    const first = ['ta', 'hi', 'te', 'kn', 'ko', 'ja', 'bn', 'mr', 'gu', 'ur', 'es', 'fr'], open = [...new Set([...first.filter(c => all.includes(c)), ...likely, ...rest])].filter(c => c !== 'en' && !here.includes(c)); get.hidden = false; get.replaceChildren(...(moreGet ? open : open.slice(0, 6)).map(c => pill(`${nameOf(c)}, ${mb(c, 0)} MB`, () => fetch(c))), ...(moreGet || open.length <= 6 ? [] : [pill('More…', () => { moreGet = true; })]));
+    const first = ['ta', 'hi', 'te', 'kn', 'ko', 'ja', 'bn', 'mr', 'gu', 'ur', 'es', 'fr'], open = [...new Set([...first.filter(c => all.includes(c)), ...likely, ...rest])].filter(c => c !== 'en' && !!t.sizes[c] && !here.includes(c)); get.hidden = false; get.replaceChildren(...(moreGet ? open : open.slice(0, 6)).map(c => pill(`${nameOf(c)}, ${mb(c, 0)} MB`, () => fetch(c))), ...(moreGet || open.length <= 6 ? [] : [pill('More…', () => { moreGet = true; })]));
   };
   const unknown = ['ml', 'pa'].filter(c => !(g.tongue?.all.length ? g.tongue.all : KNOWN).includes(c)).map(nameOf);
   el.append(toggle('Translation line', 'The meaning of each line, quietly under the lyrics. Lines already in that language are left alone.', 'gloss'), now, h('div', { class: 'srow wrap' }, h('div', { class: 'sl' }, h('div', {}, 'Translate to')), to),
     ...(native ? [h('h3', {}, 'Languages on this tablet'), list, h('h3', {}, 'Get another one'), get, toggle('Use mobile data', 'Otherwise languages are downloaded over Wi-Fi only.', 'glossCell')] : []),
-    h('p', { class: 'note' }, `The tablet translates by itself, without sending the lyrics anywhere. A language is downloaded from Google once and works offline afterwards. A machine is no poet: take its lines as a hint at what is sung.${unknown.length ? ` It doesn’t know ${unknown.join(' and ')} yet.` : ''} Lyrics in Latin letters can’t be translated, so Afterglow looks for the same song in its own script.`));
+    h('p', { class: 'note' }, `Most languages translate on the tablet once downloaded from Google and work offline afterwards. Punjabi (Gurmukhi) translates online with no download and is saved on the tablet for offline replay. A machine is no poet: take its lines as a hint at what is sung.${unknown.length ? ` It doesn’t know ${unknown.join(' and ')} yet.` : ''} Lyrics in Latin letters can’t be translated, so Afterglow looks for the same song in its own script.`));
   if (native) p.send('languages'); draw();
   // The sheet throws pages away without a word: stop listening once this one has gone.
   const off = [store.on(() => tick())], on = (t: EventTarget, n: string) => { t.addEventListener(n, tick); off.push(() => t.removeEventListener(n, tick)); }; let shown = false;
