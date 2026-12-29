@@ -2,12 +2,12 @@
 import { rng } from '../core/anim';
 import type { Reading, Section, World } from '../core/meaning';
 
-const CALM = ['silk', 'constellation', 'rose', 'butter', 'branches'], MID = ['visual', 'fisheye-visual', 'record', 'web', 'messages', 'butter'], WILD = ['ship', 'slot', 'wall', 'fisheye', 'fisheye-visual'];
+const CALM = ['silk', 'ink', 'constellation', 'rose', 'butter', 'branches'], MID = ['neon', 'visual', 'fisheye-visual', 'record', 'web', 'messages', 'butter'], WILD = ['ship', 'neon', 'slot', 'wall', 'fisheye', 'fisheye-visual'];
 /** Styles that belong to a world, most fitting first. */
 const FITS: Record<World, string[]> = {
-  night: ['constellation', 'silk', 'record'], space: ['constellation', 'web'], rain: ['silk', 'butter', 'web'], sea: ['butter', 'silk', 'branches'], fire: ['ship', 'slot', 'rose'], garden: ['rose', 'branches', 'butter'], road: ['map', 'branches', 'ship'],
-  city: ['fisheye-visual', 'notifications', 'messages'], winter: ['web', 'silk', 'constellation'], sunlit: ['butter', 'visual', 'branches'], storm: ['ship', 'wall', 'web'], club: ['slot', 'record', 'fisheye'], gold: ['money', 'slot', 'fisheye'], heart: ['rose', 'messages', 'butter'],
-  dream: ['silk', 'constellation', 'branches'], battle: ['ship', 'wall', 'slot'], temple: ['constellation', 'rose', 'silk'], void: ['wall', 'codestyle', 'visual'],
+  night: ['constellation', 'silk', 'record'], space: ['constellation', 'web'], rain: ['ink', 'neon', 'silk'], sea: ['ink', 'butter', 'silk'], fire: ['ship', 'slot', 'rose'], garden: ['rose', 'branches', 'butter'], road: ['map', 'branches', 'ship'],
+  city: ['neon', 'fisheye-visual', 'notifications', 'messages'], winter: ['web', 'silk', 'constellation'], sunlit: ['butter', 'visual', 'branches'], storm: ['ship', 'wall', 'web'], club: ['neon', 'slot', 'record', 'fisheye'], gold: ['money', 'slot', 'fisheye'], heart: ['rose', 'messages', 'butter'],
+  dream: ['ink', 'silk', 'constellation'], battle: ['ship', 'wall', 'slot'], temple: ['constellation', 'rose', 'silk'], void: ['wall', 'codestyle', 'visual'],
 };
 export interface Cast { verse: string; chorus: string; bridge: string }
 

@@ -27,6 +27,8 @@ export class SongClock {
 const layer = (z: number) => { const d = document.createElement('div'); d.style.cssText = `position:absolute;inset:0;z-index:${z};overflow:hidden;contain:strict`; return d; };
 export type Quality = 'high' | 'auto' | 'save';
 
+/** Neon has a wet street of its own: the scenery ends above it. */
+const STREET = 'linear-gradient(#000 66%, transparent 80%)';
 export class Stage {
   readonly env: Env; readonly clock = new SongClock(); readonly beats = new BeatTracker();
   readonly pointer: Pointer = { x: 0, y: 0, down: false, power: 0 };
@@ -53,7 +55,7 @@ export class Stage {
   setColors(c: Colors) { this.env.colors = c; this.restyle(); }
   setNotch(n: Env['notch']) { const o = this.env.notch; if (o === n || (o && n && o.x === n.x && o.y === n.y && o.w === n.w && o.h === n.h)) return; this.env.notch = n; this.restyle(); }
   setBackground(css: string) { this.bg.style.background = css; }
-  want: Song | null = null; /** Something opaque lies on top: don't draw. */ held = false; private ftok = 0;
+  private sceneMask = ''; want: Song | null = null; /** Something opaque lies on top: don't draw. */ held = false; private ftok = 0;
   /** The song and the style's copy of it always change together, once its fonts are ready. null clears at once. */
   async setSong(s: Song | null) {
     this.want = s; if (s) { await loadFontsFor(s, this.env.font); if (this.want !== s) return; clearShapes(); }
@@ -107,7 +109,7 @@ export class Stage {
     const p = this.pointer; p.power = approach(p.power, p.down ? 1 : 0, dt, p.down ? 0.06 : 0.18);
     this.leanStep(dt); const cur = cursorAt(this.song, t), f: Frame = { t, dt, now, playing, seeked, cur, beat: this.beats.step(dt, now, playing, cur), pointer: p };
     if (this.resting) this.rest += dt; const awake = !this.resting || this.rest < 1.2;
-    if (awake) { this.cover?.frame(f, this.themeId ? this.coverDim : 0); if (this.scene) { const own = this.themeId === 'story'; this.sceneL.style.visibility = own ? 'hidden' : ''; this.pose(own ? null : this.scene.frame(f)); } else this.pose(null); this.theme?.frame(f); const v = this.titles.frame(f, this.titlesOn && !!this.themeId); if (Math.abs(v - this.veil) > 0.004) { this.veil = v; this.lyricL.style.setProperty('opacity', this.resting ? '0' : v.toFixed(3)); } } this.pen.frame(f); this.rim?.frame(f);
+    if (awake) { this.cover?.frame(f, this.themeId ? this.coverDim : 0); if (this.scene) { const own = this.themeId === 'story'; this.sceneL.style.visibility = own ? 'hidden' : ''; const m = this.themeId === 'neon' ? STREET : ''; if (this.sceneMask !== m) { this.sceneMask = m; this.sceneL.style.maskImage = m; } this.pose(own ? null : this.scene.frame(f)); } else this.pose(null); this.theme?.frame(f); const v = this.titles.frame(f, this.titlesOn && !!this.themeId); if (Math.abs(v - this.veil) > 0.004) { this.veil = v; this.lyricL.style.setProperty('opacity', this.resting ? '0' : v.toFixed(3)); } } this.pen.frame(f); this.rim?.frame(f);
     for (const l of this.leaving) { l.t += dt; l.i.frame(f); l.h.style.opacity = String(clamp(1 - l.t / 0.32)); if (l.t > 0.34) { l.i.destroy(); l.h.remove(); } } this.leaving = this.leaving.filter(l => l.t <= 0.34);
     this.onFrame?.(f);
   }
