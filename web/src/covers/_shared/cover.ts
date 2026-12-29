@@ -28,12 +28,13 @@ float rings(float d, float width){ float e = 0.; for (int i = 0; i < 4; i++) { f
 /** Beat waves. Two or three are usually on screen at once. */
 export class Rings {
   readonly v = new Float32Array(16); private age = [9, 9, 9, 9]; private amp = [0, 0, 0, 0]; private n = 0; on = false;
-  constructor(private speed = 0.95, private life = 1.35) {}
+  constructor(private speed = 0.95, private life = 1.35) { this.clear(); }
   step(f: Frame, strength = 1) {
     if (f.beat.onset && strength > 0) { this.n = (this.n + 1) % 4; this.age[this.n] = 0; this.amp[this.n] = strength * (0.55 + 0.45 * f.beat.bass); } this.on = false;
     for (let i = 0; i < 4; i++) { const a = (this.age[i] += f.dt), p = clamp(a / this.life); this.v[i * 4] = this.speed * a * (1.12 - 0.12 * p); this.v[i * 4 + 1] = p < 1 ? this.amp[i] * (1 - p) ** 1.4 * clamp(a / 0.05) : 0; this.v[i * 4 + 2] = 1 + p * 0.9; if (p < 1 && this.amp[i] > 0) this.on = true; }
   }
-  clear() { this.age.fill(9); this.on = false; }
+  /** Widths stay above zero: the shaders divide by them. */
+  clear() { this.age.fill(9); this.on = false; for (let i = 0; i < 4; i++) { this.v[i * 4 + 1] = 0; this.v[i * 4 + 2] = this.v[i * 4 + 3] = 1; } }
 }
 
 export interface Ctx { G: GL; env: Env; /** device px */ w: number; h: number; f: Frame; rings: Rings; now: Comp | null; old: Comp | null; /** 0..1 cross-fade */ fade: number; /** whole-pixel offset of the grid; creeps by a pixel now and then so the same subpixels never stay dark for months */ ox: number; oy: number }
