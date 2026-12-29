@@ -12,7 +12,7 @@ const host = h('div', { class: 'stage' }), stage = new Stage(host), player = new
 let sheet: { close(): void } | null = null; const closed = () => { sheet = null; app.classList.remove('sheeted', 'beside'); };
 const open = (s: { open(h: HTMLElement, p?: string): void; close(): void }, page?: string) => { sheet?.close(); sheet = s; app.classList.add('sheeted'); app.classList.toggle('beside', s instanceof SettingsSheet); chrome.hide(); s.open(app, page); };
 const chrome = new Chrome(player, mode, { gallery: () => open(new Gallery(player, closed)), settings: p => open(new SettingsSheet(player, { gallery: () => open(new Gallery(player, closed)), close: closed }), p), library: () => open(new LibrarySheet(player, closed)) });
-app.append(host, chrome.ambient, chrome.el);
+app.append(host, chrome.skyHost, chrome.ambient, chrome.el);
 
 // Tap shows or hides the controls; a quick sideways flick changes style.
 let d: { x: number; y: number; t: number } | null = null; const area = [host, chrome.el, chrome.ambient];

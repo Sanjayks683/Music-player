@@ -40,6 +40,9 @@ export class Chrome {
     }
   }
   /** Always-visible layer: clock, cover card, idle hint. Lives outside the fading controls. */
+  /** Sky behind the big clock. Sits under the clock and over the stage; loaded only when first needed. */
+  readonly skyHost = h('div', { class: 'skyhost' }); private sky: { setOn(on: boolean): void } | null = null; private skyWant = false; private skyLoading = false;
+  private setSky(on: boolean) { if (on === this.skyWant) return; this.skyWant = on; if (this.sky) return this.sky.setOn(on); if (on && !this.skyLoading) { this.skyLoading = true; void import('./sky').then(m => { this.sky = new m.Sky(this.skyHost); this.sky.setOn(this.skyWant); }).catch(e => { this.skyLoading = false; console.warn('sky', e); }); } }
   private singEl = h('div', { class: 'sing', 'aria-hidden': 'true' }); private singLine = -1; private singWord = -1; private singSong: unknown = null;
   readonly ambient = h('div', { class: 'ambient' }, this.card, this.singEl, this.clock, this.hint, this.toastEl);
   /** The line being sung, spelled in Latin letters with the current word lit. Nothing for lyrics already in Latin script. */
@@ -65,7 +68,7 @@ export class Chrome {
   }
   private tick() {
     const m = this.p.media, s = store.s, now = new Date(), idle = !m, resting = idle || (!m.playing && (this.mode !== 'app' || Date.now() - this.pausedAt > 180e3)); if (!m || m.playing) this.pausedAt = Date.now();
-    const on = (this.p.themeNow === 'notifications' && s.lyricsOn && !resting) ? false : s.clock === 'always' || (s.clock === 'auto' && (this.mode !== 'app' || resting)); this.clock.classList.toggle('on', on); this.clock.classList.toggle('large', resting); this.ambient.classList.toggle('idle', idle); this.p.stage.setResting(!idle && resting);
+    const on = (this.p.themeNow === 'notifications' && s.lyricsOn && !resting) ? false : s.clock === 'always' || (s.clock === 'auto' && (this.mode !== 'app' || resting)); this.clock.classList.toggle('on', on); this.clock.classList.toggle('large', resting); this.setSky(s.sky && resting && on); this.ambient.classList.toggle('idle', idle); this.p.stage.setResting(!idle && resting);
     const [d, t, b] = this.clock.children as unknown as HTMLElement[]; d.textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); t.textContent = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: !s.hour24 }).replace(/\s?[AP]M/, '');
     b.textContent = this.p.battery.level >= 0 && resting ? `${this.p.battery.level}%${this.p.battery.charging ? ' · charging' : ''}` : ''; this.hint.textContent = idle ? (this.p.source.native && !this.p.perms.listener ? 'Tap to connect your music apps' : 'Play something in any music app') : resting ? `Paused · ${m.title}` : '';
     if (m && !this.seeking) { const pos = Math.min(m.duration || Infinity, this.p.stage.clock.get()); this.bar.value = String(m.duration ? pos / m.duration : 0); this.tA.textContent = time(pos); this.tB.textContent = m.duration ? time(m.duration) : ''; this.bar.style.setProperty('--p', `${m.duration ? (pos / m.duration) * 100 : 0}%`); }
