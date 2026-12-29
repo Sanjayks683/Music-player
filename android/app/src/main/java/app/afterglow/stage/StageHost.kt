@@ -37,6 +37,8 @@ import app.afterglow.local.LocalPlayerService
 import app.afterglow.mainHandler
 import app.afterglow.media.ArtStore
 import app.afterglow.media.Media
+import app.afterglow.media.UpNext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.util.concurrent.atomic.AtomicBoolean
@@ -74,6 +76,8 @@ class StageHost(private val context: Context, private val mode: Mode, private va
     }
     private val onBattery = { b: Battery -> push("battery", b.toMap()) }
     private val onLibrary = { json: String -> pushRaw("library", json) }
+    private val onTongues = { state: Map<String, Any?> -> push("translator", state) }
+    private val onQueue = { q: UpNext -> push("queue", q.toMap()) }
 
     private val specBusy = AtomicBoolean()
     private val onSpectrum: (String) -> Unit = { hex ->
@@ -111,6 +115,7 @@ class StageHost(private val context: Context, private val mode: Mode, private va
         }
         app.power.onChange(onBattery)
         app.library.onChange(onLibrary)
+        app.translator.onChange(onTongues)
         createWeb()
     }
 
@@ -123,6 +128,7 @@ class StageHost(private val context: Context, private val mode: Mode, private va
         web?.onResume()
         web?.requestFocus()
         app.hub.onChange(onMedia)
+        app.hub.onQueue(onQueue)
         app.hub.watch(true)
         app.beat.attach(onSpectrum)
         screen.show(app.hub.playing)
@@ -136,6 +142,7 @@ class StageHost(private val context: Context, private val mode: Mode, private va
         app.beat.detach(onSpectrum)
         app.hub.watch(false)
         app.hub.offChange(onMedia)
+        app.hub.offQueue(onQueue)
         screen.hide()
         push("visible", mapOf("on" to false))
         web?.onPause()
@@ -147,6 +154,7 @@ class StageHost(private val context: Context, private val mode: Mode, private va
         destroyed = true
         app.power.offChange(onBattery)
         app.library.offChange(onLibrary)
+        app.translator.offChange(onTongues)
         dropWeb()
     }
 
@@ -164,6 +172,13 @@ class StageHost(private val context: Context, private val mode: Mode, private va
         pushPermissions()
         push("battery", app.power.battery.toMap())
         push("media", app.hub.media?.toMap())
+        push("queue", app.hub.queue.toMap())
+    }
+
+    /** A list another app shared. Only the app itself takes it, once its page is up. */
+    fun pushShared() {
+        if (mode != Mode.APP || !ready) return
+        app.shared.take()?.let { push("shared", mapOf("text" to it.text, "name" to it.name)) }
     }
 
     // Web view
@@ -357,6 +372,7 @@ class StageHost(private val context: Context, private val mode: Mode, private va
                 ready = true
                 push("visible", mapOf("on" to visible))
                 pushAll()
+                pushShared()
                 if (app.library.loaded) pushRaw("library", app.library.json) else app.library.scan(onlyIfNeeded = true)
             }
             "play" -> hub.play()
@@ -384,6 +400,15 @@ class StageHost(private val context: Context, private val mode: Mode, private va
                 }
             }
             "scanLibrary" -> app.library.scan()
+            "translate" -> app.translator.translate(
+                data.optString("from"),
+                data.optString("to", "en"),
+                data.optJSONArray("lines").strings(),
+                anyNetwork = data.optBoolean("anyNetwork"),
+            ) { answer -> push("translated", mapOf("id" to data.optInt("id")) + answer) }
+            "languages" -> push("translator", app.translator.state())
+            "languageGet" -> app.translator.fetch(data.optString("code"), anyNetwork = data.optBoolean("anyNetwork"))
+            "languageDrop" -> app.translator.drop(data.optString("code"))
             "haptic" -> view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             else -> Log.w(TAG, "Unknown message $name")
         }
@@ -442,6 +467,8 @@ class StageHost(private val context: Context, private val mode: Mode, private va
     private fun key(name: String) {
         web?.evaluateJavascript("window.__key&&__key(\"$name\")", null)
     }
+
+    private fun JSONArray?.strings(): List<String> = if (this == null) emptyList() else List(length()) { optString(it) }
 
     private companion object {
         const val PAGE = "https://${WebViewAssetLoader.DEFAULT_DOMAIN}/assets/web/index.html"

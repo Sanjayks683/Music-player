@@ -39,6 +39,7 @@ class MainActivity : StageActivity(Mode.APP) {
             intent.removeExtra(EXTRA_SETTING)
             openSetting(id)
         }
+        if (intent != null && app.shared.offer(this, intent)) host.pushShared()
     }
 
     override fun onResume() {

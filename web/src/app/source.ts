@@ -5,7 +5,11 @@ import type { Song } from '../core/types';
 export interface Media { key: string; title: string; artist: string; album: string; duration: number; pos: number; ageMs: number; speed: number; playing: boolean; app: string; appLabel: string; art: string; volume: number; canSkip: boolean; canSeek: boolean; /** demo only */ song?: Song; image?: () => Promise<ImageBitmap> }
 export interface Track { id: number; title: string; artist: string; album: string; duration: number; art: string }
 export interface Perms { listener: boolean; overlay: boolean; audio: boolean; library: boolean; notifications: boolean; battery: boolean }
-export interface Handlers { media(m: Media | null): void; spectrum(b: Float32Array): void; perms(p: Perms): void; battery(b: { level: number; charging: boolean }): void; library(t: Track[]): void; visible(on: boolean): void; notch(r: { x: number; y: number; w: number; h: number } | null): void }
+/** Which languages the on-device translator can use now. */
+export interface Tongues { all: string[]; have: string[]; busy: string[]; error?: string }
+export interface Translated { id: number; from: string; to: string; lines: (string | null)[]; done: boolean; error?: 'unsupported' | 'download' | 'failed' }
+export interface Queued { title: string; artist: string; /** 0 if unknown */ duration: number }
+export interface Handlers { translated(t: Translated): void; translator(t: Tongues): void; queue(q: { key: string; tracks: Queued[] }): void; shared(s: { text: string; name: string }): void; media(m: Media | null): void; spectrum(b: Float32Array): void; perms(p: Perms): void; battery(b: { level: number; charging: boolean }): void; library(t: Track[]): void; visible(on: boolean): void; notch(r: { x: number; y: number; w: number; h: number } | null): void }
 export interface Source { readonly native: boolean; start(h: Handlers): void; send(name: string, data?: object): void; /** Players seen so far. */ apps(): { app: string; label: string }[] }
 
 interface Bridge { send(name: string, json: string): void; get(name: string): string }

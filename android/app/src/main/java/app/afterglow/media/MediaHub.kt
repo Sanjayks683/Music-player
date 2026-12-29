@@ -102,6 +102,20 @@ class MediaHub(private val context: Context) {
         listeners -= f
     }
 
+    private val queueListeners = CopyOnWriteArrayList<(UpNext) -> Unit>()
+
+    /** What the player will play next, as far as it says. */
+    var queue = UpNext("", emptyList())
+        private set
+
+    fun onQueue(f: (UpNext) -> Unit) {
+        queueListeners += f
+    }
+
+    fun offQueue(f: (UpNext) -> Unit) {
+        queueListeners -= f
+    }
+
     /** While somebody watches, positions are read again now and then, in case a player forgot to report a change. */
     fun watch(on: Boolean) {
         watchers += if (on) 1 else -1

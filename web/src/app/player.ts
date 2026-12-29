@@ -6,6 +6,8 @@ import { THEMES } from '../core/catalog';
 import { fallbackSong, findLyrics, load, lyricsFor, save, songFromHit, songFromText, trackKey, type LrcHit, type Saved, type TrackInfo } from '../core/lyrics';
 import { read, sectionAt } from '../core/meaning';
 import type { Colors, Frame, Song } from '../core/types';
+import { Gloss } from './gloss';
+import { Offline } from './offline';
 import { castFor, styleOf, type Cast } from './director';
 import { store, type Settings } from './settings';
 import { makeSource, type Media, type Perms, type Track } from './source';
@@ -17,6 +19,10 @@ export class Player extends EventTarget {
   private trackId = ''; private album = ''; private triedAt = 0; private artId = ''; private ctl?: AbortController; private lookedUpWith = 0;
   /** Styles cast for this song when "Fits the song" is on; null while the person's own pick rules. */
   private cast: Cast | null = null; private onStage = '';
+  /** What each line means, in the person's language. */
+  readonly gloss = new Gloss(this);
+  /** Lyrics saved ahead of time. */
+  readonly offline = new Offline(this);
   /** Called for every drawn frame. */
   onTick?: (f: Frame) => void;
   /** The style showing now, which may be the director's choice. */
@@ -29,16 +35,19 @@ export class Player extends EventTarget {
     let last = 0; this.stage.onFrame = f => { this.onTick?.(f); if (f.now - last > 0.2 || f.seeked) { last = f.now; this.direct(f.t); } };
     this.source.start({
       media: m => void this.onMedia(m), spectrum: b => this.stage.beats.feed(b), perms: p => { this.perms = p; this.say(); }, battery: b => { this.battery = b; this.say(); }, library: t => { this.library = t; this.say('library'); }, notch: n => { this.stage.setNotch(n); const r = document.documentElement.style; r.setProperty('--nt', n && n.y < 4 && n.w > n.h ? n.h + 'px' : '0px'); r.setProperty('--nl', n && n.x < 4 && n.h > n.w ? n.w + 'px' : '0px'); },
-      visible: on => { if (on) store.reload(); on ? this.stage.run() : this.stage.pause(); this.say(); },
+      translated: t => this.gloss.answer(t), translator: t => this.gloss.tongues(t), queue: q => this.offline.queue(q.tracks), shared: s => this.offline.shared(s.text, s.name),
+      visible: on => { this.offline.visible(on); if (on) store.reload(); on ? this.stage.run() : this.stage.pause(); this.say(); },
     });
     this.stage.run();
   }
   send(name: string, data?: object) { this.source.send(name, data); }
+  /** Go to a moment of the lyrics. `t` is song time as the lines have it. */
+  seekTo(t: number) { this.send('seek', { pos: Math.max(0, t - this.stage.offset) }); }
   get track(): TrackInfo | null { const m = this.media; return m ? { title: m.title, artist: m.artist, album: m.album, duration: m.duration } : null; }
 
   private async onMedia(m: Media | null) {
     if (m && !m.title) m = m.artist ? { ...m, title: m.artist, artist: m.appLabel } : null;
-    this.media = m; if (!m) { this.trackId = this.album = this.artId = ''; if (this.img) { this.img = null; this.stage.setCover(null); this.recolor(); } this.ctl?.abort(); this.stage.setTrack(null); this.stage.clock.sync(0, false); this.song = null; this.status = 'idle'; void this.stage.setSong(null); this.say(); return; }
+    this.media = m; if (!m) { this.trackId = this.album = this.artId = ''; if (this.img) { this.img = null; this.stage.setCover(null); this.recolor(); } this.ctl?.abort(); this.stage.setTrack(null); this.stage.clock.sync(0, false); this.song = null; this.status = 'idle'; this.gloss.follow(null); void this.stage.setSong(null); this.say(); return; }
     this.stage.clock.sync(m.pos, m.playing, m.speed || 1, (m.ageMs || 0) / 1000);
     // The album often comes late; that is still the same song.
     const id = `${m.title}|${m.artist}`, fresh = id !== this.trackId || (!!m.album && !!this.album && m.album !== this.album); this.trackId = id; this.album = m.album || (fresh ? '' : this.album);
@@ -52,12 +61,12 @@ export class Player extends EventTarget {
   private async lookup(m: Media, quiet = false) {
     quiet &&= this.status !== 'loading'; this.ctl?.abort(); const ctl = (this.ctl = new AbortController()), t = this.track!; this.lookedUpWith = m.duration; this.triedAt = Date.now(); if (!quiet) { this.hit = undefined; this.offset = 0; }
     if (m.song) return this.setSong(m.song, 'found');
-    if (!quiet) { this.status = 'loading'; this.song = null; void this.stage.setSong(null); this.say(); }
+    if (!quiet) { this.status = 'loading'; this.song = null; this.gloss.follow(null); void this.stage.setSong(null); this.say(); }
     // Keep the screen alive if the lookup is slow.
     const wait = setTimeout(() => { if (this.status === 'loading' && !ctl.signal.aborted) void this.stage.setSong(fallbackSong(t)); }, 900);
     try { const r = await lyricsFor(t, store.s.script, ctl.signal); if (ctl.signal.aborted || (quiet && r.status !== 'found' && this.status !== 'offline')) return; this.hit = r.hit; this.offset = r.offset; this.setSong(r.song, r.status); } catch { /* a newer track took over */ } finally { clearTimeout(wait); }
   }
-  private setSong(s: Song, st: LyricStatus) { this.song = s; this.status = st; this.cast = store.s.rotate === 'song' && s.lines.length ? castFor(read(s)) : null; this.stage.offset = this.offset + store.s.latency; void this.stage.setSong(s); this.say(); }
+  private setSong(s: Song, st: LyricStatus) { this.song = s; this.status = st; this.cast = store.s.rotate === 'song' && s.lines.length ? castFor(read(s)) : null; this.stage.offset = this.offset + store.s.latency; this.gloss.follow(st === 'found' ? s : null); void this.stage.setSong(s); this.say(); }
   /** Search again, forgetting what was found or pasted. `keepOwn` keeps lyrics chosen by hand (after a change of script). */
   retry(keepOwn = false) {
     const t = this.track, id = this.trackId; if (!t || this.media?.song) return; const k = 'lyr:' + trackKey(t);
@@ -102,6 +111,7 @@ export class Player extends EventTarget {
     if (has('cover')) st.setCoverStyle(s.cover).catch(console.error);
     if (has('rim')) void st.setRim(s.rim); if (has('matchCover', 'text', 'accent', 'bright', 'rimOverride', 'rimA', 'rimB')) this.recolor();
     if (has('native')) this.send('config', s.native); if (has('keepAwake')) this.send('keepAwake', { on: s.keepAwake }); if (has('brightness')) this.send('brightness', { v: s.brightness }); if (has('orientation')) this.send('orientation', { mode: s.orientation });
+    if (ch && (ch.has('gloss') || ch.has('glossTo') || ch.has('glossCell'))) this.gloss.changed(); if (ch?.has('ahead')) this.offline.changed();
     if (ch?.has('script')) this.retry(true);
   }
 }

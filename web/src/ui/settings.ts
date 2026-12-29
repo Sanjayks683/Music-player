@@ -6,6 +6,8 @@ import type { LrcHit } from '../core/lyrics';
 import type { Player } from '../app/player';
 import { DEFAULTS, store, type Settings } from '../app/settings';
 import { button, h, icon } from './dom';
+import { glossPage } from './gloss';
+import { savedPage } from './offline';
 
 type Kid = HTMLElement | null | false;
 const row = (label: string, note: string, ...ctl: Kid[]) => h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('div', {}, label), note ? h('small', {}, note) : null), h('div', { class: 'sc' }, ctl));
@@ -21,7 +23,7 @@ export class SettingsSheet {
   /** What the live pages show. The player reports every few seconds; redraw only when something on the page is different. */
   private sig() { const p = this.p, m = p.media; return JSON.stringify([m?.title, m?.artist, m?.appLabel, p.status, p.song?.id, p.song?.sync, p.offset, p.perms]); }
   private pages: [string, string, () => Kid[]][] = [
-    ['look', 'Lyrics look', () => this.look()], ['cover', 'Cover', () => this.cover()], ['light', 'Edge light', () => this.light()], ['aod', 'Always-on', () => this.aod()], ['lyrics', 'Lyrics and timing', () => this.lyrics()], ['extras', 'Extras', () => this.extras()], ['player', 'Player status', () => this.status()], ['screen', 'Screen and power', () => this.screen()]];
+    ['look', 'Lyrics look', () => this.look()], ['cover', 'Cover', () => this.cover()], ['light', 'Edge light', () => this.light()], ['aod', 'Always-on', () => this.aod()], ['lyrics', 'Lyrics and timing', () => this.lyrics()], ['meaning', 'Translation', () => [glossPage(this.p)]], ['saved', 'Saved lyrics', () => [savedPage(this.p)]], ['extras', 'Extras', () => this.extras()], ['player', 'Player status', () => this.status()], ['screen', 'Screen and power', () => this.screen()]];
   constructor(private p: Player, private act: { gallery(): void; close(): void }) { this.el.append(h('header', {}, h('h2', {}, 'Settings'), button('Close', [icon('x')], () => this.close())), h('div', { class: 'cols' }, this.nav, this.body)); }
   open(host: HTMLElement, page = this.page) { host.append(this.el); requestAnimationFrame(() => this.el.classList.add('on')); this.go(page); const f = () => { if ((this.page === 'player' || this.page === 'lyrics') && this.sig() !== this.drawn) this.draw(); }; this.p.addEventListener('change', f); this.off = () => this.p.removeEventListener('change', f); }
   close() { this.off(); this.el.classList.remove('on'); setTimeout(() => this.el.remove(), 300); this.act.close(); }

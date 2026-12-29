@@ -13,7 +13,7 @@ export interface Settings {
   clock: 'auto' | 'always' | 'off'; hour24: boolean; shift: boolean;
   quality: Quality; fps: 0 | 60 | 30; reduceMotion: boolean;
   keepAwake: boolean; brightness: number; orientation: 'auto' | 'landscape' | 'portrait';
-  script: ScriptPref; latency: number; native: NativeConfig; welcomed: boolean; titles: boolean; pen: boolean; depth: boolean; sky: boolean; sing: boolean; /** settings revision, for one-time changes after an update */ rev: number;
+  script: ScriptPref; latency: number; native: NativeConfig; welcomed: boolean; titles: boolean; pen: boolean; depth: boolean; sky: boolean; sing: boolean; /** meaning of each line under the lyrics */ gloss: boolean; /** language of that meaning */ glossTo: string; /** fetch translation languages over mobile data too */ glossCell: boolean; /** save lyrics of the songs coming up */ ahead: boolean; /** settings revision, for one-time changes after an update */ rev: number;
 }
 export const DEFAULTS: Settings = {
   theme: 'story', lyricsOn: true, pinned: ['story', 'fisheye-visual', 'record', 'messages'], rotate: 'off', scenery: true,
@@ -24,7 +24,7 @@ export const DEFAULTS: Settings = {
   clock: 'auto', hour24: !/[ap]m/i.test(new Date().toLocaleTimeString()), shift: true,
   quality: 'auto', fps: 0, reduceMotion: false,
   keepAwake: true, brightness: -1, orientation: 'auto',
-  script: 'auto', latency: 0, native: { autoAod: true, aodOnlyCharging: false, wakeOnPlay: false, stopAfterPauseMin: 5, beat: true, allowApps: null }, welcomed: false, titles: true, pen: true, depth: true, sky: true, sing: false, rev: 2,
+  script: 'auto', latency: 0, native: { autoAod: true, aodOnlyCharging: false, wakeOnPlay: false, stopAfterPauseMin: 5, beat: true, allowApps: null }, welcomed: false, titles: true, pen: true, depth: true, sky: true, sing: false, gloss: false, glossTo: 'en', glossCell: false, ahead: true, rev: 2,
 };
 const KEY = 'afterglow.settings';
 type Sub = (s: Settings, changed: Set<keyof Settings>) => void;

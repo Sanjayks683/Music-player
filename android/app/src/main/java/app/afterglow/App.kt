@@ -8,6 +8,7 @@ import app.afterglow.local.Library
 import app.afterglow.media.ArtStore
 import app.afterglow.media.BeatTap
 import app.afterglow.media.MediaHub
+import app.afterglow.translate.Translator
 import app.afterglow.ui.AodController
 
 /**
@@ -22,6 +23,8 @@ class App : Application() {
     lateinit var hub: MediaHub private set
     lateinit var beat: BeatTap private set
     lateinit var aod: AodController private set
+    lateinit var translator: Translator private set
+    val shared = SharedText()
 
     override fun onCreate() {
         super.onCreate()
@@ -32,6 +35,7 @@ class App : Application() {
         hub = MediaHub(this)
         beat = BeatTap(this)
         aod = AodController(this)
+        translator = Translator(this)
     }
 }
 

@@ -5,13 +5,15 @@ import { store } from './app/settings';
 import { Chrome, type Mode } from './ui/chrome';
 import { Gallery } from './ui/gallery';
 import { LibrarySheet, SettingsSheet } from './ui/settings';
+import { WordsSheet } from './ui/words';
 import { h } from './ui/dom';
 
 const mode = (new URLSearchParams(location.search).get('mode') ?? 'app') as Mode, app = document.getElementById('app')!;
 const host = h('div', { class: 'stage' }), stage = new Stage(host), player = new Player(stage); document.documentElement.dataset.mode = mode;
 let sheet: { close(): void } | null = null; const closed = () => { sheet = null; app.classList.remove('sheeted', 'beside'); };
 const open = (s: { open(h: HTMLElement, p?: string): void; close(): void }, page?: string) => { sheet?.close(); sheet = s; app.classList.add('sheeted'); app.classList.toggle('beside', s instanceof SettingsSheet); chrome.hide(); s.open(app, page); };
-const chrome = new Chrome(player, mode, { gallery: () => open(new Gallery(player, closed)), settings: p => open(new SettingsSheet(player, { gallery: () => open(new Gallery(player, closed)), close: closed }), p), library: () => open(new LibrarySheet(player, closed)) });
+const words = () => open(new WordsSheet(player, closed));
+const chrome = new Chrome(player, mode, { words, gallery: () => open(new Gallery(player, closed)), settings: p => open(new SettingsSheet(player, { gallery: () => open(new Gallery(player, closed)), close: closed }), p), library: () => open(new LibrarySheet(player, closed)) });
 app.append(host, chrome.skyHost, chrome.ambient, chrome.el);
 
 // Tap shows or hides the controls; a quick sideways flick changes style.

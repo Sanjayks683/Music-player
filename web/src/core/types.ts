@@ -29,6 +29,8 @@ export interface Line {
   words: Word[];
   script: Script;
   rtl: boolean;
+  /** What the line means, where the lyrics themselves carry a translation. */
+  tr?: string;
 }
 
 export type SyncKind = 'word' | 'line' | 'none' | 'title';

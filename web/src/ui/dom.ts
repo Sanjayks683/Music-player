@@ -6,7 +6,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<s
 }
 const files = import.meta.glob<string>([
   '/node_modules/@phosphor-icons/core/assets/fill/{play,pause,rewind,fast-forward,palette,lightbulb,push-pin,lock-simple,music-notes,coffee,arrows-in-simple,speaker-high,check-circle,warning-circle,circle,gear-six,squares-four,text-aa,battery-charging,moon-stars}-fill.svg',
-  '/node_modules/@phosphor-icons/core/assets/bold/{caret-left,caret-right,x,check,minus,plus,arrow-counter-clockwise,arrow-clockwise,magnifying-glass,shuffle,arrow-square-out,text-t,sliders-horizontal,subtitles,subtitles-slash,arrows-clockwise,waveform,playlist}-bold.svg'], { eager: true, query: '?raw', import: 'default' });
+  '/node_modules/@phosphor-icons/core/assets/bold/{caret-left,caret-right,x,check,minus,plus,arrow-counter-clockwise,arrow-clockwise,magnifying-glass,shuffle,arrow-square-out,text-t,sliders-horizontal,subtitles,subtitles-slash,arrows-clockwise,waveform,playlist,list-dashes,translate,download-simple,cloud-check,crosshair-simple,trash}-bold.svg'], { eager: true, query: '?raw', import: 'default' });
 const map = new Map(Object.entries(files).map(([p, s]) => [p.split('/').pop()!.replace(/-(fill|bold)\.svg$/, ''), s]));
 export const icon = (name: string) => { const s = h('span', { class: 'i', 'aria-hidden': 'true' }); s.innerHTML = map.get(name) ?? ''; return s; };
 /** 15-second skip glyph: circular arrow with the number inside. */

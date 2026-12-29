@@ -5,20 +5,21 @@ import { store } from '../app/settings';
 import { canRomanize, romanize } from '../core/romanize';
 import type { Frame } from '../core/types';
 import { button, h, icon, skipIcon } from './dom';
+import { GlossLine } from './gloss';
 
 const time = (s: number) => { s = Math.max(0, Math.floor(s || 0)); const m = Math.floor(s / 60) % 60, hr = Math.floor(s / 3600), x = String(s % 60).padStart(2, '0'); return hr ? `${hr}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
 export type Mode = 'app' | 'lock' | 'dream';
-export interface ChromeActions { gallery(): void; settings(page?: string): void; library(): void }
+export interface ChromeActions { /** the whole song as a list */ words(): void; gallery(): void; settings(page?: string): void; library(): void }
 
 export class Chrome {
   readonly el = h('div', { class: 'chrome' }); private shown = false; private timer = 0; private seeking = false; private held = 0; private drawnPills = ''; private pausedAt = Date.now(); private toastT = 0;
   private title = h('div', { class: 'title', dir: 'auto' }); private artist = h('div', { class: 'artist', dir: 'auto' }); private toastEl = h('div', { class: 'toast', role: 'status' });
   private playB = button('Play or pause', [icon('play')], () => this.p.send('toggle'), 'big'); private bar = h('input', { type: 'range', min: 0, max: 1, step: 0.001, value: 0, class: 'scrub', 'aria-label': 'Song position' }); private tA = h('span'); private tB = h('span');
   private clock = h('div', { class: 'clock' }, h('div', { class: 'date' }), h('div', { class: 'time' }), h('div', { class: 'batt' })); private card = h('div', { class: 'card' }); private hint = h('div', { class: 'hint' }); private styleName = h('span', { class: 'stylename' }); private pins = h('div', { class: 'pins' });
-  private coverPill = h('div', { class: 'pill covers' }); private volFill = h('div', { class: 'fill' }); private lyricB!: HTMLElement; private rimB!: HTMLElement; private animB!: HTMLElement; private cupB!: HTMLElement;
+  private coverPill = h('div', { class: 'pill covers' }); private volFill = h('div', { class: 'fill' }); private lyricB!: HTMLElement; private rimB!: HTMLElement; private animB!: HTMLElement; private cupB!: HTMLElement; private glossB!: HTMLElement; private gloss: GlossLine;
 
   constructor(private p: Player, private mode: Mode, private act: ChromeActions) {
-    this.el.classList.add(mode === 'app' ? 'app' : 'lock'); this.build(); p.addEventListener('change', () => this.sync()); p.addEventListener('art', () => this.sync()); store.on(() => this.sync()); this.sync(); p.onTick = f => this.sing(f);
+    this.el.classList.add(mode === 'app' ? 'app' : 'lock'); this.gloss = new GlossLine(p, this.glossEl); this.build(); p.addEventListener('change', () => this.sync()); p.addEventListener('art', () => this.sync()); store.on(() => this.sync()); this.sync(); p.onTick = f => { this.sing(f); this.gloss.frame(f); };
     setInterval(() => this.tick(), 250); this.tick();
     this.bar.addEventListener('input', () => { this.seeking = true; this.poke(); this.tA.textContent = time(+this.bar.value * (p.media?.duration ?? 0)); }); this.bar.addEventListener('change', () => { this.seeking = false; this.held = Date.now() + 1200; p.send('seek', { pos: +this.bar.value * (p.media?.duration ?? 0) }); });
   }
@@ -26,25 +27,26 @@ export class Chrome {
   private build() {
     this.lyricB = button('Lyrics on or off', [icon('subtitles')], () => store.set({ lyricsOn: !store.s.lyricsOn })); this.rimB = button('Edge light on or off', [icon('lightbulb')], () => store.rim({ on: !store.s.rim.on }));
     this.animB = button('Edge light movement', [icon('waveform')], () => { const m = ['sync', 'default', 'idle', 'still'] as const, n = m[(m.indexOf(store.s.rim.mode) + 1) % 4]; store.rim({ mode: n, on: true }); this.toast({ sync: 'Light follows the music', default: 'Light moves gently', idle: 'Light drifts slowly', still: 'Light holds still' }[n]); });
+    this.glossB = button('Translation on or off', [icon('translate')], () => { const on = !store.s.gloss; store.set({ gloss: on }); this.toast(on ? this.p.gloss.note() : 'Translation off'); this.poke(); }); const wordsB = button('All lyrics', [icon('list-dashes')], () => this.act.words());
     const paletteB = button('Cover style', [icon('palette')], () => { this.coverPill.classList.toggle('open'); this.poke(); }); this.coverPill.append(h('div', { class: 'opts' }), paletteB);
     if (this.mode === 'app') this.el.append(
       h('div', { class: 'topbar' }, this.pins),
       h('div', { class: 'dock' }, h('div', { class: 'names' }, this.title, this.artist), this.transport(false), h('div', { class: 'seek' }, this.tA, this.bar, this.tB),
-        h('div', { class: 'row tools' }, this.coverPill, this.animB, this.rimB, h('button', { type: 'button', class: 'btn wide', onclick: () => this.act.gallery() }, icon('squares-four'), this.styleName), h('button', { type: 'button', class: 'btn wide', onclick: () => this.act.settings() }, 'Settings'), this.lyricB, button('Library', [icon('playlist')], () => this.act.library()))),
+        h('div', { class: 'row tools' }, this.coverPill, this.animB, this.rimB, h('button', { type: 'button', class: 'btn wide', onclick: () => this.act.gallery() }, icon('squares-four'), this.styleName), h('button', { type: 'button', class: 'btn wide', onclick: () => this.act.settings() }, 'Settings'), wordsB, this.glossB, this.lyricB, button('Library', [icon('playlist')], () => this.act.library()))),
       button('Previous style', [icon('caret-left')], () => this.step(-1), 'side left'), button('Next style', [icon('caret-right')], () => this.step(1), 'side right'));
     else {
       const vol = h('div', { class: 'vol', role: 'slider', 'aria-label': 'Volume', tabindex: 0 }, this.volFill, icon('speaker-high')); const drag = (e: PointerEvent) => { const r = vol.getBoundingClientRect(), v = Math.min(1, Math.max(0, 1 - (e.clientY - r.top) / r.height)); this.volFill.style.height = v * 100 + '%'; this.p.send('volume', { v }); this.poke(); };
       vol.addEventListener('pointerdown', e => { e.stopPropagation(); vol.setPointerCapture(e.pointerId); drag(e); }); vol.addEventListener('pointermove', e => { if (vol.hasPointerCapture(e.pointerId)) drag(e); });
       this.cupB = button('Keep the screen on', [icon('coffee')], () => store.set({ keepAwake: !store.s.keepAwake }));
-      this.el.append(h('div', { class: 'locker' }, this.transport(true), h('div', { class: 'col' }, vol, this.cupB, button('Next style', [icon('squares-four')], () => this.step(1)), button('Close', [icon('arrows-in-simple')], () => this.p.send('exit')))), h('div', { class: 'lockname' }, this.title, this.artist));
+      this.el.append(h('div', { class: 'locker' }, this.transport(true), h('div', { class: 'col' }, vol, this.cupB, wordsB, button('Next style', [icon('squares-four')], () => this.step(1)), button('Close', [icon('arrows-in-simple')], () => this.p.send('exit')))), h('div', { class: 'lockname' }, this.title, this.artist));
     }
   }
   /** Always-visible layer: clock, cover card, idle hint. Lives outside the fading controls. */
   /** Sky behind the big clock. Sits under the clock and over the stage; loaded only when first needed. */
   readonly skyHost = h('div', { class: 'skyhost' }); private sky: { setOn(on: boolean): void } | null = null; private skyWant = false; private skyLoading = false;
   private setSky(on: boolean) { if (on === this.skyWant) return; this.skyWant = on; if (this.sky) return this.sky.setOn(on); if (on && !this.skyLoading) { this.skyLoading = true; void import('./sky').then(m => { this.sky = new m.Sky(this.skyHost); this.sky.setOn(this.skyWant); }).catch(e => { this.skyLoading = false; console.warn('sky', e); }); } }
-  private singEl = h('div', { class: 'sing', 'aria-hidden': 'true' }); private singLine = -1; private singWord = -1; private singSong: unknown = null;
-  readonly ambient = h('div', { class: 'ambient' }, this.card, this.singEl, this.clock, this.hint, this.toastEl);
+  private singEl = h('div', { class: 'sing', 'aria-hidden': 'true' }); private glossEl = h('div', { class: 'gloss' }); private singLine = -1; private singWord = -1; private singSong: unknown = null;
+  readonly ambient = h('div', { class: 'ambient' }, this.card, h('div', { class: 'captions' }, this.singEl, this.glossEl), this.clock, this.hint, this.toastEl);
   /** The line being sung, spelled in Latin letters with the current word lit. Nothing for lyrics already in Latin script. */
   private sing(f: Frame) {
     const song = this.p.stage.song, line = store.s.sing && song && song.sync !== 'title' && !f.cur.gap ? song.lines[f.cur.line] : undefined, id = line ? line.i : -1;
@@ -60,7 +62,7 @@ export class Chrome {
 
   private sync() {
     const m = this.p.media, s = store.s; this.title.textContent = m?.title ?? 'Nothing playing'; this.artist.textContent = m ? m.artist || m.appLabel : 'Start a song in any music app'; this.playB.replaceChildren(icon(m?.playing ? 'pause' : 'play'));
-    const th = THEMES.find(t => t.id === this.p.themeNow); this.styleName.textContent = th?.name ?? 'Styles'; this.lyricB.classList.toggle('sel', s.lyricsOn); this.lyricB.replaceChildren(icon(s.lyricsOn ? 'subtitles' : 'subtitles-slash')); this.rimB.classList.toggle('sel', s.rim.on); this.cupB?.classList.toggle('sel', s.keepAwake); if (m) this.volFill.style.height = m.volume * 100 + '%';
+    const th = THEMES.find(t => t.id === this.p.themeNow); this.styleName.textContent = th?.name ?? 'Styles'; this.lyricB.classList.toggle('sel', s.lyricsOn); this.lyricB.replaceChildren(icon(s.lyricsOn ? 'subtitles' : 'subtitles-slash')); this.rimB.classList.toggle('sel', s.rim.on); this.glossB.classList.toggle('sel', s.gloss); this.cupB?.classList.toggle('sel', s.keepAwake); if (m) this.volFill.style.height = m.volume * 100 + '%';
     const pills = JSON.stringify([s.cover, s.pinned, this.p.themeNow, s.lyricsOn]); if (pills !== this.drawnPills) { this.drawnPills = pills; this.coverPill.firstElementChild!.replaceChildren(...[{ id: '', name: 'Black' }, ...COVERS].map(c => h('button', { type: 'button', class: s.cover === c.id ? 'opt sel' : 'opt', onclick: () => { store.set({ cover: c.id }); this.poke(); } }, c.name)));
     this.pins.replaceChildren(...s.pinned.map(id => THEMES.find(t => t.id === id)).filter(t => !!t).map(t => h('button', { type: 'button', class: this.p.themeNow === t.id && s.lyricsOn ? 'opt sel' : 'opt', onclick: () => { store.set({ theme: t.id, lyricsOn: true }); this.poke(); } }, t.name))); }
     const showCard = !!m && !s.lyricsOn && !s.cover; this.card.classList.toggle('on', showCard); if (showCard) { if (this.p.img) { const c = h('canvas', { width: 720, height: 720 }); c.getContext('2d')!.drawImage(this.p.img, 0, 0, 720, 720); this.card.replaceChildren(h('div', { class: 'frame' }, c), h('div', { class: 'ct', dir: 'auto' }, m!.title), h('div', { class: 'ca', dir: 'auto' }, m!.artist)); } else this.card.replaceChildren(h('div', { class: 'ct', dir: 'auto' }, m!.title), h('div', { class: 'ca', dir: 'auto' }, m!.artist)); }
