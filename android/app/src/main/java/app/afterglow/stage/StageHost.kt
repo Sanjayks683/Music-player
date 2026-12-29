@@ -381,7 +381,8 @@ class StageHost(private val context: Context, private val mode: Mode, private va
             "toggle" -> hub.toggle()
             "next" -> hub.next()
             "prev" -> hub.previous()
-            "seek" -> hub.seek(data.optDouble("pos"))
+            // Between the touch and here the next song may have started: that one shall not jump.
+            "seek" -> if (!data.has("key") || data.optString("key") == hub.media?.key) hub.seek(data.optDouble("pos"))
             "skip" -> hub.skip(data.optDouble("by", 0.0))
             "volume" -> hub.setVolume(data.optDouble("v"))
             "openPlayer" -> shell.openScreen(hub::openPlayer)

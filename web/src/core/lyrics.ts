@@ -2,7 +2,7 @@
 import { parseLrc, parseLyricsfile } from './lrc';
 import { buildSong, titleSong, untimedLines, type RawLine } from './timing';
 import { scriptOf } from './text';
-import { findSaved, note, openSaved, type Alias } from './saved';
+import { amend, findSaved, note, openSaved, type Alias } from './saved';
 import type { Song } from './types';
 
 export interface TrackInfo { title: string; artist: string; album?: string; duration: number }
@@ -139,21 +139,29 @@ export async function lyricsFor(t: TrackInfo, pref: ScriptPref, signal?: AbortSi
   const key = 'lyr:' + trackKey(t), was = await load<Saved>(key), saved = o.fresh && was ? { offset: was.offset } as Saved : was, offset = saved?.offset ?? 0;
   if (saved?.text) { const s = songFromText(saved.text, t); if (s) return { song: s, offset, status: 'found' }; }
   if (saved?.hit && (saved.own || (saved.pref ?? 'auto') === pref)) { const s = songFromHit(saved.hit, t); if (s) return { song: s, offset, status: 'found', hit: saved.hit }; }
-  const near = o.fresh ? null : await findSaved(t, pref).catch(() => null), other = near && await openSaved(near, t); let spare: Found | null = other ? { ...other, offset: saved?.offset ?? other.offset, status: 'found' } : null;
-  if (spare && near!.trust === 3 && near!.timed && ((near!.rec.f & 3) || (near!.rec.p ?? 'auto') === pref)) return spare;
+  // A shift belongs to the length it was made at: the video may start later than the album version.
+  const near = await findSaved(t, pref).catch(() => null), other = near && await openSaved(near, t); let spare: Found | null = other ? { ...other, offset: saved?.offset ?? (near!.same ? other.offset : 0), status: 'found' } : null;
+  // Surely this recording, to the second. Word by word is the best there is; anything less the service may have better by now.
+  const mine = !!spare && !!(near!.rec.f & 3), sure = !!spare && !o.fresh && near!.trust === 3 && (mine ? near!.same : near!.exact && (near!.rec.p ?? 'auto') === pref); if (sure && (mine || near!.words)) return spare!;
   // Saved after the service last said no: that answer is out of date.
   const newer = spare && near!.trust > 1 && near!.rec.at > (saved?.none ?? 0);
   if (saved?.none && !newer && Date.now() - saved.none < 6 * 3600e3) return { song: fallbackSong(t), offset, status: 'none' };
   // The right song in the other script beats no song.
   if (!spare && saved?.hit) { const s = songFromHit(saved.hit, t); if (s) spare = { song: s, offset, status: 'found', hit: saved.hit }; }
-  const sound = !!spare && (!near || near.trust > 1); if (sound) { signal?.throwIfAborted(); o.early?.(spare!); }
+  const sound = !!spare && !o.fresh && (!near || near.trust > 1); if (sound) { signal?.throwIfAborted(); o.early?.(spare!); }
+  /** Puts down what the service said. A shift, or lyrics given by hand, may have come in while it was asked, from this page or the other one: gives those back if there are any. */
+  const hand = (v?: Saved) => v?.text ?? (v?.own ? v.hit?.id : undefined), put = async (x: Saved, shift = 0): Promise<{ offset: number; given: Found | null }> => {
+    const at = { now: was, given: false }; await amend(key, v => { at.now = v; at.given = hand(v) !== undefined && hand(v) !== hand(was); return at.given ? undefined : { ...(o.fresh ? {} : v), offset: v?.offset ?? (shift || undefined), none: undefined, ...x }; });
+    const v = at.now, offset = v?.offset ?? shift, song = !at.given ? null : v!.text ? songFromText(v!.text, t) : songFromHit(v!.hit!, t); return { offset, given: song && { song, offset, status: 'found', hit: v!.text ? undefined : v!.hit } };
+  };
   try {
     const all = await findLyrics(t, pref, signal);
-    for (const { hit } of all.filter(x => x.score >= ACCEPT).slice(0, 5)) { const song = songFromHit(hit, t); if (song) { signal?.throwIfAborted(); await save(key, { ...saved, none: undefined, hit, pref, at: Date.now() }); return { song, offset, status: 'found', hit }; } }
+    for (const { hit } of all.filter(x => x.score >= ACCEPT).slice(0, 5)) { const song = songFromHit(hit, t); if (song) { signal?.throwIfAborted(); /* No better than what is on stage already: leave that there. */ const stay = sure && spare!.hit && spare!.song.sync === 'line' && song.sync !== 'word', now = stay ? spare! : { song, hit, offset: 0 }, { offset, given } = await put({ hit: now.hit, pref, at: Date.now() }, now.offset); return given ?? { song: now.song, offset, status: 'found', hit: now.hit }; } }
     if (all.some(x => x.hit.instrumental && x.score >= ACCEPT - 45)) return { song: fallbackSong(t), offset, status: 'instrumental' };
     if (sound) return spare!;
-    await save(key, { ...saved, none: Date.now() });
-    return { song: fallbackSong(t), offset, status: 'none' };
+    // Nothing to put in the place of what somebody typed in or picked.
+    if (o.fresh && was && hand(was) !== undefined) { const s = was.text ? songFromText(was.text, t) : songFromHit(was.hit!, t); if (s) return { song: s, offset, status: 'found', hit: was.text ? undefined : was.hit }; }
+    signal?.throwIfAborted(); const { given } = await put({ none: Date.now() }); return given ?? { song: fallbackSong(t), offset, status: 'none' };
   } catch (e) {
     if (signal?.aborted) throw e; const s = o.fresh && was && (was.text ? songFromText(was.text, t) : was.hit && songFromHit(was.hit, t)); if (s) return { song: s, offset, status: 'found', hit: was.text ? undefined : was.hit };
     return spare ?? { song: fallbackSong(t), offset, status: 'offline' };

@@ -23,7 +23,7 @@ export class Chrome {
     // What the translator does next is news for a few seconds after switching it on.
     p.gloss.addEventListener('state', () => { if (Date.now() < this.tellUntil) this.toast(p.gloss.note()); });
     setInterval(() => this.tick(), 250); this.tick();
-    this.bar.addEventListener('input', () => { this.seeking = true; this.poke(); this.tA.textContent = time(+this.bar.value * (p.media?.duration ?? 0)); }); this.bar.addEventListener('change', () => { this.seeking = false; this.held = Date.now() + 1200; p.send('seek', { pos: +this.bar.value * (p.media?.duration ?? 0) }); });
+    this.bar.addEventListener('input', () => { this.seeking = true; this.poke(); this.tA.textContent = time(+this.bar.value * (p.media?.duration ?? 0)); }); this.bar.addEventListener('change', () => { this.seeking = false; this.held = Date.now() + 1200; p.send('seek', { pos: +this.bar.value * (p.media?.duration ?? 0), key: p.media?.key }); });
   }
   private transport(vertical: boolean) { const p = this.p, b = [button('Back 15 seconds', [skipIcon(-1)], () => p.send('skip', { by: -15 })), button('Previous', [icon('rewind')], () => p.send('prev')), this.playB, button('Next', [icon('fast-forward')], () => p.send('next')), button('Forward 15 seconds', [skipIcon(1)], () => p.send('skip', { by: 15 }))]; return h('div', { class: vertical ? 'col' : 'row' }, b); }
   private build() {

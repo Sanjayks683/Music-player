@@ -5,6 +5,7 @@ import { fontById } from '../core/fonts';
 import { THEMES } from '../core/catalog';
 import { fallbackSong, findLyrics, load, lyricsFor, save, songFromHit, songFromText, trackKey, type Found, type LrcHit, type Saved, type TrackInfo } from '../core/lyrics';
 import { read, sectionAt } from '../core/meaning';
+import { amend } from '../core/saved';
 import type { Colors, Frame, Song } from '../core/types';
 import { Gloss } from './gloss';
 import { Offline } from './offline';
@@ -42,7 +43,7 @@ export class Player extends EventTarget {
   }
   send(name: string, data?: object) { this.source.send(name, data); }
   /** Go to a moment of the lyrics. `t` is song time as the lines have it. */
-  seekTo(t: number) { this.send('seek', { pos: Math.max(0, t - this.stage.offset) }); }
+  seekTo(t: number) { this.send('seek', { pos: Math.max(0, t - this.stage.offset), key: this.media?.key }); }
   get track(): TrackInfo | null { const m = this.media; return m ? { title: m.title, artist: m.artist, album: m.album, duration: m.duration } : null; }
 
   private async onMedia(m: Media | null) {
@@ -77,7 +78,7 @@ export class Player extends EventTarget {
   candidates() { return findLyrics(this.track!, store.s.script); }
   async choose(h: LrcHit) { const t = this.track, id = this.trackId, s = t && songFromHit(h, t); if (!t || !s) return; this.ctl?.abort(); await save('lyr:' + trackKey(t), { hit: h, offset: 0, own: true, title: t.title, artist: t.artist, at: Date.now() } satisfies Saved); if (id !== this.trackId) return; this.hit = h; this.offset = 0; this.setSong(s, 'found'); }
   async paste(text: string) { const t = this.track; if (!t) return false; const s = songFromText(text, t), id = this.trackId; if (!s) return false; this.ctl?.abort(); await save('lyr:' + trackKey(t), { text, offset: 0, title: t.title, artist: t.artist, at: Date.now() } satisfies Saved); if (id !== this.trackId) return true; this.offset = 0; this.setSong(s, 'found'); return true; }
-  async nudge(d: number) { this.offset = Math.round((this.offset + d) * 10) / 10; this.stage.offset = this.offset + store.s.latency; this.say(); const t = this.track; if (!t || this.media?.song) return; const k = 'lyr:' + trackKey(t); await save(k, { ...(await load<Saved>(k)), offset: this.offset }); }
+  async nudge(d: number) { this.offset = Math.round((this.offset + d) * 10) / 10; this.stage.offset = this.offset + store.s.latency; this.say(); const t = this.track; if (!t || this.media?.song) return; const offset = this.offset; await amend('lyr:' + trackKey(t), v => ({ ...v, offset })); }
 
   private async loadArt(m: Media) {
     const id = (this.artId = m.art); let img: ImageBitmap | null = null;

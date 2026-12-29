@@ -26,7 +26,7 @@ const rested = (set?: number) => { try { if (set) localStorage.setItem('afterglo
 export async function saveSong(s: Listed, o: { pref: ScriptPref; from: NonNullable<Saved['from']>; fetcher: Fetcher; signal?: AbortSignal; flip?: number }): Promise<{ as: Outcome; alt: boolean; asked: boolean }> {
   const ways = [{ title: s.title, artist: s.artist }, ...(s.alt ? [s.alt] : [])].map((x, i) => ({ t: { ...x, album: s.album, duration: s.duration } as TrackInfo, alt: i > 0 })); if ((o.flip ?? 0) > 0) ways.reverse();
   const all = await shelf(); let asked = false, silent = false;
-  for (const { t, alt } of ways) { const own = all.get(key(t).slice(4)); if (own && ((own.f & 3) || (own.p ?? 'auto') === o.pref)) return { as: 'had', alt, asked }; if (!t.artist && ways.length > 1) continue; const n = await findSaved(t, o.pref); if (n && n.trust >= (t.duration > 0 ? 3 : 2) && ((n.rec.f & 3) || (n.rec.p ?? 'auto') === o.pref)) return { as: 'had', alt, asked }; }
+  for (const { t, alt } of ways) { const own = all.get(key(t).slice(4)); if (own && ((own.f & 3) || (own.p ?? 'auto') === o.pref)) return { as: 'had', alt, asked }; if (!t.artist && ways.length > 1) continue; const n = await findSaved(t, o.pref); if (n && (t.duration > 0 ? n.trust === 3 && (n.exact || (n.same && n.rec.f & 3)) : n.trust > 1) && ((n.rec.f & 3) || (n.rec.p ?? 'auto') === o.pref)) return { as: 'had', alt, asked }; }
   const main = key({ title: s.title, artist: s.artist, duration: s.duration }), old = await load<Saved>(main); if (old?.none && Date.now() - old.none < RECENT) return { as: 'none', alt: false, asked };
   const heard = new Map<string, unknown>();
   for (const { t, alt } of ways) {

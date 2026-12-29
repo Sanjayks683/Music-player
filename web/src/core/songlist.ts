@@ -8,7 +8,7 @@ export interface SongList { songs: Listed[]; skipped: string[]; /** only a link,
 const MAX = 5000, URLS = /\bhttps?:\/\/\S+|\b(?:open\.spotify\.com|music\.youtube\.com|youtu\.be|spotify:)\S+/giu;
 const DASH = /\s+[-–—−]+\s+|\s*[–—]\s*|\s+[-–—−]+(?=\S)(?![-\d])/u, TIME = /(?:^|[\s([|,–—-])\[?\(?((?:\d{1,2}:)?\d{1,3}:\d{2})\)?\]?\s*$/u, ONLY_TIME = /^\[?\(?((?:\d{1,2}:)?\d{1,3}:\d{2})\)?\]?$/;
 /** Things web pages put between songs. */
-const CLUTTER = /^(?:e|explicit|lyrics|video|music video|mv|song|songs|save|play|add|more|share|title|artist|album|time|duration|date added|#|♪|♫|•|·|\.{3}|…|▶|►|\d+(?:\.\d+)?\s*[kmb]?\s*(?:plays|views|likes)|\d+\s+(?:minutes?|hours?|days?|weeks?|months?|years?)\s+ago|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{4}|\d{4}-\d{2}-\d{2})$/iu;
+const CLUTTER = /^(?:e|explicit|now playing|lyrics|video|music video|mv|song|songs|save|play|add|more|share|title|artist|album|time|duration|date added|#|♪|♫|•|·|\.{3}|…|▶|►|\d+(?:\.\d+)?\s*[kmb]?\s*(?:plays|views|likes)|\d+\s+(?:minutes?|hours?|days?|weeks?|months?|years?)\s+ago|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{4}|\d{4}-\d{2}-\d{2})$/iu;
 const secs = (s: string) => s.split(':').reduce((a, x) => a * 60 + +x, 0);
 /** Longer than twenty minutes is a mix or a talk; then the number says nothing about the song. */
 const sane = (n: number) => (n >= 30 && n <= 1200 ? Math.round(n * 10) / 10 : 0);
@@ -25,14 +25,14 @@ function table(text: string, sep: string): string[][] {
   }
   if (cell || row.length) { row.push(cell); rows.push(row); } return rows.map(r => r.map(tidy));
 }
-const TITLE = /^(?:track|song|title|name|(?:track|song) ?(?:name|title)|titel|t[ií]tulo|titre|canci[oó]n|música)$/, ARTIST = /^(?:artists?|artist ?names?(?:\(s\))?|artist\(s\)(?: name)?|artistname|track artists?|performers?|singers?|interpret|artista|artiste|k[uü]nstler)$/, ALBUM = /^(?:album|album ?(?:name|title)|movie|film)$/, LONG = /^(?:(?:track |song )?duration|length|time|duration ?[([_]?(?:ms|milliseconds|s|sec|seconds)[)\]]?|(?:track )?duration \(ms\)|total time|milliseconds|seconds)$/;
+const TITLE = /^(?:track|song|title|name|(?:track|song) ?(?:name|title)|titel|t[ií]tulo|titre|canci[oó]n|música)$/, ARTIST = /^(?:artists?|artist ?names?(?:\(s\))?(?: 1)?|artist\(s\)(?: name)?|artistname|track artists?|performers?|singers?|interpret|artista|artiste|k[uü]nstler)$/, ALBUM = /^(?:album|album ?(?:name|title)|movie|film)$/, LONG = /^(?:(?:track |song )?duration|length|time|duration ?[([_]?(?:ms|milliseconds|s|sec|seconds)[)\]]?|(?:track )?duration \(ms\)|total time|milliseconds|seconds)$/;
 function csv(text: string): SongList | null {
-  const top = text.split('\n').find(l => l.trim()) ?? '';
-  for (const sep of [',', ';', '\t', '|']) {
+  // Some put the name of the list above the names of the columns.
+  for (const top of text.split('\n', 20).filter(l => l.trim()).slice(0, 3)) for (const sep of [',', ';', '\t', '|']) {
     if (!top.includes(sep)) continue; const names = table(top, sep)[0].map(s => s.toLowerCase().replace(/^#\s*/, '')), t = names.findIndex(n => TITLE.test(n)), a = names.findIndex(n => ARTIST.test(n)); if (t < 0 || a < 0) continue;
     const l = names.findIndex(n => ALBUM.test(n)), d = names.findIndex(n => LONG.test(n)), ms = d >= 0 && /ms|milli/.test(names[d]), out: Listed[] = [], skipped: string[] = [];
     for (const r of table(text.slice(text.indexOf(top) + top.length + 1), sep)) {
-      if (r.every(c => !c)) continue; const title = r[t] ?? '', artist = r[a] ?? '', raw = d >= 0 ? r[d] ?? '' : ''; if (!wordy(title)) { skipped.push(r.filter(Boolean).join(' · ')); continue; }
+      if (r.every(c => !c)) continue; const title = r[t] ?? '', artist = r[a] ?? '', raw = d >= 0 ? r[d] ?? '' : ''; if (!wordy(title) || title.length > 300) { skipped.push(r.filter(Boolean).join(' · ')); continue; }
       const n = raw.includes(':') ? secs(raw) : parseFloat(raw.replace(',', '.')) || 0; out.push({ title, artist, duration: sane(ms || n > 10000 ? n / 1000 : n), ...(l >= 0 && r[l] ? { album: r[l] } : {}) });
     }
     return finish(out, skipped);
@@ -50,9 +50,11 @@ function m3u(rows: string[]): SongList {
   if (info) add(info.s, info.d); return finish(out, skipped);
 }
 
+/** Messages copied from a chat: "[12/12/2025, 21:03] Name: ", "12/12/25, 9:03 pm - Name: ". */
+const CHAT = /^[\u200e\u200f]?\[?\d{1,4}[/.-]\d{1,2}[/.-]\d{2,4},?\s+\d{1,2}[:.]\d{2}(?:[:.]\d{2})?(?:\s*[ap]\.?\s?m\.?)?\]?\s*(?:[-–]\s*)?[^:\n]{1,40}:\s+/iu;
 /** "Artist - Title", "Title by Artist", a title alone. `naked`: numbers without a dot in front belong to the list, not the title. */
 function line(raw: string, naked = false): Listed | null {
-  let s = tidy(raw.replace(URLS, ' ')).replace(/^(?:[-*•·▪▸▶►♪♫🎵🎶✓✔➤→]+\s*)+/u, '').replace(/^#?\d{1,4}\s*[.):\]](?:\s+|(?=[^\s\d]))/u, '').replace(/^\[\d{1,4}\]\s*/, '').replace(/^#\d+\s+/, '').replace(/^(?:\d{1,2}:)?\d{1,2}:\d{2}\s*[-–—|]?\s*/, ''); if (naked) s = s.replace(/^\d{1,4}\s+(?:[-–—]\s+)?(?=\S)/, '');
+  let s = tidy(raw.replace(CHAT, '').replace(URLS, ' ')).replace(/^(?:[-*•·▪▸▶►♪♫🎵🎶✓✔➤→]+\s*)+/u, '').replace(/^#?\d{1,4}\s*[.):\]](?:\s+|(?=[^\s\d]))/u, '').replace(/^\[\d{1,4}\]\s*/, '').replace(/^#\d+\s+/, '').replace(/^(?:\d{1,2}:)?\d{1,2}:\d{2}\s*[-–—|]?\s*/, ''); if (naked) s = s.replace(/^\d{1,4}\s+(?:[-–—]\s+)?(?=\S)/, '');
   s = s.replace(/^i used shazam to discover\s+/i, '').replace(/^(?:now playing|listen(?:ing)? to|check out)\s*:?\s+/i, '').replace(/^here['’]s a song for you\s*(?:…|\.\.\.)?\s*/i, ''); if (/[:：]$/.test(s)) return null; let duration = 0; const m = s.match(TIME); if (m) { duration = sane(secs(m[1])); s = s.slice(0, m.index).replace(/[\s([|,–—-]+$/u, ''); }
   if (!/\p{L}/u.test(s) && !(wordy(s) && /[-–—]/.test(s)) || s.length > 220 || CLUTTER.test(s)) { if (!/^\d{1,4}$/.test(s)) return null; }
   if (s.includes('\t')) return null; const both = (a: string, b: string): Listed | null => { a = unquote(a); b = unquote(b); return wordy(a) && wordy(b) ? { title: b, artist: a, duration, alt: { title: a, artist: b } } : null; };
