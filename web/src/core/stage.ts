@@ -93,6 +93,8 @@ export class Stage {
     const on = Math.abs(t.x) + Math.abs(t.y) > 0.004; if (!on) { if (this.leaning) { t.x = t.y = 0; this.leaning = false; for (const e of [this.coverL, this.sceneL, this.titleL]) e.style.translate = e.style.scale = ''; } return; } this.leaning = true;
     const m = (e: HTMLElement, k: number, z: string) => { e.style.translate = `${(t.x * k).toFixed(2)}px ${(t.y * k * 0.8).toFixed(2)}px`; e.style.scale = z; }; m(this.coverL, -26, '1.045'); m(this.sceneL, -13, '1.025'); m(this.titleL, 16, '');
   }
+  /** Burn-in protection: everything but the edge light creeps a few pixels. The light stays on the edge and moves by itself. */
+  setShift(x: number, y: number) { const i = `${y}px ${-x}px ${-y}px ${x}px`; for (const l of [this.coverL, this.sceneL, this.lyricL, this.titleL]) if (l.style.inset !== i) l.style.inset = i; this.coverL.style.transform = this.sceneL.style.transform = x || y ? 'scale(1.014)' : ''; }
   /** Make room for the controls at the bottom. */
   setLift(on: boolean) { const p = this.env.h > this.env.w; this.lyricL.style.transition = 'transform .55s cubic-bezier(.22,1,.36,1)'; this.lyricL.style.transform = on ? `translateY(${p ? -9 : -13}%) scale(${p ? 0.9 : 0.72})` : ''; }
   private rest = 0; private resting = false;

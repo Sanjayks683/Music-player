@@ -73,6 +73,6 @@ export class Chrome {
     b.textContent = this.p.battery.level >= 0 && resting ? `${this.p.battery.level}%${this.p.battery.charging ? ' · charging' : ''}` : ''; this.hint.textContent = idle ? (this.p.source.native && !this.p.perms.listener ? 'Tap to connect your music apps' : 'Play something in any music app') : resting ? `Paused · ${m.title}` : '';
     if (m && !this.seeking && Date.now() > this.held) { const pos = Math.min(m.duration || Infinity, this.p.stage.clock.get()); this.bar.value = String(m.duration ? pos / m.duration : 0); this.tA.textContent = time(pos); this.tB.textContent = m.duration ? time(m.duration) : ''; this.bar.style.setProperty('--p', `${m.duration ? (pos / m.duration) * 100 : 0}%`); }
     // Move everything a few pixels now and then so nothing burns into the OLED panel.
-    if (s.shift) { const k = Math.floor(Date.now() / 60000), x = ((k * 7) % 13) - 6, y = ((k * 5) % 11) - 5; document.documentElement.style.setProperty('--sx', x + 'px'); document.documentElement.style.setProperty('--sy', y + 'px'); }
+const k = Date.now() / 60000, x = s.shift ? Math.round(6 * Math.sin(k * 0.13)) : 0, y = s.shift ? Math.round(5 * Math.sin(k * 0.083 + 1)) : 0; this.p.stage.setShift(x, y); document.documentElement.style.setProperty('--sx', x + 'px'); document.documentElement.style.setProperty('--sy', y + 'px');
   }
 }
