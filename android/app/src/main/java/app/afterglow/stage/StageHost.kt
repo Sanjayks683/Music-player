@@ -238,6 +238,7 @@ class StageHost(private val context: Context, private val mode: Mode, private va
     }
 
     private fun dropWeb() {
+        app.translator.cancel(this)
         ready = false
         trusted = false
         val w = web ?: return
@@ -400,13 +401,16 @@ class StageHost(private val context: Context, private val mode: Mode, private va
                 }
             }
             "scanLibrary" -> app.library.scan()
+            "openFile" -> shell.pickFile()
             "translate" -> app.translator.translate(
+                this,
                 data.optString("from"),
+                data.optString("guess"),
                 data.optString("to", "en"),
                 data.optJSONArray("lines").strings(),
                 anyNetwork = data.optBoolean("anyNetwork"),
             ) { answer -> push("translated", mapOf("id" to data.optInt("id")) + answer) }
-            "languages" -> push("translator", app.translator.state())
+            "languages" -> app.translator.list()
             "languageGet" -> app.translator.fetch(data.optString("code"), anyNetwork = data.optBoolean("anyNetwork"))
             "languageDrop" -> app.translator.drop(data.optString("code"))
             "haptic" -> view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)

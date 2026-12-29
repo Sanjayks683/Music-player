@@ -22,6 +22,9 @@ interface Shell {
     /** Runs [open] to show some other screen, after unlocking if that is needed. */
     fun openScreen(open: (Context) -> Unit)
 
+    /** Lets the user pick a list of songs from the tablet's files. Only the app itself can. */
+    fun pickFile() = Unit
+
     /** Leads the user to a permission or system setting. */
     fun openSetting(id: String)
 }

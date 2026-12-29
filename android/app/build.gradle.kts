@@ -50,8 +50,8 @@ android {
         applicationId = "app.afterglow"
         minSdk = 29
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.3.0"
     }
 
     signingConfigs {
@@ -66,11 +66,14 @@ android {
     }
 
     buildTypes {
+        // The translator is native code. The tablet needs one kind of it, the emulator another.
         debug {
             signingConfig = signingConfigs.getByName("sideload")
+            ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         }
         release {
             signingConfig = signingConfigs.getByName("sideload")
+            ndk { abiFilters += "arm64-v8a" }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -93,6 +96,8 @@ android {
 
     packaging {
         resources.excludes += listOf("META-INF/*.version", "META-INF/**/LICENSE*", "kotlin/**", "DebugProbesKt.bin")
+        // Packed in the APK and unpacked when installing: half the size to download.
+        jniLibs.useLegacyPackaging = true
     }
 
     lint {
@@ -121,6 +126,8 @@ dependencies {
     implementation(libs.androidx.webkit)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)
+    implementation(libs.mlkit.translate)
+    implementation(libs.mlkit.language)
 
     testImplementation(libs.junit)
     testImplementation(libs.json)

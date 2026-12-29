@@ -8,6 +8,9 @@ An always-on music display for the Samsung Galaxy Tab S9 Ultra. It follows whate
 - **7 cover styles** and an **edge light** that moves with the beat and flows around the camera notch.
 - **Opening titles** for songs with an intro, and a **living sky** behind the clock with the real sun, moon and stars of the moment.
 - **Made for the tablet**: the S Pen paints with light, tilting it moves the layers behind each other.
+- **All lyrics as a list**: tap a line and the music goes there. Works on the lock screen too.
+- **Translation**: the meaning of each line under the lyrics, in English or 58 other languages, translated on the tablet itself.
+- **Saved lyrics**: songs coming up, songs on the tablet and playlists you paste or share are kept for when there is no internet.
 - **Every language**: Tamil, Hindi, Telugu, Malayalam, Kannada, Bengali, Punjabi, Arabic, Japanese, Korean, Chinese, Thai and more, including right-to-left and joined scripts.
 - Real word-by-word timing where the lyrics service has it, estimated inside each line where it doesn't.
 
@@ -31,7 +34,13 @@ Android doesn't let any app replace Samsung's own Always On Display. Afterglow a
 
 ## Using it
 
-Tap for controls. Flick sideways or use the arrows for the next style. In the magnetic styles, hover the S Pen over the dots. **Settings → Extras** has the titles, light pen, depth, sky and a sing-along line that spells lyrics in Latin letters. **Settings → Lyrics and timing** shifts the words for Bluetooth delay, picks another version of the lyrics, or takes your own.
+Tap for controls. Flick sideways or use the arrows for the next style, flick up for the whole song as a list. In the magnetic styles, hover the S Pen over the dots. **Settings → Extras** has the titles, light pen, depth, sky and a sing-along line that spells lyrics in Latin letters. **Settings → Lyrics and timing** shifts the words for Bluetooth delay, picks another version of the lyrics, or takes your own.
+
+**Settings → Translation** (or the translate button) switches the meaning line on. Each language is downloaded once, about 30 MB, over Wi-Fi unless you allow mobile data. Malayalam and Punjabi are not available yet. Lyrics written in Latin letters are looked up in their own script first.
+
+**Settings → Saved lyrics** keeps lyrics for later: paste a list of songs, open or share a text, CSV or M3U file, or save every song stored on the tablet. A playlist link alone is not enough, because it doesn't contain the songs.
+
+**What goes online:** the names of songs go to the lyrics service LRCLIB, and languages for the translator are downloaded from Google. Lyrics are never sent anywhere to be translated, and Google's usage reports are switched off.
 
 ## How it is made
 
@@ -48,7 +57,7 @@ cd web && npm ci && npm run build        # the engine
 cd ../android && ./gradlew assembleRelease   # the APK, with the engine inside
 ```
 
-Tests: `npx vitest run` and `node tools/audit.mjs` in `web/` (every style in 20 languages), `node tools/bridge-test.mjs` (the built app against a stand-in tablet), `./gradlew test` in `android/`. `npm run dev` runs it in a browser with demo songs.
+Tests: `npx vitest run` and `node tools/audit.mjs` in `web/` (every style in 20 languages), `node tools/bridge-test.mjs` (the built app against a stand-in tablet), `node tools/saved-test.mjs` (saved lyrics without a network), `./gradlew test` in `android/`. `npm run dev` runs it in a browser with demo songs.
 
 The APK is signed with a personal key kept in this repository so that new versions install over old ones. Don't use that key for anything you publish.
 

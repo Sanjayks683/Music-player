@@ -6,8 +6,11 @@ Everything is JSON. Times are seconds unless named `Ms`.
 ## Web → native: `window.AfterglowNative` (a `@JavascriptInterface` object)
 `send(name: string, json: string): void`, and `get(name: string): string` (synchronous JSON).
 
-`send` names: `ready` {} · `play` · `pause` · `toggle` · `next` · `prev` · `seek` {pos} · `skip` {by} (±15) · `volume` {v 0..1} · `openPlayer` {} (opens the source app) · `keepAwake` {on} · `brightness` {v 0..1 or -1 for system} · `orientation` {mode: "auto"|"landscape"|"portrait"} · `exit` {} (leave lock/dream) · `config` {…NativeConfig} · `openSetting` {id: "listener"|"overlay"|"dream"|"battery"|"audio"|"library"|"notifications"} · `playLocal` {ids: number[], index} · `scanLibrary` {} · `haptic` {}
-Translation: `translate` {id, from: code or "" to detect, to, lines: string[], anyNetwork} · `languages` {} (asks for `translator`) · `languageGet` {code, anyNetwork} · `languageDrop` {code}
+`send` names: `ready` {} · `play` · `pause` · `toggle` · `next` · `prev` · `seek` {pos} · `skip` {by} (±15) · `volume` {v 0..1} · `openPlayer` {} (opens the source app) · `keepAwake` {on} · `brightness` {v 0..1 or -1 for system} · `orientation` {mode: "auto"|"landscape"|"portrait"} · `exit` {} (leave lock/dream) · `config` {…NativeConfig} · `openSetting` {id: "listener"|"overlay"|"dream"|"battery"|"audio"|"library"|"notifications"} · `playLocal` {ids: number[], index} · `scanLibrary` {} (answered by `library`) · `openFile` {} (the system's file picker, answered by `shared`; app mode only) · `haptic` {}
+Translation: `translate` {id, from: code or "" to detect, guess: code or "", to, lines: string[], anyNetwork} · `languages` {} (asks for `translator`) · `languageGet` {code, anyNetwork} · `languageDrop` {code} (deletes a language or stops its download)
+  - A page has one translation running: a new `translate` ends the one before, with empty `lines` it only does that. The lines are done in the order they come in, so send the one being sung first.
+  - `from: ""` lets the tablet judge from samples of all `lines`; `guess` is what the page thinks and wins a close call.
+  - A missing language is downloaded first (about 35 MB), over Wi-Fi only unless `anyNetwork`. The lines are translated when it has arrived.
 
 `get` names: `state` → `{media, perms, battery, mode, config}` · `library` → `Track[]` · `version`
 
@@ -19,10 +22,10 @@ Translation: `translate` {id, from: code or "" to detect, to, lines: string[], a
 - `library` `Track[]` = `{id, title, artist, album, duration, art}`
 - `visible` `{on}`
 - `notch` `{x, y, w, h}` in CSS px (physical px / density) relative to the WebView, or `null`. From `DisplayCutout.getBoundingRects()`; re-sent on rotation and resize. Part of `get("state")` too.
-- `translated` `{id, from, to, lines: (string|null)[], done, error?: "unsupported"|"download"|"failed"}` answers `translate`; may come several times, the last one with `done`
-- `translator` `{all: code[], have: code[], busy: code[], error?}`: languages the translator knows, has on the tablet, is downloading
-- `queue` `{key, tracks: {title, artist, duration}[]}`: the songs after the current one, nearest first; `duration` 0 if unknown
-- `shared` `{text, name}`: text or a list file another app shared with Afterglow (app mode only)
+- `translated` `{id, from, to, lines: (string|null)[], done, error?: "unsupported"|"download"|"failed"}` answers `translate`. Comes several times: first with the language found, then with more and more lines (always the whole list, null where nothing is known yet), the last one with `done`. `from` may be a code the translator can't read, such as "hi-Latn", together with `error: "unsupported"`
+- `translator` `{all: code[], have: code[], busy: code[], waiting: code[], sizes: {code: [MB to download, MB on the tablet]}, errors: {code: "space"|"failed"}}`: languages the translator knows (empty if it doesn't run on this tablet), has on the tablet, is downloading, those of `busy` that wait for a network they may use, and why the last attempt went wrong. Sent when asked with `languages` and whenever it changes
+- `queue` `{key, tracks: {title, artist, duration}[]}`: the songs after the current one, nearest first, at most 30; `duration` 0 if unknown. Sent when they change and when a page comes on screen. Empty when nothing plays or the player keeps its queue to itself. `artist` is whatever the player writes under the title ("Artist", "Artist • Album", nothing for radio)
+- `shared` `{text, name}`: text or a list file another app shared with Afterglow, or the file picked after `openFile` (app mode only). At most 3 MB, cut at a whole line; `text` is `""` if the file could not be read or holds no text. The page shows it and waits for a tap
 
 ## NativeConfig (persisted natively so the lock screen can act without the web layer)
 `{autoAod: boolean, aodOnlyCharging: boolean, wakeOnPlay: boolean, stopAfterPauseMin: number, beat: boolean, allowApps: string[] | null}`

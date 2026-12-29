@@ -3,7 +3,7 @@ import { Stage } from '../core/stage';
 import { DEFAULT_COLORS, fromHsl, hex, paletteOf } from '../core/color';
 import { fontById } from '../core/fonts';
 import { THEMES } from '../core/catalog';
-import { fallbackSong, findLyrics, load, lyricsFor, save, songFromHit, songFromText, trackKey, type LrcHit, type Saved, type TrackInfo } from '../core/lyrics';
+import { fallbackSong, findLyrics, load, lyricsFor, save, songFromHit, songFromText, trackKey, type Found, type LrcHit, type Saved, type TrackInfo } from '../core/lyrics';
 import { read, sectionAt } from '../core/meaning';
 import type { Colors, Frame, Song } from '../core/types';
 import { Gloss } from './gloss';
@@ -57,24 +57,26 @@ export class Player extends EventTarget {
     if (m.art !== this.artId || fresh) void this.loadArt(m);
     this.say();
   }
-  /** `quiet`: look again without taking away what is on screen. */
-  private async lookup(m: Media, quiet = false) {
+  /** `quiet`: look again without taking away what is on screen. `fresh`: ask the service, whatever is saved. */
+  private async lookup(m: Media, quiet = false, fresh = false) {
     quiet &&= this.status !== 'loading'; this.ctl?.abort(); const ctl = (this.ctl = new AbortController()), t = this.track!; this.lookedUpWith = m.duration; this.triedAt = Date.now(); if (!quiet) { this.hit = undefined; this.offset = 0; }
     if (m.song) return this.setSong(m.song, 'found');
     if (!quiet) { this.status = 'loading'; this.song = null; this.gloss.follow(null); void this.stage.setSong(null); this.say(); }
     // Keep the screen alive if the lookup is slow.
     const wait = setTimeout(() => { if (this.status === 'loading' && !ctl.signal.aborted) void this.stage.setSong(fallbackSong(t)); }, 900);
-    try { const r = await lyricsFor(t, store.s.script, ctl.signal); if (ctl.signal.aborted || (quiet && r.status !== 'found' && this.status !== 'offline')) return; this.hit = r.hit; this.offset = r.offset; this.setSong(r.song, r.status); } catch { /* a newer track took over */ } finally { clearTimeout(wait); }
+    // The same lyrics once more, from the service or for the length that is known now: leave the stage alone.
+    const show = (r: Found) => { const same = r.status === 'found' && this.status === 'found' && !!r.hit && r.hit.id === this.hit?.id && r.song.sync !== 'none' && this.song?.title === r.song.title; this.hit = r.hit; this.offset = r.offset; if (same) this.stage.offset = this.offset + store.s.latency; else this.setSong(r.song, r.status); };
+    try { const r = await lyricsFor(t, store.s.script, ctl.signal, { fresh, early: r => { if (!ctl.signal.aborted && !quiet) show(r); } }); if (ctl.signal.aborted || (quiet && r.status !== 'found' && this.status !== 'offline')) return; show(r); } catch { /* a newer track took over */ } finally { clearTimeout(wait); }
   }
   private setSong(s: Song, st: LyricStatus) { this.song = s; this.status = st; this.cast = store.s.rotate === 'song' && s.lines.length ? castFor(read(s)) : null; this.stage.offset = this.offset + store.s.latency; this.gloss.follow(st === 'found' ? s : null); void this.stage.setSong(s); this.say(); }
   /** Search again, forgetting what was found or pasted. `keepOwn` keeps lyrics chosen by hand (after a change of script). */
   retry(keepOwn = false) {
     const t = this.track, id = this.trackId; if (!t || this.media?.song) return; const k = 'lyr:' + trackKey(t);
-    void load<Saved>(k).then(async v => { await save(k, keepOwn && (v?.text || v?.own) ? { ...v, none: undefined } : { offset: v?.offset }); if (id === this.trackId && this.media) void this.lookup(this.media); });
+    void load<Saved>(k).then(async v => { if (v?.none) await save(k, { ...v, none: undefined }); if (id === this.trackId && this.media) void this.lookup(this.media, false, !keepOwn); });
   }
   candidates() { return findLyrics(this.track!, store.s.script); }
-  async choose(h: LrcHit) { const t = this.track, id = this.trackId, s = t && songFromHit(h, t); if (!t || !s) return; this.ctl?.abort(); await save('lyr:' + trackKey(t), { hit: h, offset: 0, own: true } satisfies Saved); if (id !== this.trackId) return; this.hit = h; this.offset = 0; this.setSong(s, 'found'); }
-  async paste(text: string) { const t = this.track; if (!t) return false; const s = songFromText(text, t), id = this.trackId; if (!s) return false; this.ctl?.abort(); await save('lyr:' + trackKey(t), { text, offset: 0 } satisfies Saved); if (id !== this.trackId) return true; this.offset = 0; this.setSong(s, 'found'); return true; }
+  async choose(h: LrcHit) { const t = this.track, id = this.trackId, s = t && songFromHit(h, t); if (!t || !s) return; this.ctl?.abort(); await save('lyr:' + trackKey(t), { hit: h, offset: 0, own: true, title: t.title, artist: t.artist, at: Date.now() } satisfies Saved); if (id !== this.trackId) return; this.hit = h; this.offset = 0; this.setSong(s, 'found'); }
+  async paste(text: string) { const t = this.track; if (!t) return false; const s = songFromText(text, t), id = this.trackId; if (!s) return false; this.ctl?.abort(); await save('lyr:' + trackKey(t), { text, offset: 0, title: t.title, artist: t.artist, at: Date.now() } satisfies Saved); if (id !== this.trackId) return true; this.offset = 0; this.setSong(s, 'found'); return true; }
   async nudge(d: number) { this.offset = Math.round((this.offset + d) * 10) / 10; this.stage.offset = this.offset + store.s.latency; this.say(); const t = this.track; if (!t || this.media?.song) return; const k = 'lyr:' + trackKey(t); await save(k, { ...(await load<Saved>(k)), offset: this.offset }); }
 
   private async loadArt(m: Media) {

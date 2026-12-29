@@ -29,6 +29,8 @@ export type Quality = 'high' | 'auto' | 'save';
 
 /** Neon has a wet street of its own: the scenery ends above it. */
 const STREET = 'linear-gradient(#000 66%, transparent 80%)';
+/** Styles that put words where captions go. They step up a little, or fade out above them where a smaller picture would show its edges. All others leave that place free. */
+const ROOM: Record<string, 'step' | 'fade'> = { wall: 'step', money: 'step', notifications: 'step', messages: 'step', record: 'step', rose: 'step', branches: 'fade' };
 export class Stage {
   readonly env: Env; readonly clock = new SongClock(); readonly beats = new BeatTracker();
   readonly pointer: Pointer = { x: 0, y: 0, down: false, power: 0 };
@@ -51,7 +53,7 @@ export class Stage {
   }
   private sizeDpr() { const cap = this.env.preview ? 1.25 : this.quality === 'high' ? 2.25 : this.quality === 'save' ? 1 : 1.6; this.env.dpr = Math.max(0.75, Math.min(window.devicePixelRatio || 1, cap) * this.adapt); }
   setQuality(q: Quality) { this.quality = q; this.adapt = 1; this.sizeDpr(); this.restyle(); }
-  restyle() { clearShapes(); this.theme?.restyle(); this.scene?.restyle(); this.cover?.restyle(); this.rim?.restyle(); this.titles.restyle(); this.pen.restyle(); this.jumped = true; }
+  restyle() { clearShapes(); this.place(); this.theme?.restyle(); this.scene?.restyle(); this.cover?.restyle(); this.rim?.restyle(); this.titles.restyle(); this.pen.restyle(); this.jumped = true; }
   setColors(c: Colors) { this.env.colors = c; this.restyle(); }
   setNotch(n: Env['notch']) { const o = this.env.notch; if (o === n || (o && n && o.x === n.x && o.y === n.y && o.w === n.w && o.h === n.h)) return; this.env.notch = n; this.restyle(); }
   setBackground(css: string) { this.bg.style.background = css; }
@@ -63,9 +65,10 @@ export class Stage {
   }
   async setFont(f: Env['font']) { const k = ++this.ftok; await loadFontsFor(this.song, f); if (k !== this.ftok) return; this.env.font = f; this.restyle(); }
   async setTheme(id: string) {
-    if (id === this.themeId) return; const tok = ++this.tok; this.themeId = id;
+    if (id === this.themeId) return; const tok = ++this.tok; this.themeId = id; this.place();
     const mod = id ? await loadTheme(id) : null; if (tok !== this.tok) return;
-    if (this.theme) this.leaving.push({ i: this.theme, h: this.lyricL.lastElementChild as HTMLElement, t: 0 }); this.theme = null;
+    // Behind something opaque nobody sees it leave, and no frame would come to clear it away.
+    if (this.theme && this.held) { this.theme.destroy(); this.lyricL.lastElementChild!.remove(); } else if (this.theme) this.leaving.push({ i: this.theme, h: this.lyricL.lastElementChild as HTMLElement, t: 0 }); this.theme = null;
     if (!mod) return; const h = layer(0); h.style.opacity = '0'; this.lyricL.append(h); this.theme = mod.create(h, this.env); this.theme.setSong(this.song); this.jumped = true;
     h.animate([{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: this.start ? 520 : 1, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
   }
@@ -97,8 +100,15 @@ export class Stage {
   }
   /** Burn-in protection: everything but the edge light creeps a few pixels. The light stays on the edge and moves by itself. */
   setShift(x: number, y: number) { const i = `${y}px ${-x}px ${-y}px ${x}px`; for (const l of [this.coverL, this.sceneL, this.lyricL, this.titleL]) if (l.style.inset !== i) l.style.inset = i; this.coverL.style.transform = this.sceneL.style.transform = x || y ? 'scale(1.014)' : ''; }
+  private lifted = false; private room = 0;
   /** Make room for the controls at the bottom. */
-  setLift(on: boolean) { const p = this.env.h > this.env.w; this.lyricL.style.transition = 'transform .55s cubic-bezier(.22,1,.36,1)'; this.lyricL.style.transform = on ? `translateY(${p ? -9 : -13}%) scale(${p ? 0.9 : 0.72})` : ''; }
+  setLift(on: boolean) { this.lifted = on; this.lyricL.style.transition = 'transform .55s cubic-bezier(.22,1,.36,1)'; this.place(); }
+  /** Keep this many px at the bottom free of words, for captions. */
+  setRoom(px: number) { if (px !== this.room) { this.room = px; this.place(); } }
+  private place() {
+    const p = this.env.h > this.env.w, st = this.lyricL.style, how = this.room > 0 && !this.lifted ? ROOM[this.themeId] : undefined, k = how === 'step' ? 1 - this.room / this.env.h : 1, t = this.lifted ? `translateY(${p ? -9 : -13}%) scale(${p ? 0.9 : 0.72})` : k < 1 ? `translateY(${((k - 1) * 50).toFixed(2)}%) scale(${k.toFixed(4)})` : '';
+    if (st.transform !== t) st.transform = t; const m = how === 'fade' ? `linear-gradient(#000 calc(100% - ${this.room + 70}px), transparent calc(100% - ${this.room + 10}px))` : ''; if (st.maskImage !== m) st.maskImage = m;
+  }
   private rest = 0; private resting = false;
   /** Resting (paused on the lock screen): lyrics fade away, the cover sinks into the dark, and drawing nearly stops. */
   setResting(on: boolean) { if (on === this.resting) return; this.resting = on; this.rest = 0; this.lyricL.style.transition = 'transform .55s cubic-bezier(.22,1,.36,1), opacity 1.1s ease'; this.coverL.style.transition = this.sceneL.style.transition = 'opacity 1.1s ease'; this.sceneL.style.opacity = on ? '0' : '1'; this.lyricL.style.opacity = on ? '0' : String(this.veil); this.titleL.style.opacity = on ? '0' : '1'; this.coverL.style.opacity = on ? '.3' : '1'; if (!on) { this.jumped = true; setTimeout(() => { if (!this.resting) this.lyricL.style.transition = 'transform .55s cubic-bezier(.22,1,.36,1)'; }, 1150); } }

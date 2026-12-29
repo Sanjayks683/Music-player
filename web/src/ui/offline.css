@@ -1,0 +1,12 @@
+.saved small{display:block;color:var(--dim);font-weight:400;font-size:14px;line-height:1.4}.saved [hidden]{display:none!important}
+.saved .acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0}.saved .acts:empty{display:none}.saved .acts input[type=search]{flex:1;width:auto;min-width:160px}
+.saved .sum{font-weight:600;margin:4px 0 10px}.saved .seg{width:fit-content;margin-bottom:12px}.saved .opt{height:48px;border-radius:24px}.saved .seg{border-radius:30px}.saved textarea{display:block;margin:0 0 12px;resize:none;touch-action:pan-y}
+.pvs{display:flex;flex-direction:column}.pv{display:flex;gap:14px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06);min-width:0}.pv b{font-weight:550;flex:1 1 55%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pv span{flex:1 1 45%;min-width:0;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pvs>small{padding:9px 0}
+.more{height:48px;color:var(--dim);font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(255,255,255,.25)}
+.job{padding:16px 18px;margin:12px 0;border-radius:22px;background:rgba(255,255,255,.06)}.job .top{display:flex;align-items:center;gap:12px}.job .sl{min-width:0;font-weight:600}.job .sl>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.job .btn{flex:none;height:48px;min-width:48px}.job .btn.wide{padding:0 18px}
+.meter{height:5px;margin:14px 0 10px;border-radius:3px;overflow:hidden;background:rgba(255,255,255,.16)}.meter i{display:block;height:100%;background:#3f86ff;transform-origin:left;border-radius:3px}
+.jobbox .more{margin:-4px 0 4px 18px}.jobbox .pvs{padding:0 18px 12px}
+.sv{display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);content-visibility:auto;contain-intrinsic-size:auto 65px}.sv .sl{min-width:0}.sv .sl>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sv b{font-weight:550}.sv .btn{color:var(--dim);background:none;box-shadow:none;flex:none;height:48px}.foot{min-height:48px;padding:16px 0;color:var(--dim)}
+.saved .btn.warn{background:#e5484d;color:#fff;box-shadow:none}.saved .btn.sel{background:#f3f3f1;color:#17181b}
+@media (max-width:560px){.saved .srow{flex-wrap:wrap;gap:12px}.pv{flex-direction:column;gap:0}.pv b,.pv span{flex:none}}
+.saved textarea:focus-visible{outline-offset:-2px}

@@ -2,7 +2,7 @@ import type { Cursor, Line, Song, SyncKind, Word } from './types';
 import { clusters, isRtl, isUnspaced, scriptOf, splitWords, syllables } from './text';
 
 export interface RawWord { text: string; start: number; end?: number }
-export interface RawLine { text: string; start: number; end?: number; words?: RawWord[]; /** translation that came with the lyrics */ tr?: string }
+export interface RawLine { text: string; start: number; end?: number; words?: RawWord[]; /** other lines with the same time: spelled in Latin letters, translated */ trs?: string[] }
 export interface RawSong { id?: string; title: string; artist: string; album?: string; duration: number; lang?: string; lines: RawLine[]; sync: SyncKind }
 
 const EMPTY = /^[\s.…·•♪♫♬\-–—*~()[\]]*$/u;
@@ -23,7 +23,7 @@ export function buildSong(raw: RawSong): Song {
   for (const l of raw.lines.filter(l => !EMPTY.test(l.text) && !LABEL.test(l.text.trim())).sort((a, b) => a.start - b.start)) {
     const p = src[src.length - 1];
     // Two lines with one time: a translation under the original (sing the original), or two voices (sing both as one line).
-    if (p && l.start - p.start < 0.05) { if (scriptOf(p.text) === scriptOf(l.text)) src[src.length - 1] = { ...p, text: `${p.text} ${l.text}`, end: Math.max(p.end ?? 0, l.end ?? 0) || undefined, words: undefined }; else p.tr ??= l.text; continue; }
+    if (p && l.start - p.start < 0.05) { if (scriptOf(p.text) === scriptOf(l.text)) src[src.length - 1] = { ...p, text: `${p.text} ${l.text}`, end: Math.max(p.end ?? 0, l.end ?? 0) || undefined, words: undefined }; else (p.trs ??= []).push(l.text); continue; }
     src.push({ ...l });
   }
   const lines: Line[] = [], words: Word[] = [];
@@ -62,7 +62,7 @@ export function buildSong(raw: RawSong): Song {
       return { text: w.text, start: w.start, end: Math.max(w.end, w.start + 0.05), i: k, gi: words.length + k, line: i, space: w.space && k < timed.length - 1, script: s === 'other' ? script : s, rtl: s === 'other' ? rtl : isRtl(s) };
     });
     words.push(...lw);
-    lines.push({ i, text: l.text.trim(), start: Math.min(l.start, lw[0].start), end: Math.max(end, lw[lw.length - 1].end), words: lw, script, rtl, ...(l.tr ? { tr: l.tr } : {}) });
+    lines.push({ i, text: l.text.trim(), start: Math.min(l.start, lw[0].start), end: Math.max(end, lw[lw.length - 1].end), words: lw, script, rtl, ...(l.trs ? { tr: l.trs[l.trs.length - 1], trs: l.trs } : {}) });
   });
   // Lines must never overlap the next one's start by more than a breath.
   lines.forEach((l, i) => { const n = lines[i + 1]; if (n && l.end > n.start) l.end = Math.max(l.start + 0.1, n.start); });

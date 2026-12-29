@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.media.MediaMetadata
 import android.media.session.MediaController
+import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Bundle
 import android.os.SystemClock
@@ -43,6 +44,11 @@ class RemoteSource(
     private var trackAt = 0L
     private var durationMs = 0L
     private var previousDurationMs = 0L
+    private var playing = "" to ""
+
+    /** The player's queue, asked for once and then kept up to date by the player: it can be thousands of rows long. */
+    private var queue: List<QueueRow>? = null
+    private var row = -1
 
     init {
         controller.registerCallback(this, mainHandler)
@@ -60,6 +66,12 @@ class RemoteSource(
     override fun onMetadataChanged(metadata: MediaMetadata?) {
         metadataAt = SystemClock.elapsedRealtime()
         touchedAt = metadataAt
+        onChange()
+    }
+
+    override fun onQueueChanged(queue: MutableList<MediaSession.QueueItem>?) {
+        this.queue = Queues.read(queue)
+        row = -1
         onChange()
     }
 
@@ -116,6 +128,7 @@ class RemoteSource(
         if (title.isEmpty() && artist.isEmpty()) return null
 
         val duration = meta?.getLong(MediaMetadata.METADATA_KEY_DURATION)?.coerceAtLeast(0) ?: 0
+        playing = title to artist
         // Album and duration often come late; they must not make it look like another song.
         val nextKey = "$pkg|$title|$artist"
         if (nextKey != key) {
@@ -150,6 +163,21 @@ class RemoteSource(
             canSeek = actions and PlaybackState.ACTION_SEEK_TO != 0L,
             art = art(meta, note?.takeIf { it.title == title }),
         )
+    }
+
+    override fun upNext(): List<QueuedTrack> {
+        val rows = queue ?: try {
+            Queues.read(controller.queue)
+        } catch (_: RuntimeException) {
+            // Too long for one transaction, or packed in a way only the player can unpack.
+            emptyList()
+        }.also { queue = it }
+        if (rows.isEmpty()) return emptyList()
+        val (title, artist) = playing
+        val active = controller.playbackState?.activeQueueItemId ?: MediaSession.QueueItem.UNKNOWN_ID.toLong()
+        // Search on from the row before, so that a song that is in the list twice is not taken for its first self.
+        row = Queues.at(rows, active, title, artist, row - 1)
+        return Queues.after(rows, active, title, artist, row - 1)
     }
 
     private fun art(meta: MediaMetadata?, note: NotificationHint?): List<ArtSource> = buildList {

@@ -1,11 +1,15 @@
 package app.afterglow.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Log
 import androidx.activity.result.contract.ActivityResultContracts
 import app.afterglow.Permissions
+import app.afterglow.SharedText
+import app.afterglow.TAG
 import app.afterglow.app
 import app.afterglow.media.MediaListenerService
 import app.afterglow.stage.Mode
@@ -21,6 +25,10 @@ class MainActivity : StageActivity(Mode.APP) {
         permissionsChanged()
         // After two refusals Android answers "no" by itself without asking. Then only the settings help.
         if (!granted && id != null && SystemClock.uptimeMillis() - askedAt < 500) Permissions.open(this, id)
+    }
+
+    private val file = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) app.shared.read(this, uri) { host.pushShared() }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,7 +47,7 @@ class MainActivity : StageActivity(Mode.APP) {
             intent.removeExtra(EXTRA_SETTING)
             openSetting(id)
         }
-        if (intent != null && app.shared.offer(this, intent)) host.pushShared()
+        if (intent != null) app.shared.offer(this, intent) { host.pushShared() }
     }
 
     override fun onResume() {
@@ -63,6 +71,13 @@ class MainActivity : StageActivity(Mode.APP) {
     override fun leave() = Unit
 
     override fun openScreen(open: (Context) -> Unit) = open(this)
+
+    override fun pickFile() = try {
+        file.launch(SharedText.TYPES)
+    } catch (e: ActivityNotFoundException) {
+        Log.w(TAG, "No file picker on this device", e)
+        Unit
+    }
 
     override fun openSetting(id: String) {
         val p = Permissions.runtimePermission(id)

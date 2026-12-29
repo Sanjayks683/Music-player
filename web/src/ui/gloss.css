@@ -1,0 +1,10 @@
+/* The line under the lyrics. It lives in .captions (style.css), below the sing-along line. */
+.gloss{display:grid;justify-items:center;max-width:min(100%,46em);font-size:calc(clamp(20px,1.3vmax + 5px,25px)*var(--gk,1));line-height:1.32;pointer-events:none;transition:opacity .3s}
+.gloss>p{grid-area:1/1;margin:0;max-width:100%;padding:.24em 1.4em .3em;font-weight:520;text-align:center;text-wrap:balance;overflow-wrap:anywhere;color:rgba(238,235,228,.88);text-shadow:0 0 .12em rgba(0,0,0,.95),0 0 .6em rgba(0,0,0,.8);background:radial-gradient(closest-side,rgba(0,0,0,.66),rgba(0,0,0,.42) 62%,transparent);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.gloss>p.mid{font-size:.88em}.gloss>p.low{font-size:.76em}
+.under .gloss,.resting .gloss,.idle .gloss{opacity:0}
+
+/* settings page */
+.gpage .seg{margin:2px 0 10px}.gpage .opt{height:48px;border-radius:24px}.gpage .srow.wrap .sl{flex-basis:100%}
+.gnow{padding:15px 20px;margin:4px 0 10px;border-radius:20px;background:rgba(255,255,255,.06)}.gnow b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gnow span{display:block;color:var(--dim);font-size:15px;margin-top:2px;text-wrap:pretty}
+.gpage .lang small{font-variant-numeric:tabular-nums}.gpage .bad{color:#ffb547}

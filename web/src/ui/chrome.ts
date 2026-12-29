@@ -16,10 +16,12 @@ export class Chrome {
   private title = h('div', { class: 'title', dir: 'auto' }); private artist = h('div', { class: 'artist', dir: 'auto' }); private toastEl = h('div', { class: 'toast', role: 'status' });
   private playB = button('Play or pause', [icon('play')], () => this.p.send('toggle'), 'big'); private bar = h('input', { type: 'range', min: 0, max: 1, step: 0.001, value: 0, class: 'scrub', 'aria-label': 'Song position' }); private tA = h('span'); private tB = h('span');
   private clock = h('div', { class: 'clock' }, h('div', { class: 'date' }), h('div', { class: 'time' }), h('div', { class: 'batt' })); private card = h('div', { class: 'card' }); private hint = h('div', { class: 'hint' }); private styleName = h('span', { class: 'stylename' }); private pins = h('div', { class: 'pins' });
-  private coverPill = h('div', { class: 'pill covers' }); private volFill = h('div', { class: 'fill' }); private lyricB!: HTMLElement; private rimB!: HTMLElement; private animB!: HTMLElement; private cupB!: HTMLElement; private glossB!: HTMLElement; private gloss: GlossLine;
+  private coverPill = h('div', { class: 'pill covers' }); private volFill = h('div', { class: 'fill' }); private lyricB!: HTMLElement; private rimB!: HTMLElement; private animB!: HTMLElement; private cupB!: HTMLElement; private glossB!: HTMLElement; private gloss: GlossLine; private tellUntil = 0;
 
   constructor(private p: Player, private mode: Mode, private act: ChromeActions) {
     this.el.classList.add(mode === 'app' ? 'app' : 'lock'); this.gloss = new GlossLine(p, this.glossEl); this.build(); p.addEventListener('change', () => this.sync()); p.addEventListener('art', () => this.sync()); store.on(() => this.sync()); this.sync(); p.onTick = f => { this.sing(f); this.gloss.frame(f); };
+    // What the translator does next is news for a few seconds after switching it on.
+    p.gloss.addEventListener('state', () => { if (Date.now() < this.tellUntil) this.toast(p.gloss.note()); });
     setInterval(() => this.tick(), 250); this.tick();
     this.bar.addEventListener('input', () => { this.seeking = true; this.poke(); this.tA.textContent = time(+this.bar.value * (p.media?.duration ?? 0)); }); this.bar.addEventListener('change', () => { this.seeking = false; this.held = Date.now() + 1200; p.send('seek', { pos: +this.bar.value * (p.media?.duration ?? 0) }); });
   }
@@ -27,7 +29,7 @@ export class Chrome {
   private build() {
     this.lyricB = button('Lyrics on or off', [icon('subtitles')], () => store.set({ lyricsOn: !store.s.lyricsOn })); this.rimB = button('Edge light on or off', [icon('lightbulb')], () => store.rim({ on: !store.s.rim.on }));
     this.animB = button('Edge light movement', [icon('waveform')], () => { const m = ['sync', 'default', 'idle', 'still'] as const, n = m[(m.indexOf(store.s.rim.mode) + 1) % 4]; store.rim({ mode: n, on: true }); this.toast({ sync: 'Light follows the music', default: 'Light moves gently', idle: 'Light drifts slowly', still: 'Light holds still' }[n]); });
-    this.glossB = button('Translation on or off', [icon('translate')], () => { const on = !store.s.gloss; store.set({ gloss: on }); this.toast(on ? this.p.gloss.note() : 'Translation off'); this.poke(); }); const wordsB = button('All lyrics', [icon('list-dashes')], () => this.act.words());
+    this.glossB = button('Translation on or off', [icon('translate')], () => { const on = !store.s.gloss; this.tellUntil = on ? Date.now() + 5000 : 0; store.set({ gloss: on }); this.toast(on ? this.p.gloss.note() : 'Translation off'); this.poke(); }); const wordsB = button('All lyrics', [icon('list-dashes')], () => this.act.words());
     const paletteB = button('Cover style', [icon('palette')], () => { this.coverPill.classList.toggle('open'); this.poke(); }); this.coverPill.append(h('div', { class: 'opts' }), paletteB);
     if (this.mode === 'app') this.el.append(
       h('div', { class: 'topbar' }, this.pins),
@@ -70,7 +72,7 @@ export class Chrome {
   }
   private tick() {
     const m = this.p.media, s = store.s, now = new Date(), idle = !m, resting = idle || (!m.playing && (this.mode !== 'app' || Date.now() - this.pausedAt > 180e3)); if (!m || m.playing) this.pausedAt = Date.now();
-    const on = (this.p.themeNow === 'notifications' && s.lyricsOn && !resting) ? false : s.clock === 'always' || (s.clock === 'auto' && (this.mode !== 'app' || resting)); this.clock.classList.toggle('on', on); this.clock.classList.toggle('large', resting); this.setSky(s.sky && resting && on); this.ambient.classList.toggle('idle', idle); this.ambient.classList.toggle('resting', resting); this.bar.disabled = !m?.duration; this.p.stage.setResting(!idle && resting);
+    const on = (this.p.themeNow === 'notifications' && s.lyricsOn && !resting) ? false : s.clock === 'always' || (s.clock === 'auto' && (this.mode !== 'app' || resting)); this.clock.classList.toggle('on', on); this.clock.classList.toggle('large', resting); this.setSky(s.sky && resting && on && !this.p.stage.held); this.ambient.classList.toggle('idle', idle); this.ambient.classList.toggle('resting', resting); this.bar.disabled = !m?.duration; this.p.stage.setResting(!idle && resting);
     const [d, t, b] = this.clock.children as unknown as HTMLElement[]; d.textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); t.textContent = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: !s.hour24 }).replace(/\s?[AP]M/, '');
     b.textContent = this.p.battery.level >= 0 && resting ? `${this.p.battery.level}%${this.p.battery.charging ? ' · charging' : ''}` : ''; this.hint.textContent = idle ? (this.p.source.native && !this.p.perms.listener ? 'Tap to connect your music apps' : 'Play something in any music app') : resting ? `Paused · ${m.title}` : '';
     if (m && !this.seeking && Date.now() > this.held) { const pos = Math.min(m.duration || Infinity, this.p.stage.clock.get()); this.bar.value = String(m.duration ? pos / m.duration : 0); this.tA.textContent = time(pos); this.tB.textContent = m.duration ? time(m.duration) : ''; this.bar.style.setProperty('--p', `${m.duration ? (pos / m.duration) * 100 : 0}%`); }

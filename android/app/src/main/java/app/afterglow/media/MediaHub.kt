@@ -211,6 +211,7 @@ class MediaHub(private val context: Context) {
         current = source
         if (source == null || track == null) {
             media = null
+            follow(UpNext("", emptyList()))
             if (before != null) tell()
             return
         }
@@ -236,6 +237,13 @@ class MediaHub(private val context: Context) {
             mainHandler.postDelayed(settle, SETTLE_MS)
         }
         tell()
+        follow(UpNext(track.key, source.upNext()))
+    }
+
+    private fun follow(next: UpNext) {
+        if (next == queue) return
+        queue = next
+        queueListeners.forEach { it(next) }
     }
 
     private fun onCover(key: String, url: String) {

@@ -5,4 +5,16 @@
             <certificates src="system" />
         </trust-anchors>
     </base-config>
+
+    <!--
+        The translator would register this tablet with Firebase and ask there for corrections to single words. It has
+        those from the day it was built and works without news, so no certificate of these two is trusted.
+    -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">firebaseinstallations.googleapis.com</domain>
+        <domain includeSubdomains="true">firebaseremoteconfig.googleapis.com</domain>
+        <domain includeSubdomains="true">firebaselogging.googleapis.com</domain>
+        <domain includeSubdomains="true">firebaselogging-pa.googleapis.com</domain>
+        <trust-anchors />
+    </domain-config>
 </network-security-config>

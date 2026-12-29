@@ -68,6 +68,9 @@ interface MediaSource {
     fun previous()
     fun seekTo(ms: Long)
 
+    /** The songs after this one, as far as the player says. */
+    fun upNext(): List<QueuedTrack> = emptyList()
+
     /** 0..1, or `null` if it uses the tablet's own volume. */
     fun remoteVolume(): Double? = null
     fun setRemoteVolume(v: Double) {}

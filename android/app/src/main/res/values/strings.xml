@@ -5,6 +5,7 @@
     <string name="dream_name">Afterglow lyrics</string>
     <string name="shortcut_short">Lyrics</string>
     <string name="shortcut_long">Show lyrics now</string>
+    <string name="share_list">Save lyrics for a list</string>
     <string name="channel_lock">Lyrics on the lock screen</string>
     <string name="channel_lock_why">Opens the lyrics when the screen turns off. Only used without the “Appear on top” permission.</string>
 </resources>

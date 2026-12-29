@@ -29,8 +29,9 @@ export interface Line {
   words: Word[];
   script: Script;
   rtl: boolean;
-  /** What the line means, where the lyrics themselves carry a translation. */
-  tr?: string;
+  /** What the line means, where the lyrics themselves carry a translation. The last of `trs`, which has everything that
+   *  stood at the same time in another script: often the line in Latin letters first, then the translation. */
+  tr?: string; trs?: string[];
 }
 
 export type SyncKind = 'word' | 'line' | 'none' | 'title';

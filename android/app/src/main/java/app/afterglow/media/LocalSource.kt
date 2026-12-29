@@ -75,6 +75,23 @@ class LocalSource(override val pkg: String, private val player: ExoPlayer, priva
         )
     }
 
+    override fun upNext(): List<QueuedTrack> {
+        val timeline = player.currentTimeline
+        if (timeline.isEmpty) return emptyList()
+        // Repeating one song is no reason not to know the next.
+        val repeat = if (player.repeatMode == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_OFF else player.repeatMode
+        val first = player.currentMediaItemIndex
+        val out = ArrayList<QueuedTrack>()
+        var i = first
+        while (out.size < Queues.AHEAD) {
+            i = timeline.getNextWindowIndex(i, repeat, player.shuffleModeEnabled)
+            if (i == C.INDEX_UNSET || i == first) break
+            val meta = player.getMediaItemAt(i).mediaMetadata
+            out += QueuedTrack(Queues.clean(meta.title), Queues.clean(meta.artist), meta.durationMs ?: 0)
+        }
+        return out
+    }
+
     override fun play() {
         when (player.playbackState) {
             Player.STATE_ENDED -> player.seekToDefaultPosition(0)

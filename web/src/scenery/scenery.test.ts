@@ -34,7 +34,7 @@ describe('scenery', () => {
       for (const n of a.now) expect(n.every(x => x >= 0 && x <= 1)).toBe(true); expect(a.events.every(e => Number.isFinite(e.tau))).toBe(true); expect(a.n).toBeLessThanOrEqual(4000);
       const f = a.events.filter(e => e.type === 'flash').map(e => e.t); expect(f.every((t, i) => !i || t - f[i - 1] >= 2)).toBe(true);
     }
-  });
+  }, 30000); // every demo song twice: several seconds on a busy machine
   it('knows a recipe for every act the songs use, and a world for every reading', () => {
     for (const id of Object.keys(FIXTURES)) { const r = read(FIXTURES[id]()); for (const c of r.cues) if (c) expect(RECIPES[c.act as Act], c.act).toBeTruthy(); expect(WORLDS[r.world], r.world).toBeTruthy(); }
   });

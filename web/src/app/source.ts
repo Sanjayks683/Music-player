@@ -6,7 +6,7 @@ export interface Media { key: string; title: string; artist: string; album: stri
 export interface Track { id: number; title: string; artist: string; album: string; duration: number; art: string }
 export interface Perms { listener: boolean; overlay: boolean; audio: boolean; library: boolean; notifications: boolean; battery: boolean }
 /** Which languages the on-device translator can use now. */
-export interface Tongues { all: string[]; have: string[]; busy: string[]; error?: string }
+export interface Tongues { all: string[]; have: string[]; busy: string[]; /** those of `busy` that wait for a network they may use */ waiting: string[]; /** MB to download, MB on the tablet */ sizes: Record<string, [number, number]>; /** last attempt went wrong */ errors: Record<string, 'space' | 'failed'> }
 export interface Translated { id: number; from: string; to: string; lines: (string | null)[]; done: boolean; error?: 'unsupported' | 'download' | 'failed' }
 export interface Queued { title: string; artist: string; /** 0 if unknown */ duration: number }
 export interface Handlers { translated(t: Translated): void; translator(t: Tongues): void; queue(q: { key: string; tracks: Queued[] }): void; shared(s: { text: string; name: string }): void; media(m: Media | null): void; spectrum(b: Float32Array): void; perms(p: Perms): void; battery(b: { level: number; charging: boolean }): void; library(t: Track[]): void; visible(on: boolean): void; notch(r: { x: number; y: number; w: number; h: number } | null): void }

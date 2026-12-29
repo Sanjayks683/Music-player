@@ -2,6 +2,7 @@
 import { parseLrc, parseLyricsfile } from './lrc';
 import { buildSong, titleSong, untimedLines, type RawLine } from './timing';
 import { scriptOf } from './text';
+import { findSaved, note, openSaved, type Alias } from './saved';
 import type { Song } from './types';
 
 export interface TrackInfo { title: string; artist: string; album?: string; duration: number }
@@ -18,7 +19,7 @@ export const cleanTitle = (s: string) => {
 };
 export const firstArtist = (s: string) => s.replace(/\s*-\s*Topic$/i, '').split(/\s*(?:,|;|&|\/|\bfeat\.?|\bft\.?|\bfeaturing\b|\bwith\b|\bx\b|、|·|•)\s*/iu)[0].trim() || s.trim();
 
-const fold = (s: string) => s.normalize('NFKD').replace(/\p{M}+/gu, m => (/[\u0300-\u036f]/.test(m) ? '' : m)).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
+export const fold = (s: string) => s.normalize('NFKD').replace(/\p{M}+/gu, m => (/[\u0300-\u036f]/.test(m) ? '' : m)).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 /** 0..1 similarity from shared character pairs; works for any script. */
 export function similar(a: string, b: string): number {
   const x = fold(a), y = fold(b); if (!x || !y) return 0; if (x === y) return 1;
@@ -49,12 +50,18 @@ export function scoreHit(h: LrcHit, t: TrackInfo, pref: ScriptPref = 'auto'): nu
 }
 export const ACCEPT = 58;
 
+/** One question to the service. Gives up after a while: a dead network can keep a request hanging for minutes. */
+export async function ask<T>(path: string, params: Record<string, string>, signal?: AbortSignal, limit = 15e3): Promise<{ status: number; data: T | null; /** seconds the service wants to be left alone */ rest: number }> {
+  signal?.throwIfAborted(); const c = new AbortController(), stop = () => c.abort(signal!.reason), t = setTimeout(() => c.abort(new Error('no answer')), limit); signal?.addEventListener('abort', stop);
+  try { const r = await fetch(`${API}/${path}?${new URLSearchParams(params)}`, { signal: c.signal }); return { status: r.status, data: r.ok ? ((await r.json()) as T) : null, rest: parseInt(r.headers.get('retry-after') ?? '') || 0 }; } finally { clearTimeout(t); signal?.removeEventListener('abort', stop); }
+}
 async function get<T>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T | null> {
+  // "Online" can be wrong, "offline" is not.
+  if (globalThis.navigator?.onLine === false) throw new Error('offline');
   for (let tryNo = 0; tryNo < 3; tryNo++) {
     try {
-      const r = await fetch(`${API}/${path}?${new URLSearchParams(params)}`, { signal });
-      if (r.status === 404) return null;
-      if (r.ok) return (await r.json()) as T;
+      const r = await ask<T>(path, params, signal);
+      if (r.data !== null || r.status === 404) return r.data;
       if (r.status !== 429 && r.status < 500) return null;
     } catch (e) { if (signal?.aborted) throw e; if (tryNo === 2) throw e; }
     await new Promise(r => setTimeout(r, 500 * 2 ** tryNo));
@@ -63,28 +70,28 @@ async function get<T>(path: string, params: Record<string, string>, signal?: Abo
 }
 
 /** Every plausible match, best first. Used by automatic lookup and the "choose lyrics" sheet. */
-export async function findLyrics(t: TrackInfo, pref: ScriptPref = 'auto', signal?: AbortSignal): Promise<{ hit: LrcHit; score: number }[]> {
+export async function findLyrics(t: TrackInfo, pref: ScriptPref = 'auto', signal?: AbortSignal, fetcher: typeof get = get): Promise<{ hit: LrcHit; score: number }[]> {
   const title = cleanTitle(t.title), artist = firstArtist(t.artist), seen = new Map<number, LrcHit>();
   const add = (hs: LrcHit[] | LrcHit | null) => { for (const h of Array.isArray(hs) ? hs : hs ? [hs] : []) if (h?.id) seen.set(h.id, h); };
   const rank = (info = t) => [...seen.values()].map(hit => ({ hit, score: scoreHit(hit, info, pref) })).sort((a, b) => b.score - a.score);
-  const first = [get<LrcHit[]>('search', { track_name: title, artist_name: artist }, signal)];
-  if (t.duration > 0 && t.artist) first.push(get<LrcHit>('get', { track_name: t.title, artist_name: t.artist, album_name: t.album ?? '', duration: String(Math.round(t.duration)) }, signal).then(h => (h ? [h] : [])));
+  const first = [fetcher<LrcHit[]>('search', { track_name: title, artist_name: artist }, signal)];
+  if (t.duration > 0 && t.artist) first.push(fetcher<LrcHit>('get', { track_name: t.title, artist_name: t.artist, album_name: t.album ?? '', duration: String(Math.round(t.duration)) }, signal).then(h => (h ? [h] : [])));
   const res = await Promise.allSettled(first);
   if (res.every(r => r.status === 'rejected')) throw (res[0] as PromiseRejectedResult).reason;
   res.forEach(r => r.status === 'fulfilled' && add(r.value));
   let best = rank();
   // Film songs list the composer first and the singer later, or the other way round: ask for each of them.
   const others = [...new Set(t.artist.split(/\s*(?:,|;|&|\/|、|·|•)\s*/u).map(firstArtist))].filter(a => a && a !== artist).slice(0, 3);
-  if (others.length && (!best.length || best[0].score < 92)) { (await Promise.allSettled(others.map(a => get<LrcHit[]>('search', { track_name: title, artist_name: a }, signal)))).forEach(r => r.status === 'fulfilled' && add(r.value)); best = rank(); }
+  if (others.length && (!best.length || best[0].score < 92)) { (await Promise.allSettled(others.map(a => fetcher<LrcHit[]>('search', { track_name: title, artist_name: a }, signal)))).forEach(r => r.status === 'fulfilled' && add(r.value)); best = rank(); }
   if (!best.length || best[0].score < ACCEPT + 14) {
-    add(await get<LrcHit[]>('search', { q: `${title} ${artist}`.trim() }, signal)); best = rank();
-    if (!best.length || best[0].score < ACCEPT) { add(await get<LrcHit[]>('search', { track_name: title }, signal)); best = rank(); }
+    add(await fetcher<LrcHit[]>('search', { q: `${title} ${artist}`.trim() }, signal)); best = rank();
+    if (!best.length || best[0].score < ACCEPT) { add(await fetcher<LrcHit[]>('search', { track_name: title }, signal)); best = rank(); }
   }
   // Video apps report "Artist - Song" as the title and a channel as the artist.
   const m = cleanTitle(t.title).match(/^(.{2,}?)\s+[-–—:]\s+(.{2,})$/u);
   if (m && (!best.length || best[0].score < ACCEPT)) for (const [a, s] of [[m[1], m[2]], [m[2], m[1]]]) {
     const info = { ...t, title: s, artist: a };
-    add(await get<LrcHit[]>('search', { track_name: cleanTitle(s), artist_name: firstArtist(a) }, signal));
+    add(await fetcher<LrcHit[]>('search', { track_name: cleanTitle(s), artist_name: firstArtist(a) }, signal));
     const r = rank(info); if (r.length && r[0].score >= ACCEPT) return r;
   }
   return best;
@@ -113,24 +120,42 @@ export const fallbackSong = (t: TrackInfo) => titleSong(cleanTitle(t.title), t.a
 
 /* ---------- small persistent store ---------- */
 let dbp: Promise<IDBDatabase | null> | undefined;
-const db = () => (dbp ??= new Promise(res => { try { const r = indexedDB.open('afterglow', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch { res(null); } }));
+export const db = () => (dbp ??= new Promise(res => { try { const r = indexedDB.open('afterglow', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch { res(null); } }));
 export async function load<T>(k: string): Promise<T | undefined> { const d = await db(); if (!d) return; return new Promise(res => { try { const r = d.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => res(r.result as T); r.onerror = () => res(undefined); } catch { res(undefined); } }); }
-export async function save(k: string, v: unknown): Promise<void> { const d = await db(); if (!d) return; await new Promise<void>(res => { try { const tx = d.transaction('kv', 'readwrite'); v === undefined ? tx.objectStore('kv').delete(k) : tx.objectStore('kv').put(v, k); tx.oncomplete = tx.onerror = tx.onabort = () => res(); } catch { res(); } }); }
+export async function save(k: string, v: unknown): Promise<void> { const d = await db(); if (!d) return; await new Promise<void>(res => { try { const tx = d.transaction('kv', 'readwrite'), os = tx.objectStore('kv'); v === undefined ? os.delete(k) : os.put(v, k); if (k.startsWith('lyr:')) note(os, k, v as Saved | undefined); tx.oncomplete = tx.onerror = tx.onabort = () => res(); } catch { res(); } }); }
 
 export const trackKey = (t: TrackInfo) => `${fold(cleanTitle(t.title))}|${fold(firstArtist(t.artist))}|${Math.round((t.duration || 0) / 3)}`;
-export interface Saved { hit?: LrcHit; text?: string; offset?: number; none?: number; /** script preference it was found with */ pref?: ScriptPref; /** picked by hand */ own?: boolean }
+export interface Saved { hit?: LrcHit; text?: string; offset?: number; none?: number; /** script preference it was found with */ pref?: ScriptPref; /** picked by hand */ own?: boolean;
+  /** Saved ahead of time: other cuts of the song, best first, for when the length was not known. */ more?: LrcHit[]; /** other names of the recording: title, artist */ aka?: Alias[];
+  /** as the list or the player named it */ title?: string; artist?: string; /** when it was saved */ at?: number; from?: 'list' | 'tablet' | 'next' }
+export interface Found { song: Song; offset: number; status: 'found' | 'none' | 'offline' | 'instrumental'; hit?: LrcHit }
 
-/** Cached lookup. `status` tells the UI exactly what happened. */
-export async function lyricsFor(t: TrackInfo, pref: ScriptPref, signal?: AbortSignal): Promise<{ song: Song; offset: number; status: 'found' | 'none' | 'offline' | 'instrumental'; hit?: LrcHit }> {
-  const key = 'lyr:' + trackKey(t), saved = await load<Saved>(key), offset = saved?.offset ?? 0;
+/**
+ * Cached lookup. `status` tells the UI exactly what happened. Songs saved under another name or for another length are found
+ * too: at once if it is surely the same recording, otherwise as a first answer (`early`) while the service is asked.
+ * `fresh` asks the service whatever is saved, and forgets that once there is an answer.
+ */
+export async function lyricsFor(t: TrackInfo, pref: ScriptPref, signal?: AbortSignal, o: { early?: (r: Found) => void; fresh?: boolean } = {}): Promise<Found> {
+  const key = 'lyr:' + trackKey(t), was = await load<Saved>(key), saved = o.fresh && was ? { offset: was.offset } as Saved : was, offset = saved?.offset ?? 0;
   if (saved?.text) { const s = songFromText(saved.text, t); if (s) return { song: s, offset, status: 'found' }; }
   if (saved?.hit && (saved.own || (saved.pref ?? 'auto') === pref)) { const s = songFromHit(saved.hit, t); if (s) return { song: s, offset, status: 'found', hit: saved.hit }; }
-  if (saved?.none && Date.now() - saved.none < 6 * 3600e3) return { song: fallbackSong(t), offset, status: 'none' };
+  const near = o.fresh ? null : await findSaved(t, pref).catch(() => null), other = near && await openSaved(near, t); let spare: Found | null = other ? { ...other, offset: saved?.offset ?? other.offset, status: 'found' } : null;
+  if (spare && near!.trust === 3 && near!.timed && ((near!.rec.f & 3) || (near!.rec.p ?? 'auto') === pref)) return spare;
+  // Saved after the service last said no: that answer is out of date.
+  const newer = spare && near!.trust > 1 && near!.rec.at > (saved?.none ?? 0);
+  if (saved?.none && !newer && Date.now() - saved.none < 6 * 3600e3) return { song: fallbackSong(t), offset, status: 'none' };
+  // The right song in the other script beats no song.
+  if (!spare && saved?.hit) { const s = songFromHit(saved.hit, t); if (s) spare = { song: s, offset, status: 'found', hit: saved.hit }; }
+  const sound = !!spare && (!near || near.trust > 1); if (sound) { signal?.throwIfAborted(); o.early?.(spare!); }
   try {
     const all = await findLyrics(t, pref, signal);
-    for (const { hit } of all.filter(x => x.score >= ACCEPT).slice(0, 5)) { const song = songFromHit(hit, t); if (song) { signal?.throwIfAborted(); await save(key, { ...saved, none: undefined, hit, pref }); return { song, offset, status: 'found', hit }; } }
+    for (const { hit } of all.filter(x => x.score >= ACCEPT).slice(0, 5)) { const song = songFromHit(hit, t); if (song) { signal?.throwIfAborted(); await save(key, { ...saved, none: undefined, hit, pref, at: Date.now() }); return { song, offset, status: 'found', hit }; } }
     if (all.some(x => x.hit.instrumental && x.score >= ACCEPT - 45)) return { song: fallbackSong(t), offset, status: 'instrumental' };
+    if (sound) return spare!;
     await save(key, { ...saved, none: Date.now() });
     return { song: fallbackSong(t), offset, status: 'none' };
-  } catch (e) { if (signal?.aborted) throw e; return { song: fallbackSong(t), offset, status: 'offline' }; }
+  } catch (e) {
+    if (signal?.aborted) throw e; const s = o.fresh && was && (was.text ? songFromText(was.text, t) : was.hit && songFromHit(was.hit, t)); if (s) return { song: s, offset, status: 'found', hit: was.text ? undefined : was.hit };
+    return spare ?? { song: fallbackSong(t), offset, status: 'offline' };
+  }
 }
