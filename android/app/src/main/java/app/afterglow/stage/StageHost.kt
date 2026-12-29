@@ -410,6 +410,7 @@ class StageHost(private val context: Context, private val mode: Mode, private va
                 data.optString("to", "en"),
                 data.optJSONArray("lines").strings(),
                 anyNetwork = data.optBoolean("anyNetwork"),
+                installedOnly = data.optBoolean("installedOnly"),
             ) { answer -> push("translated", mapOf("id" to data.optInt("id")) + answer) }
             "languages" -> app.translator.list()
             "languageGet" -> app.translator.fetch(data.optString("code"), anyNetwork = data.optBoolean("anyNetwork"))

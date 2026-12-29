@@ -73,7 +73,7 @@ export function supplied(song: Song, to: string): (string | null)[] | null {
 
 /* ---------- keeping what was translated ---------- */
 /** By the words of the line, not its number: edited lyrics keep what still fits. '' = nothing to show for this line. */
-interface Kept { from: string; lines: Record<string, string>; /** looked for the song in its own script and found none */ none?: number; at: number }
+interface Kept { from: string; lines: Record<string, string>; /** when the song was last looked for in its own script: there is none, or this is all it gives */ none?: number; /** it is there, in a language the translator doesn't know */ no?: string; at: number }
 const hash = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
 export const keyOf = (song: Song, to: string) => `gls:${to}:${song.id === 'local' ? 'own:' + hash(song.lines.map(l => l.text).join('\n')) : song.id}`;
 const AGAIN = 5 * 864e5;
@@ -118,7 +118,8 @@ export class Gloss extends EventTarget {
   private show() { if (this.dirty) { this.dirty = false; this.dispatchEvent(new Event('change')); } }
   /** Working on a language: is it here, on its way, or waiting for a network? */
   private busy(code: string) { const t = this.tongue, need = t ? [code, store.s.glossTo].filter(c => c && c !== 'en' && !t.have.includes(c)) : [], at = (l: string[]) => need.find(c => l.includes(c)); const w = t && at(t.waiting), f = t && at(t.busy); if (w) this.tell('wait', w); else if (f) this.tell('fetch', f); else this.tell('work', code === store.s.glossTo ? '' : code); }
-  private keep() { const k = this.kept; if (k && this.song && Object.keys(k.lines).length + (k.none ?? 0) > 0) void save(this.keptAt, k); }
+  /** The app and the lock screen may both be at it: what the other one has got to stays. */
+  private keep() { const k = this.kept, at = this.keptAt; if (k && Object.keys(k.lines).length + (k.none ?? 0) > 0) void load<Kept>(at).then(o => save(at, { ...k, lines: { ...o?.lines, ...k.lines } })); }
 
   private begin() {
     this.stop(); const song = this.song, s = store.s, had = this.lines.some(Boolean); this.lines = song?.lines.map(() => null) ?? []; this.dirty = had || !!song;
@@ -133,34 +134,38 @@ export class Gloss extends EventTarget {
 
   private async run(song: Song, to: string, P: Plan, turn: number) {
     const live = () => turn === this.turn, L = song.lines, id = keyOf(song, to); this.keptAt = id;
-    const got = await load<Kept>(id); if (!live()) return; const kept: Kept = { from: got?.from ?? '', lines: { ...got?.lines }, none: got?.none, at: got?.at ?? Date.now() }, had = (i: number) => kept.lines[L[i].text] !== undefined;
+    const got = await load<Kept>(id); if (!live()) return; const kept: Kept = { from: got?.from ?? '', lines: { ...got?.lines }, none: got?.none, no: got?.no, at: got?.at ?? Date.now() }, had = (i: number) => kept.lines[L[i].text] !== undefined;
     const fill = (at: number[]) => { for (const i of at) if (!this.lines[i] && had(i)) this.put(i, kept.lines[L[i].text] || null); this.show(); }; fill([...P.groups.flatMap(g => g.at), ...P.spelled]);
     const open = (at: number[]) => at.filter(i => !this.lines[i] && !had(i)); const bad: { why: [Kind, string] | null } = { why: null }; let done = kept.from;
-    const missing = P.groups.filter(g => open(g.at).length), spelled = open(P.spelled); if (!missing.length && !spelled.length) return this.tell('ready', kept.from);
+    // The service was asked for the original not long ago. What it didn't give then it won't give now.
+    const looked = !!kept.none && Date.now() - kept.none < AGAIN, lacks = looked && kept.no && !this.tongue?.all.includes(kept.no) ? kept.no : '', through = () => !open(P.spelled).length || !!lacks || (looked && P.spelled.some(had));
+    const missing = P.groups.filter(g => open(g.at).length); if (!missing.length && through()) return lacks && !this.lines.some(Boolean) ? this.tell('unable', lacks) : this.tell('ready', kept.from);
     if (!this.p.source.native) return this.tell('browser'); if (this.tongue && !this.tongue.all.length) return this.tell('absent'); this.kept = kept;
-    /** One group through the translator. `say` gives the words to translate where they are not the line's own. */
-    const speak = async (g: Group, say?: (i: number) => string): Promise<string> => {
+    /** One group through the translator. `say` gives the words to translate where they are not the line's own. What comes of a `last` try is not kept: an original may turn up later. */
+    const speak = async (g: Group, say?: (i: number) => string, last = false): Promise<string> => {
       if (g.from && this.tongue?.all.length && !this.tongue.all.includes(g.from)) { bad.why ??= ['unable', g.from]; return ''; }
       const now = this.p.stage.clock.get() + this.p.stage.offset, at = open(g.at), first = at.findIndex(i => L[i].end >= now), order = first > 0 ? [...at.slice(first), ...at.slice(0, first)] : at, ask = new Map<string, number[]>();
       const code = g.from || g.guess; for (const i of order) { const x = written(say?.(i) ?? L[i].text, code); ask.set(x, [...(ask.get(x) ?? []), i]); } if (!ask.size) return '';
-      this.busy(g.from || g.guess); const lines = [...ask.keys()], take = (t: Translated) => { t.lines.forEach((x, k) => { if (x === null || !lines[k]) return; for (const i of ask.get(lines[k])!) { const s = tidy(x, say?.(i) ?? L[i].text); kept.lines[L[i].text] = s; this.put(i, s || null); } }); this.show(); };
-      const end = await new Promise<Translated | null>(res => { const n = ++this.last; this.job = { id: n, lines, end: res, part: t => { if (t.from) this.busy(t.from); take(t); } }; this.p.send('translate', { id: n, from: g.from, guess: g.guess, to, lines, anyNetwork: store.s.glossCell }); }); if (!end || !live()) return ''; take(end);
+      this.busy(g.from || g.guess); const lines = [...ask.keys()], take = (t: Translated) => { t.lines.forEach((x, k) => { if (x === null || !lines[k]) return; for (const i of ask.get(lines[k])!) { const s = tidy(x, say?.(i) ?? L[i].text); if (!last) kept.lines[L[i].text] = s; this.put(i, s || null); } }); this.show(); };
+      const end = await new Promise<Translated | null>(res => { const n = ++this.last; this.job = { id: n, lines, end: res, part: t => { if (t.from) this.busy(t.from); take(t); } }; this.p.send('translate', { id: n, from: g.from, guess: g.guess, to, lines, anyNetwork: store.s.glossCell, installedOnly: last }); }); if (!end || !live()) return ''; take(end);
+      if (end.error && last) { bad.why = ['letters', P.letters]; return end.from; }
       if (end.error) { const f = end.from || g.guess, lang = [f, to].find(c => this.tongue?.errors[c]) ?? f; bad.why = this.tongue && !this.tongue.all.length ? ['absent', ''] : end.error === 'unsupported' ? [/-latn$/i.test(f) ? 'letters' : 'unable', f] : end.error === 'download' ? [this.tongue?.errors[lang] === 'space' ? 'space' : 'failed', lang] : ['broken', f]; return end.from; }
-      kept.from = done = end.from; if (end.from === to) for (const i of order) kept.lines[L[i].text] ??= ''; this.keep(); return end.from;
+      done = end.from; if (last) return end.from; kept.from = end.from; if (end.from === to) for (const i of order) kept.lines[L[i].text] ??= ''; this.keep(); return end.from;
     };
     for (const g of missing) {
       const from = await speak(g); if (!live()) return;
       // The tablet reads it as Hindi in Latin letters, which the word lists had missed.
       if (/-latn$/i.test(from) && !P.letters) { P.letters = from.slice(0, 2); P.spelled = g.at; }
     }
-    if (open(P.spelled).length) {
+    if (!through()) {
       const t = await this.twin(song, P.letters, kept, live); if (!live()) return;
-      if (t === 'letters' && !P.sure) { bad.why = null; await speak({ from: '', guess: P.letters ? P.letters + '-latn' : P.guess, at: P.spelled }); if (!live()) return; }
+      if (t === 'letters' && !P.sure) { bad.why = null; /* Written as the tablet writes it. */ await speak({ from: '', guess: P.letters ? P.letters + '-Latn' : P.guess, at: P.spelled }, undefined, true); if (!live()) return; }
       else if (typeof t === 'string') { if (!bad.why || bad.why[0] === 'letters') bad.why = [t, P.letters]; }
       else {
         // A Hindi song may have a verse in Punjabi, in letters of its own.
         const by = new Map<Script, number[]>(); for (const i of P.spelled) if (t.text[i]) { const s = scriptOf(t.text[i]!); by.set(s, [...(by.get(s) ?? []), i]); } by.delete('latin'); by.delete('other'); bad.why = null;
         for (const [s, at] of by) { const from = s === 'han' && t.script !== 'han' ? 'ja' : BY_SCRIPT[s]; await speak({ from: from ?? '', guess: from ? '' : (SHARED[s] ?? ''), at }, i => t.text[i]!); if (!live()) return; }
+        const why = bad.why as [Kind, string] | null; if (!why || why[0] === 'unable') { kept.none = Date.now(); kept.no = why?.[1]; }
       }
     }
     // A few lines in a language it doesn't know are no reason to complain about the song.

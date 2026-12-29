@@ -152,7 +152,7 @@ export async function amend(key: string, f: (v: Saved | undefined) => Saved | un
 export async function forget(keys?: string[], keepMine = false) {
   const all = await shelf(), gone = (keys ?? [...all.keys()]).filter(k => !(keepMine && all.get(k)?.f)), d = await db(); if (!d) return;
   await new Promise<void>(res => { try { const tx = d.transaction('kv', 'readwrite'), os = tx.objectStore('kv'); for (const k of gone) { os.delete('lyr:' + k); os.delete('ix:' + k); } tx.oncomplete = tx.onerror = tx.onabort = () => res(); } catch { res(); } });
-  if (!keys && !keepMine) await new Promise<void>(res => { try { const tx = d.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(range('lyr:')); tx.objectStore('kv').delete(range('ix:')); tx.oncomplete = tx.onerror = tx.onabort = () => res(); } catch { res(); } });
+  if (!keys && !keepMine) await new Promise<void>(res => { try { const tx = d.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(range('lyr:')); tx.objectStore('kv').delete(range('ix:')); /* and what they mean */ tx.objectStore('kv').delete(range('gls:')); tx.oncomplete = tx.onerror = tx.onabort = () => res(); } catch { res(); } });
   refreshShelf();
 }
 

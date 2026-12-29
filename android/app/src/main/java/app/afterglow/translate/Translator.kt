@@ -14,6 +14,7 @@ class Translator(private val engine: Engine, net: Net, room: () -> Long, private
         val to: String,
         val lines: List<String>,
         val anyNetwork: Boolean,
+        val installedOnly: Boolean,
         val reply: (Map<String, Any?>) -> Unit,
     ) {
         var from = ""
@@ -57,12 +58,22 @@ class Translator(private val engine: Engine, net: Net, room: () -> Long, private
     /**
      * Translates [lines] in their order and ends what [owner] asked for before; without lines it only does that.
      * [from] is a language code or empty to find out, with [guess] as a hint. [reply] is called several times, first
-     * with the language, then with more and more lines; the last one says `done`.
+     * with the language, then with more and more lines; the last one says `done`. [installedOnly] is for text whose
+     * language is a shot in the dark: worth a try with what is on the tablet, but no reason to download anything.
      */
-    fun translate(owner: Any, from: String, guess: String, to: String, lines: List<String>, anyNetwork: Boolean, reply: (Map<String, Any?>) -> Unit) {
+    fun translate(
+        owner: Any,
+        from: String,
+        guess: String,
+        to: String,
+        lines: List<String>,
+        anyNetwork: Boolean,
+        installedOnly: Boolean = false,
+        reply: (Map<String, Any?>) -> Unit,
+    ) {
         cancel(owner)
         if (lines.isEmpty()) return
-        val job = Job(owner, to, lines, anyNetwork, reply)
+        val job = Job(owner, to, lines, anyNetwork, installedOnly, reply)
         jobs += job
         if (from.isNotEmpty()) return settle(job, from)
         val pieces = Language.samples(lines)
@@ -98,6 +109,14 @@ class Translator(private val engine: Engine, net: Net, room: () -> Long, private
         job.from = from
         if (from == job.to) return end(job)
         if (from !in engine.all || job.to !in engine.all) return end(job, "unsupported")
+        if (job.installedOnly) {
+            return models.ready {
+                if (job.over) return@ready
+                if (models.missing(job.from, job.to).isNotEmpty()) return@ready end(job, "unsupported")
+                job.known = true
+                next()
+            }
+        }
         job.known = true
         say(job, false)
         models.ready {

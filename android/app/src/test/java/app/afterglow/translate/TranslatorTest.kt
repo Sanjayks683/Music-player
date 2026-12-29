@@ -286,4 +286,21 @@ class TranslatorTest {
         assertEquals(true, last["done"])
         assertTrue(engine.said.isEmpty())
     }
+
+    @Test
+    fun `a guess in the dark downloads nothing`() {
+        val heard = ArrayList<Map<String, Any?>>()
+        engine.votes = mapOf("ja" to 0.9f)
+        translator.translate("app", "", "", "en", listOf("a"), false, installedOnly = true) { heard += it }
+        engine.run()
+        assertTrue(engine.downloads.isEmpty())
+        assertEquals("unsupported", heard.single()["error"])
+
+        engine.onTablet += "ja"
+        translator.list()
+        translator.translate("app", "", "", "en", listOf("a"), false, installedOnly = true) { heard += it }
+        engine.run()
+        assertEquals(listOf("<a>"), heard.last()["lines"])
+        assertEquals(true, heard.last()["done"])
+    }
 }
