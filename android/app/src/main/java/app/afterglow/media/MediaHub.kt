@@ -22,11 +22,13 @@ import androidx.core.content.ContextCompat
 import app.afterglow.TAG
 import app.afterglow.app
 import app.afterglow.core.Position
+import app.afterglow.core.PositionFix
 import app.afterglow.core.SessionInfo
 import app.afterglow.core.SessionPicker
 import app.afterglow.mainHandler
 import app.afterglow.ui.MainActivity
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -48,6 +50,13 @@ class MediaHub(private val context: Context) {
     private var watchers = 0
     /** The volume last asked for and the step it became, so a slider being dragged does not snap back to the step. */
     private var asked: Pair<Int, Double>? = null
+
+    /**
+     * Where a seek was aimed. Players take a moment to confirm one; until then this counts as the position, so the
+     * lyrics jump at once and two quick skips add up.
+     */
+    private class Aim(val key: String, val posMs: Long, val at: Long)
+    private var aim: Aim? = null
 
     @Volatile
     var media: Media? = null
@@ -198,7 +207,7 @@ class MediaHub(private val context: Context) {
             artist = track.artist,
             album = track.album,
             durationMs = track.durationMs,
-            fix = track.fix,
+            fix = settled(track, now),
             app = source.pkg,
             appLabel = label(source.pkg),
             art = covers[track.key].orEmpty(),
@@ -247,13 +256,35 @@ class MediaHub(private val context: Context) {
     fun previous() = act(KeyEvent.KEYCODE_MEDIA_PREVIOUS) { previous() }
 
     fun seek(seconds: Double) {
-        if (seconds.isFinite()) act(null) { seekTo((seconds * 1000).toLong().coerceAtLeast(0)) }
+        if (seconds.isFinite()) jump((seconds * 1000).toLong().coerceAtLeast(0))
     }
 
     fun skip(seconds: Double) {
         val m = media ?: return
-        val to = Position.skip(m.fix, (seconds * 1000).toLong(), m.durationMs, SystemClock.elapsedRealtime())
-        act(null) { seekTo(to) }
+        jump(Position.skip(m.fix, (seconds * 1000).toLong(), m.durationMs, SystemClock.elapsedRealtime()))
+    }
+
+    private fun jump(ms: Long) {
+        val m = media
+        if (m != null && m.canSeek) {
+            val now = SystemClock.elapsedRealtime()
+            aim = Aim(m.key, ms, now)
+            media = m.copy(fix = m.fix.copy(posMs = ms, atMs = now))
+            tell()
+            // If the player ignores it, show the truth again.
+            mainHandler.removeCallbacks(settle)
+            mainHandler.postDelayed(settle, AIM_MS + 50)
+        }
+        act(null) { seekTo(ms) }
+    }
+
+    private fun settled(track: TrackState, now: Long): PositionFix {
+        val a = aim ?: return track.fix
+        val aimed = track.fix.copy(posMs = a.posMs, atMs = a.at)
+        val there = abs(track.fix.positionAt(now) - aimed.positionAt(now)) < 1_500
+        if (a.key == track.key && !there && now - a.at < AIM_MS) return aimed
+        aim = null
+        return track.fix
     }
 
     /** With nothing to follow, a media key at least wakes the player used last. */
@@ -329,6 +360,7 @@ class MediaHub(private val context: Context) {
     private companion object {
         const val DEBOUNCE_MS = 120L
         const val SETTLE_MS = 900L
+        const val AIM_MS = 1_500L
         const val HEARTBEAT_MS = 15_000L
     }
 }

@@ -12,7 +12,7 @@ export function classes(lines: Line[]): number[] {
     const k = plain(l) || l.text; let id = ids.get(k);
     if (id === undefined) {
       const p = pairs(k); let best = 0.72;
-      if (k.length >= 5) for (const r of reps) { if (r.len > k.length * 1.6 || k.length > r.len * 1.6) continue; let n = 0; for (const g of p) if (r.p.has(g)) n++; const d = (2 * n) / (p.size + r.p.size); if (d > best) { best = d; id = r.id; } }
+      if (k.length >= 5) for (const r of reps.length > 250 ? reps.slice(-250) : reps) { if (r.len > k.length * 1.6 || k.length > r.len * 1.6) continue; let n = 0; for (const g of p) if (r.p.has(g)) n++; const d = (2 * n) / (p.size + r.p.size); if (d > best) { best = d; id = r.id; } }
       if (id === undefined) { id = reps.length; reps.push({ id, len: k.length, p }); } ids.set(k, id);
     }
     out.push(id);

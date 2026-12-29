@@ -30,10 +30,13 @@ const KEY = 'afterglow.settings';
 type Sub = (s: Settings, changed: Set<keyof Settings>) => void;
 class Store {
   s: Settings; private subs = new Set<Sub>();
-  constructor() { let o: Partial<Settings> = {}; try { o = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { /* fresh start */ } 
+  constructor() { this.s = this.saved(); }
+  /** The app and the lock screen are two pages with one memory: take over what the other one changed. */
+  reload() { const n = this.saved(), ch = new Set((Object.keys(n) as (keyof Settings)[]).filter(k => JSON.stringify(n[k]) !== JSON.stringify(this.s[k]))); if (!ch.size) return; this.s = n; this.subs.forEach(f => f(n, ch)); }
+  private saved(): Settings { let o: Partial<Settings> = {}; try { const x = JSON.parse(localStorage.getItem(KEY) ?? '{}'); if (x && typeof x === 'object') o = x; } catch { /* fresh start */ }
     // Version 1.1 brought the Story style: show it once to people who already had the app.
     if (o.theme && !o.rev) { o.theme = 'story'; o.pinned = ['story', ...(o.pinned ?? DEFAULTS.pinned).filter(x => x !== 'story')]; o.rev = 2; }
-    this.s = { ...DEFAULTS, ...o, rim: { ...DEFAULTS.rim, ...o.rim }, native: { ...DEFAULTS.native, ...o.native } }; }
+    return { ...DEFAULTS, ...o, rim: { ...DEFAULTS.rim, ...o.rim }, native: { ...DEFAULTS.native, ...o.native } }; }
   set(p: Partial<Settings>) { const ch = new Set(Object.keys(p) as (keyof Settings)[]); this.s = { ...this.s, ...p }; try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch { /* private mode */ } this.subs.forEach(f => f(this.s, ch)); }
   rim(p: Partial<RimOptions>) { this.set({ rim: { ...this.s.rim, ...p } }); }
   native(p: Partial<NativeConfig>) { this.set({ native: { ...this.s.native, ...p } }); }

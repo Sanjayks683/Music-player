@@ -103,6 +103,13 @@ class AodController(private val context: Context) {
         event(Event.Left)
     }
 
+    /** Somebody is using the lock screen: the pause begins to count again. */
+    fun touched() {
+        if (!mainHandler.hasCallbacks(pauseTimer)) return
+        mainHandler.removeCallbacks(pauseTimer)
+        mainHandler.postDelayed(pauseTimer, context.app.config.value.pauseLimitMs)
+    }
+
     fun dream(on: Boolean) = event(if (on) Event.DreamOn else Event.DreamOff)
 
     private fun screenOff() {

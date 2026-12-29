@@ -19,7 +19,13 @@ function spread(parts: { text: string; space: boolean }[], start: number, end: n
 
 /** Turn any lyric source into the timeline that themes read. */
 export function buildSong(raw: RawSong): Song {
-  const src = raw.lines.filter(l => !EMPTY.test(l.text) && !LABEL.test(l.text.trim())).sort((a, b) => a.start - b.start);
+  const src: RawLine[] = [];
+  for (const l of raw.lines.filter(l => !EMPTY.test(l.text) && !LABEL.test(l.text.trim())).sort((a, b) => a.start - b.start)) {
+    const p = src[src.length - 1];
+    // Two lines with one time: a translation under the original (sing the original), or two voices (sing both as one line).
+    if (p && l.start - p.start < 0.05) { if (scriptOf(p.text) === scriptOf(l.text)) src[src.length - 1] = { ...p, text: `${p.text} ${l.text}`, end: Math.max(p.end ?? 0, l.end ?? 0) || undefined, words: undefined }; continue; }
+    src.push(l);
+  }
   const lines: Line[] = [], words: Word[] = [];
   src.forEach((l, li) => {
     const next = src[li + 1]?.start ?? Math.max(raw.duration, l.start + 4);

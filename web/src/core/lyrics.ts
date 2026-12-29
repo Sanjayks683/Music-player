@@ -13,7 +13,7 @@ const NOISE = /\s*[([{][^)\]}]*\b(?:feat|ft|featuring|with|from|official|video|a
 const TAIL = /\s+[-–—]\s+(?:from\b.*|(?:\d{4}\s+)?remaster(?:ed)?.*|live\b.*|single\b.*|radio edit.*|.*\bversion|bonus track.*|official\b.*|lyrical?\b.*|.*\bsoundtrack.*)$/iu;
 
 export const cleanTitle = (s: string) => {
-  const c = s.replace(NOISE, '').replace(TAIL, '').replace(/\s+(?:feat|ft)\.?\s.*$/iu, '').replace(/\s*[|｜].*$/u, '').replace(/\s*(?:official\s+)?(?:music|lyric(?:al)?|full)?\s*(?:video|audio)(?:\s+song)?\s*$/iu, '').trim();
+  const c = s.replace(NOISE, '').replace(TAIL, '').replace(/\s+(?:feat|ft)\.?\s.*$/iu, '').replace(/\s*[|｜].*$/u, '').replace(/(?:\s+official)?(?:\s+(?:music|lyric(?:al)?|full))?\s+(?:video|audio)(?:\s+song)?\s*$/iu, '').trim();
   return c || s.trim();
 };
 export const firstArtist = (s: string) => s.replace(/\s*-\s*Topic$/i, '').split(/\s*(?:,|;|&|\/|\bfeat\.?|\bft\.?|\bfeaturing\b|\bwith\b|\bx\b|、|·|•)\s*/iu)[0].trim() || s.trim();
@@ -43,7 +43,7 @@ export function scoreHit(h: LrcHit, t: TrackInfo, pref: ScriptPref = 'auto'): nu
   let s = titleOk * 40 + artist * 28;
   s += dd <= 1.5 ? 24 : dd <= 3 ? 20 : dd <= 6 ? 11 : dd <= 12 ? -2 : dd <= 25 ? -18 : -40;
   if (!hasText(h)) s -= 45; else { if (h.hasWordSync) s += 9; if (h.syncedLyrics || h.lyricsfile) s += 12; else s -= 8; }
-  if (titleOk < 0.35) s -= 40; if (artist < 0.2 && dd > 3) s -= 20;
+  if (titleOk < 0.35) s -= 40; if (artist < 0.2) s -= !(t.duration > 0) ? 32 : dd > 3 ? 20 : 0;
   if (pref !== 'auto') { const latin = scriptOf((h.plainLyrics ?? h.syncedLyrics ?? '').replace(/\[[\d:.]+\]/g, '').slice(0, 600)) === 'latin'; s += (pref === 'latin') === latin ? 14 : 0; }
   return s;
 }
@@ -109,26 +109,26 @@ export function songFromText(text: string, t: TrackInfo): Song | null {
   return buildSong({ id: 'local', ...t, lines, sync: p.lines.length ? (p.word ? 'word' : 'line') : 'none' });
 }
 
-export const fallbackSong = (t: TrackInfo) => titleSong(cleanTitle(t.title), firstArtist(t.artist), t.duration, t.album);
+export const fallbackSong = (t: TrackInfo) => titleSong(cleanTitle(t.title), t.artist.replace(/\s*-\s*Topic$/i, ''), t.duration, t.album);
 
 /* ---------- small persistent store ---------- */
 let dbp: Promise<IDBDatabase | null> | undefined;
 const db = () => (dbp ??= new Promise(res => { try { const r = indexedDB.open('afterglow', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch { res(null); } }));
-export async function load<T>(k: string): Promise<T | undefined> { const d = await db(); if (!d) return; return new Promise(res => { const r = d.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => res(r.result as T); r.onerror = () => res(undefined); }); }
-export async function save(k: string, v: unknown): Promise<void> { const d = await db(); if (!d) return; await new Promise<void>(res => { const tx = d.transaction('kv', 'readwrite'); v === undefined ? tx.objectStore('kv').delete(k) : tx.objectStore('kv').put(v, k); tx.oncomplete = tx.onerror = tx.onabort = () => res(); }); }
+export async function load<T>(k: string): Promise<T | undefined> { const d = await db(); if (!d) return; return new Promise(res => { try { const r = d.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => res(r.result as T); r.onerror = () => res(undefined); } catch { res(undefined); } }); }
+export async function save(k: string, v: unknown): Promise<void> { const d = await db(); if (!d) return; await new Promise<void>(res => { try { const tx = d.transaction('kv', 'readwrite'); v === undefined ? tx.objectStore('kv').delete(k) : tx.objectStore('kv').put(v, k); tx.oncomplete = tx.onerror = tx.onabort = () => res(); } catch { res(); } }); }
 
 export const trackKey = (t: TrackInfo) => `${fold(cleanTitle(t.title))}|${fold(firstArtist(t.artist))}|${Math.round((t.duration || 0) / 3)}`;
-export interface Saved { hit?: LrcHit; text?: string; offset?: number; none?: number }
+export interface Saved { hit?: LrcHit; text?: string; offset?: number; none?: number; /** script preference it was found with */ pref?: ScriptPref; /** picked by hand */ own?: boolean }
 
 /** Cached lookup. `status` tells the UI exactly what happened. */
 export async function lyricsFor(t: TrackInfo, pref: ScriptPref, signal?: AbortSignal): Promise<{ song: Song; offset: number; status: 'found' | 'none' | 'offline' | 'instrumental'; hit?: LrcHit }> {
   const key = 'lyr:' + trackKey(t), saved = await load<Saved>(key), offset = saved?.offset ?? 0;
   if (saved?.text) { const s = songFromText(saved.text, t); if (s) return { song: s, offset, status: 'found' }; }
-  if (saved?.hit) { const s = songFromHit(saved.hit, t); if (s) return { song: s, offset, status: 'found', hit: saved.hit }; }
+  if (saved?.hit && (saved.own || (saved.pref ?? 'auto') === pref)) { const s = songFromHit(saved.hit, t); if (s) return { song: s, offset, status: 'found', hit: saved.hit }; }
   if (saved?.none && Date.now() - saved.none < 6 * 3600e3) return { song: fallbackSong(t), offset, status: 'none' };
   try {
     const all = await findLyrics(t, pref, signal);
-    for (const { hit } of all.filter(x => x.score >= ACCEPT).slice(0, 5)) { const song = songFromHit(hit, t); if (song) { await save(key, { ...saved, none: undefined, hit }); return { song, offset, status: 'found', hit }; } }
+    for (const { hit } of all.filter(x => x.score >= ACCEPT).slice(0, 5)) { const song = songFromHit(hit, t); if (song) { signal?.throwIfAborted(); await save(key, { ...saved, none: undefined, hit, pref }); return { song, offset, status: 'found', hit }; } }
     if (all.some(x => x.hit.instrumental && x.score >= ACCEPT - 45)) return { song: fallbackSong(t), offset, status: 'instrumental' };
     await save(key, { ...saved, none: Date.now() });
     return { song: fallbackSong(t), offset, status: 'none' };

@@ -87,7 +87,10 @@ class StageHost(private val context: Context, private val mode: Mode, private va
     }
 
     init {
-        view.onTouch = screen::onTouch
+        view.onTouch = {
+            screen.onTouch()
+            if (mode == Mode.LOCK) app.aod.touched()
+        }
         view.onSwipeUp = shell::leave
         view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             // Only now is it known which display this is, and with it which refresh rates there are.

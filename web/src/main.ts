@@ -23,7 +23,7 @@ for (const el of area) {
 window.__back = () => { if (sheet) { sheet.close(); return true; } if (chrome.open) { chrome.hide(); return true; } return false; };
 const key = (k: string) => { if (k === 'left') chrome.step(-1); else if (k === 'right') chrome.step(1); };
 (window as unknown as { __key: (k: string) => void }).__key = key;
-addEventListener('keydown', e => { if ((e.target as HTMLElement).matches('input,textarea')) return; if (e.key === ' ') { e.preventDefault(); player.send('toggle'); } else if (e.key === 'ArrowLeft') key('left'); else if (e.key === 'ArrowRight') key('right'); else if (e.key === 'Escape') window.__back!(); });
+addEventListener('keydown', e => { if ((e.target as HTMLElement).matches('input,textarea')) return; if (e.key === ' ' && !(e.target as HTMLElement).closest('button')) { e.preventDefault(); player.send('toggle'); } else if (e.key === 'ArrowLeft') key('left'); else if (e.key === 'ArrowRight') key('right'); else if (e.key === 'Escape') window.__back!(); });
 document.addEventListener('visibilitychange', () => { document.hidden ? stage.pause() : sheet instanceof Gallery || stage.run(); });
 player.start();
 if (mode === 'app' && !store.s.welcomed) { store.set({ welcomed: true }); setTimeout(() => { if (player.source.native && !player.perms.listener) open(new SettingsSheet(player, { gallery: () => open(new Gallery(player, closed)), close: closed }), 'player'); else chrome.poke(); }, 900); }
