@@ -187,18 +187,26 @@ export function songFromHit(h: LrcHit, t: TrackInfo): Song | null { try { return
 function songOf(h: LrcHit, t: TrackInfo): Song | null {
   const base = { id: `lrclib:${h.id}`, title: t.title, artist: t.artist, album: t.album, duration: t.duration || h.duration };
   const lf = h.lyricsfile ? parseLyricsfile(h.lyricsfile) : null;
-  const lrc = !lf && h.syncedLyrics ? parseLrc(h.syncedLyrics) : null;
-  const src = lf ?? lrc;
-  const song = src ? buildSong({ ...base, lang: lf?.lang, lines: src.lines, sync: src.word ? 'word' : 'line' })
-    : h.plainLyrics ? buildSong({ ...base, lines: untimedLines(h.plainLyrics, base.duration), sync: 'none' }) : null;
-  return song?.lines.length ? song : null;
+  if (lf) {
+    const song = buildSong({ ...base, lang: lf.lang, lines: lf.lines, sync: lf.word ? 'word' : 'line' });
+    if (song.lines.length) return song;
+  }
+  if (h.syncedLyrics) {
+    const lrc = parseLrc(h.syncedLyrics);
+    const song = buildSong({ ...base, lines: lrc.lines, sync: lrc.word ? 'word' : 'line' });
+    if (song.lines.length) return song;
+  }
+  if (!h.plainLyrics) return null;
+  const song = buildSong({ ...base, lines: untimedLines(h.plainLyrics, base.duration || 200), sync: 'none' });
+  return song.lines.length ? song : null;
 }
 
 /** Song from text the person pasted or imported: LRC if stamped, otherwise spread evenly. */
 export function songFromText(text: string, t: TrackInfo): Song | null {
   const p = parseLrc(text), lines: RawLine[] = p.lines.length ? p.lines : untimedLines(text, t.duration || 200);
   if (!lines.length) return null;
-  return buildSong({ id: 'local', ...t, lines, sync: p.lines.length ? (p.word ? 'word' : 'line') : 'none' });
+  const song = buildSong({ id: 'local', ...t, lines, sync: p.lines.length ? (p.word ? 'word' : 'line') : 'none' });
+  return song.lines.length ? song : null;
 }
 
 export const fallbackSong = (t: TrackInfo) => titleSong(cleanTitle(t.title), t.artist.replace(/\s*-\s*Topic$/i, ''), t.duration, t.album);

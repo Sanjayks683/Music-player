@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { clusters, scriptOf, splitWords, upper } from '../src/core/text';
 import { buildSong, cursorAt, titleSong, untimedLines } from '../src/core/timing';
 import { parseLrc, parseLyricsfile } from '../src/core/lrc';
-import { ACCEPT, cleanTitle, findLyrics, firstArtist, scoreHit, similar, songFromText, type LrcHit } from '../src/core/lyrics';
+import { ACCEPT, cleanTitle, findLyrics, firstArtist, scoreHit, similar, songFromHit, songFromText, type LrcHit } from '../src/core/lyrics';
 import { FIXTURES } from '../src/dev/fixtures';
 import { paletteFrom, lum, rgb } from '../src/core/color';
 import { SongClock } from '../src/core/stage';
@@ -29,6 +29,19 @@ describe('timeline', () => {
   it('stands in for missing lyrics', () => { expect(titleSong('Song', 'Artist', 200).lines.length).toBeGreaterThan(20); expect(titleSong('', '', 0).lines).toHaveLength(0); const u = untimedLines('one two\nthree four five\n\nsix', 100); expect(u).toHaveLength(3); expect(u[2].end!).toBeLessThan(100); });
 });
 describe('lyric files', () => {
+  it('shifts embedded word stamps with the line, including its end', () => {
+    const file = parseLyricsfile("metadata:\n  offset_ms: 350\nlines:\n- start_ms: 1000\n  text: '<00:01>One <00:02>two<00:03>'");
+    expect(file?.lines[0]).toMatchObject({ start: 1.35, end: 3.35, words: [{ start: 1.35 }, { start: 2.35 }] });
+    expect(parseLrc('[offset:1500]\n[00:01]<00:01>Start').lines[0].words?.[0].start).toBe(0);
+  });
+  it('ignores nonnumeric offsets and word ends in otherwise usable lyrics', () => {
+    const file = parseLyricsfile(`metadata: {offset_ms: unknown}
+lines:
+- start_ms: 1000
+  text: Hi
+  words: [{text: Hi, start_ms: 1010, end_ms: unknown}]`);
+    expect(file?.lines[0]).toMatchObject({ start: 1, words: [{ start: 1.01, end: undefined }] });
+  });
   it('reads LRC, repeats, offsets and word stamps', () => { const p = parseLrc('[offset:500]\n[00:10.00][00:20.00]again\n[00:12.5]<00:12.5>one <00:13.0>two<00:13.6>\n[00:15.00]'); expect(p.word).toBe(true); expect(p.lines.map(l => l.start)).toEqual([9.5, 12, 14.5, 19.5]); expect(p.lines[1].words!.map(w => [w.text.trim(), w.start, w.end])).toEqual([['one', 12, 12.5], ['two', 12.5, 13.1]]); });
   it('reads the lyricsfile format', () => { const p = parseLyricsfile("version: '1.0'\nmetadata:\n  language: en\nlines:\n- text: I've been\n  start_ms: 1000\n  end_ms: 2000\n  words:\n  - text: 'I''ve '\n    start_ms: 1000\n  - text: been\n    start_ms: 1500\n- text: 1999\n  start_ms: 3000\n")!; expect(p.word).toBe(true); expect(p.lang).toBe('en'); expect(p.lines[1].text).toBe('1999'); expect(parseLyricsfile(': : :')).toBeNull(); });
   it('survives odd language tags', () => { for (const lang of ['z1', 'xx-??', 'jp', '', 'zh-Hans-CN', 'zz_ZZ']) { const x = buildSong({ title: 'a', artist: 'b', duration: 60, sync: 'line', lang, lines: [{ text: '月光落在你的窗前', start: 1 }] }); expect(x.words.length, lang).toBeGreaterThan(2); expect(upper('abc', lang)).toBe('ABC'); } });
@@ -55,6 +68,22 @@ describe('matching', () => {
 it('palettes stay readable', () => { for (const c of [[200, 30, 40], [10, 10, 12], [240, 240, 240], [20, 60, 200], [90, 200, 120]]) { const px = new Uint8ClampedArray(64 * 64 * 4); for (let i = 0; i < px.length; i += 4) { px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; px[i + 3] = 255; } const p = paletteFrom(px); expect(lum(p.text)).toBeGreaterThan(0.2); expect(lum(p.bg)).toBeLessThan(0.02); expect(rgb(p.accent).every(v => v >= 0 && v <= 255)).toBe(true); } });
 it('picks the colour people would name', () => { const S = 64, px = new Uint8ClampedArray(S * S * 4); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = (y * S + x) * 4, sky = y < 43, p = y / 43; px[i] = sky ? 27 + 213 * p : 13; px[i + 1] = sky ? 17 + 84 * p : 26; px[i + 2] = sky ? 64 : 58; px[i + 3] = 255; } const [r, , b] = rgb(paletteFrom(px).accent); expect(r).toBeGreaterThan(b); });
 describe('tight lyric and beat sync', () => {
+  it('falls through broken timestamps to readable text and rejects empty pastes', () => {
+    const track = { title: 'Snooze', artist: 'SZA', duration: 201 };
+    const song = songFromHit(hit({ syncedLyrics: '[00:01]♪', plainLyrics: 'One\nTwo' }), track);
+    expect(song?.lines.map(l => l.text)).toEqual(['One', 'Two']);
+    expect(songFromText('[00:01]♪', track)).toBeNull();
+  });
+  it('limits sustained corrections to ten percent even at slow playback speeds', () => {
+    for (const speed of [1, 0.5, 0.001]) {
+      let now = 0;
+      const clock = new SongClock(() => now);
+      clock.sync(30, true, speed);
+      for (let i = 0; i < 2; i++) clock.sync(29, true, speed, 0, false);
+      now = 1;
+      expect(clock.get()).toBeCloseTo(30 + speed * 0.9, 5);
+    }
+  });
   const hit = (o: Partial<LrcHit>): LrcHit => ({ id: 1, trackName: 'Snooze', artistName: 'SZA', albumName: 'SOS', duration: 201, instrumental: false, hasWordSync: false, plainLyrics: 'x', syncedLyrics: '[00:01.00]x', ...o });
   it('prefers an exact-duration album cut over a 3s-shifted word-sync upload', () => {
     const t = { title: 'Snooze', artist: 'SZA', album: 'SOS', duration: 201 };

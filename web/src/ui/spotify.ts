@@ -121,6 +121,7 @@ export class SpotifySheet {
   private ctl?: AbortController;
   private timer = 0;
   private seeking = false;
+  private trackKey?: string;
   private held = 0;
   private drawnArt = -1;
   private loadingHome = false;
@@ -227,10 +228,12 @@ export class SpotifySheet {
       this.bar.style.setProperty('--p', `${+this.bar.value * 100}%`);
     });
     this.bar.addEventListener('change', () => {
+      if (!this.seeking || this.bar.disabled) return;
       this.seeking = false;
       this.held = Date.now() + 1200;
       this.p.send('seek', { pos: +this.bar.value * (this.p.media?.duration ?? 0), key: this.p.media?.key });
     });
+    this.bar.addEventListener('pointercancel', () => { this.seeking = false; });
     this.volBar.addEventListener('input', () => {
       this.volBar.style.setProperty('--p', `${this.volBar.value}%`);
     });
@@ -560,7 +563,12 @@ export class SpotifySheet {
     this.nowTitle.textContent = m?.title ?? 'Nothing playing';
     this.nowArtist.textContent = m ? `${m.artist || 'Spotify'}` : 'Pick a song or search above';
     this.ppB.replaceChildren(icon(m?.playing ? 'pause' : 'play'));
-    this.bar.disabled = !m?.duration;
+    this.bar.disabled = !m?.duration || !m.canSeek;
+    if (this.trackKey !== m?.key || this.bar.disabled) {
+      this.trackKey = m?.key;
+      this.seeking = false;
+      this.held = 0;
+    }
     if (m && this.p.spotifyPlayback.volume < 0) {
       const pct = Math.round((m.volume ?? 0.6) * 100);
       this.volBar.value = String(pct);

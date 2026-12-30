@@ -227,6 +227,7 @@ class MediaHub(private val context: Context) {
         current = source
         if (source == null || track == null) {
             media = null
+            aim = null
             lastRawKey = ""
             lastRawPos = -1L
             lastRawAt = -1L
@@ -235,9 +236,11 @@ class MediaHub(private val context: Context) {
             return
         }
 
+        // After a seek, even an unchanged report is meaningful: the player may have rejected it.
+        val confirmingSeek = aim != null
         val rawFix = settled(track, now)
         val sameTrackPlay = before != null && before.key == track.key && before.playing == rawFix.playing &&
-            abs(before.fix.speed - rawFix.speed) <= 0.01 && aim == null
+            abs(before.fix.speed - rawFix.speed) <= 0.01 && !confirmingSeek
         // Players emit refreshes for volume, cover art, cast info and extras; reuse the anchor if playback didn't move.
         val unchanged = sameTrackPlay && rawFix.playing && track.key == lastRawKey &&
             track.rawPosMs == lastRawPos && track.rawUpdatedAt == lastRawAt
@@ -254,7 +257,7 @@ class MediaHub(private val context: Context) {
         }
         val jumped = before != null && abs(fix.positionAt(now) - before.fix.positionAt(now)) > 1_000L
         val snap = before == null || before.key != track.key || before.playing != fix.playing ||
-            abs(before.fix.speed - fix.speed) > 0.01 || jumped || aim != null
+            abs(before.fix.speed - fix.speed) > 0.01 || jumped || confirmingSeek
         media = Media(
             key = track.key,
             title = track.title,
@@ -328,17 +331,16 @@ class MediaHub(private val context: Context) {
     }
 
     private fun jump(ms: Long) {
-        val m = media
-        if (m != null && m.canSeek) {
-            val now = SystemClock.elapsedRealtime()
-            aim = Aim(m.key, ms, now)
-            media = m.copy(fix = m.fix.copy(posMs = ms, atMs = now), snap = true)
-            tell()
-            // If the player ignores it, show the truth again.
-            mainHandler.removeCallbacks(settle)
-            mainHandler.postDelayed(settle, AIM_MS + 50)
-        }
-        act(null) { seekTo(ms) }
+        val m = media ?: return
+        if (!m.canSeek) return
+        val target = if (m.durationMs > 0) ms.coerceAtMost(m.durationMs) else ms
+        val now = SystemClock.elapsedRealtime()
+        aim = Aim(m.key, target, now)
+        media = m.copy(fix = m.fix.copy(posMs = target, atMs = now), snap = true)
+        tell()
+        mainHandler.removeCallbacks(settle)
+        mainHandler.postDelayed(settle, AIM_MS + 50)
+        act(null) { seekTo(target) }
     }
 
     private fun settled(track: TrackState, now: Long): PositionFix {

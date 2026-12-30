@@ -3,7 +3,7 @@ import { Stage } from '../core/stage';
 import { DEFAULT_COLORS, fromHsl, hex, paletteOf } from '../core/color';
 import { fontById } from '../core/fonts';
 import { preloadTheme, THEMES, warmThemePool } from '../core/catalog';
-import { fallbackSong, findLyrics, hydrateHit, load, lyricsFor, save, songFromHit, songFromText, trackKey, type Found, type LrcHit, type Saved, type TrackInfo } from '../core/lyrics';
+import { fallbackSong, findLyrics, hydrateHit, lyricsFor, save, songFromHit, songFromText, trackKey, type Found, type LrcHit, type Saved, type TrackInfo } from '../core/lyrics';
 import { read } from '../core/meaning';
 import { amend } from '../core/saved';
 import { signatureOf } from '../core/signature';
@@ -28,17 +28,22 @@ import {
 } from './source';
 
 export type LyricStatus = 'idle' | 'loading' | 'found' | 'none' | 'offline' | 'instrumental';
+const emptyPlayback = (): SpotifyPlaybackState => ({
+  shuffle: false, repeat: 'off', liked: false, trackId: '', deviceId: '', deviceName: '', volume: -1,
+});
 export class Player extends EventTarget {
   readonly source = makeSource(); media: Media | null = null; song: Song | null = null; status: LyricStatus = 'idle'; hit?: LrcHit; offset = 0; bt = false;
   perms: Perms = { listener: false, overlay: false, audio: false, library: false, notifications: false, battery: false }; battery = { level: -1, charging: false }; library: Track[] = []; img: ImageBitmap | null = null; colors: Colors = DEFAULT_COLORS;
   spotifyState: SpotifyAccountState = { connected: false, clientId: '', redirectUri: 'afterglow-spotify://callback', displayName: '', busy: false, error: '' };
   spotifyHome: SpotifyHome | null = null; spotifyHomeAt = 0; spotifyResults: SpotifyResults | null = null;
-  spotifyPlayback: SpotifyPlaybackState = { shuffle: false, repeat: 'off', liked: false, trackId: '', deviceId: '', deviceName: '', volume: -1 };
+  spotifyPlayback = emptyPlayback();
   spotifyQueue: SpotifyQueueState | null = null;
   spotifyDevices: SpotifyDevice[] = [];
   spotifyCollection: SpotifyCollection | null = null;
   recents: RecentTrack[] = loadRecents();
   private trackId = ''; private album = ''; private triedAt = 0; private artId = ''; private ctl?: AbortController; private lookedUpWith = 0;
+  private selection = 0;
+  private artwork = 0;
   /** Smart shuffle timeline for this song; null while the person's manual pick rules. */
   smartPlan: SmartTimeline | null = null; private onStage = ''; reason = ''; private prefetched = '';
   /** What each line means, in the person's language. */
@@ -58,13 +63,27 @@ export class Player extends EventTarget {
     this.source.start({
       media: m => void this.onMedia(m), spectrum: b => this.stage.beats.feed(b), perms: p => { this.perms = p; this.say(); }, battery: b => { this.battery = b; this.say(); }, library: t => { this.library = t; this.say('library'); }, notch: n => { this.stage.setNotch(n); const r = document.documentElement.style; r.setProperty('--nt', n && n.y < 4 && n.w > n.h ? n.h + 'px' : '0px'); r.setProperty('--nl', n && n.x < 4 && n.h > n.w ? n.w + 'px' : '0px'); },
       translated: t => this.gloss.answer(t), translator: t => this.gloss.tongues(t), queue: q => this.offline.queue(q.tracks), shared: s => this.offline.shared(s.text, s.name),
-      spotify: s => { const was = this.spotifyState.connected; this.spotifyState = s; this.say('spotify'); if (s.connected && !was) { this.send('spotifyHome'); this.send('spotifyPlayback'); } if (!s.connected) { this.spotifyHome = null; this.spotifyHomeAt = 0; this.spotifyQueue = null; this.spotifyDevices = []; this.spotifyCollection = null; } },
-      spotifyHome: h => { this.spotifyHome = h; if (h.ok) this.spotifyHomeAt = Date.now(); this.say('spotifyHome'); },
-      spotifyResults: r => { this.spotifyResults = r; this.say('spotifyResults'); },
-      spotifyPlayback: pb => { this.spotifyPlayback = { ...this.spotifyPlayback, ...pb }; this.say('spotifyPlayback'); },
-      spotifyQueue: q => { this.spotifyQueue = q; this.say('spotifyQueue'); },
-      spotifyDevices: d => { this.spotifyDevices = d.devices ?? []; this.say('spotifyDevices'); },
-      spotifyCollection: col => { this.spotifyCollection = col; this.say('spotifyCollection'); },
+      spotify: s => {
+        const wasConnected = this.spotifyState.connected;
+        this.spotifyState = s;
+        if (!s.connected) {
+          this.spotifyHome = this.spotifyQueue = this.spotifyCollection = this.spotifyResults = null;
+          this.spotifyHomeAt = 0;
+          this.spotifyDevices = [];
+          this.spotifyPlayback = emptyPlayback();
+        }
+        this.say('spotify');
+        if (s.connected && !wasConnected) {
+          this.send('spotifyHome');
+          this.send('spotifyPlayback');
+        }
+      },
+      spotifyHome: h => { if (!this.spotifyState.connected) return; this.spotifyHome = h; if (h.ok) this.spotifyHomeAt = Date.now(); this.say('spotifyHome'); },
+      spotifyResults: r => { if (!this.spotifyState.connected) return; this.spotifyResults = r; this.say('spotifyResults'); },
+      spotifyPlayback: pb => { if (!this.spotifyState.connected) return; this.spotifyPlayback = { ...this.spotifyPlayback, ...pb }; this.say('spotifyPlayback'); },
+      spotifyQueue: q => { if (!this.spotifyState.connected) return; this.spotifyQueue = q; this.say('spotifyQueue'); },
+      spotifyDevices: d => { if (!this.spotifyState.connected) return; this.spotifyDevices = d.devices ?? []; this.say('spotifyDevices'); },
+      spotifyCollection: col => { if (!this.spotifyState.connected) return; this.spotifyCollection = col; this.say('spotifyCollection'); },
       visible: on => { this.offline.visible(on); if (on) store.reload(); on ? this.stage.run() : this.stage.pause(); this.say(); },
     });
     this.stage.run();
@@ -95,9 +114,38 @@ export class Player extends EventTarget {
   private async onMedia(m: Media | null) {
     if (m && !m.title) m = m.artist ? { ...m, title: m.artist, artist: m.appLabel } : null;
     this.media = m; this.bt = !!m?.bt; this.syncBeatDelay();
-    if (!m) { this.trackId = this.album = this.artId = ''; if (this.img) { this.img = null; this.stage.setCover(null); this.recolor(); } this.ctl?.abort(); this.stage.setTrack(null); this.stage.clock.sync(0, false, 1, 0, true); this.song = null; this.smartPlan = null; this.reason = ''; this.status = 'idle'; this.gloss.follow(null); void this.stage.setSong(null); this.say(); return; }
+    if (!m) {
+      this.selection++;
+      this.artwork++;
+      this.trackId = this.album = this.artId = '';
+      this.img = null;
+      this.stage.setCover(null);
+      this.recolor();
+      this.ctl?.abort();
+      this.stage.setTrack(null);
+      this.stage.clock.sync(0, false, 1, 0, true);
+      this.hit = undefined;
+      this.offset = 0;
+      this.stage.offset = store.s.latency;
+      this.song = this.smartPlan = null;
+      this.reason = '';
+      this.status = 'idle';
+      this.gloss.follow(null);
+      void this.stage.setSong(null);
+      this.say();
+      return;
+    }
     // The album often comes late; that is still the same song.
-    const id = `${m.title}|${m.artist}`, fresh = id !== this.trackId || (!!m.album && !!this.album && m.album !== this.album); this.trackId = id; this.album = m.album || (fresh ? '' : this.album);
+    const id = JSON.stringify([m.key, m.title, m.artist]);
+    const fresh = id !== this.trackId || (!!m.album && !!this.album && m.album !== this.album);
+    this.trackId = id;
+    this.album = m.album || (fresh ? '' : this.album);
+    if (fresh) {
+      this.selection++;
+      this.img = null;
+      this.stage.setCover(null);
+      this.recolor();
+    }
     if (fresh && m.title) {
       this.recents = recordRecent({ title: m.title, artist: m.artist, album: m.album, duration: m.duration, art: m.art });
       if (this.source.native && this.spotifyState.connected) {
@@ -105,7 +153,7 @@ export class Player extends EventTarget {
         this.send('spotifyQueue');
       }
     }
-    const force = m.snap !== undefined ? m.snap : (fresh || m.playing !== this.stage.clock.playing || Math.abs((m.speed || 1) - this.stage.clock.speed) > 0.01);
+    const force = fresh || (m.snap ?? (m.playing !== this.stage.clock.playing || Math.abs((m.speed || 1) - this.stage.clock.speed) > 0.01));
     this.stage.clock.sync(m.pos, m.playing, m.speed || 1, (m.ageMs || 0) / 1000, force);
     this.stage.setTrack({ title: m.title, artist: m.artist, album: m.album, duration: m.duration });
     // Some apps report the length late: look again once it is known.
@@ -121,24 +169,67 @@ export class Player extends EventTarget {
     // Keep the screen alive immediately if the lookup takes more than a moment.
     const wait = setTimeout(() => { if (this.status === 'loading' && !ctl.signal.aborted) void this.stage.setSong(fallbackSong(t)); }, 350);
     // The same lyrics once more, from the service or for the length that is known now: leave the stage alone.
-    const show = (r: Found) => { const same = r.status === 'found' && this.status === 'found' && !!r.hit && r.hit.id === this.hit?.id && r.song.sync !== 'none' && this.song?.title === r.song.title; this.hit = r.hit; this.offset = r.offset; if (same) this.stage.offset = this.offset + store.s.latency; else this.setSong(r.song, r.status); };
+    const show = (r: Found) => {
+      const same = r.status === 'found' && this.status === 'found' && !!r.hit &&
+        r.hit.id === this.hit?.id && r.song.sync !== 'none' && r.song.sync === this.song?.sync &&
+        r.song.title === this.song.title && r.song.duration === this.song.duration;
+      this.hit = r.hit;
+      this.offset = r.offset;
+      if (same) this.stage.offset = this.offset + store.s.latency;
+      else this.setSong(r.song, r.status);
+    };
     try { const r = await lyricsFor(t, store.s.script, ctl.signal, { fresh, early: r => { if (!ctl.signal.aborted && !quiet) show(r); } }); if (ctl.signal.aborted || (quiet && r.status !== 'found' && this.status !== 'offline')) return; show(r); } catch { /* a newer track took over */ } finally { clearTimeout(wait); }
   }
   private setSong(s: Song, st: LyricStatus) { this.song = s; this.status = st; this.plan(s); this.stage.offset = this.offset + store.s.latency; this.direct(); this.gloss.follow(st === 'found' ? s : null); void this.stage.setSong(s); this.say(); }
   /** Search again, forgetting what was found or pasted. `keepOwn` keeps lyrics chosen by hand (after a change of script). */
   retry(keepOwn = false) {
-    const t = this.track, id = this.trackId; if (!t || this.media?.song) return; const k = 'lyr:' + trackKey(t);
-    void load<Saved>(k).then(async v => { if (v?.none) await save(k, { ...v, none: undefined }); if (id === this.trackId && this.media) void this.lookup(this.media, false, !keepOwn); });
+    const t = this.track;
+    if (!t || this.media?.song) return;
+    const choice = ++this.selection;
+    void amend('lyr:' + trackKey(t), v => v?.none ? { ...v, none: undefined } : undefined).then(() => {
+      if (choice === this.selection && this.media) void this.lookup(this.media, false, !keepOwn);
+    });
   }
   candidates() { return findLyrics(this.track!, store.s.script); }
-  async choose(h: LrcHit) { const t = this.track, id = this.trackId; if (!t) return; const full = await hydrateHit(h), s = songFromHit(full, t); if (!s) return; this.ctl?.abort(); await save('lyr:' + trackKey(t), { hit: full, offset: 0, own: true, title: t.title, artist: t.artist, at: Date.now() } satisfies Saved); if (id !== this.trackId) return; this.hit = full; this.offset = 0; this.setSong(s, 'found'); }
-  async paste(text: string) { const t = this.track; if (!t) return false; const s = songFromText(text, t), id = this.trackId; if (!s) return false; this.ctl?.abort(); await save('lyr:' + trackKey(t), { text, offset: 0, title: t.title, artist: t.artist, at: Date.now() } satisfies Saved); if (id !== this.trackId) return true; this.offset = 0; this.setSong(s, 'found'); return true; }
+  async choose(h: LrcHit) {
+    const t = this.track;
+    if (!t) return;
+    const choice = ++this.selection;
+    const hit = await hydrateHit(h);
+    if (choice !== this.selection) return;
+    const song = songFromHit(hit, t);
+    if (song) await this.useLyrics(t, song, { hit, own: true }, choice);
+  }
+  async paste(text: string) {
+    const t = this.track;
+    if (!t) return false;
+    const song = songFromText(text, t);
+    if (!song) return false;
+    await this.useLyrics(t, song, { text }, ++this.selection);
+    return true;
+  }
+  private async useLyrics(t: TrackInfo, song: Song, data: Saved, choice: number) {
+    this.ctl?.abort();
+    await save('lyr:' + trackKey(t), { ...data, offset: 0, title: t.title, artist: t.artist, at: Date.now() });
+    if (choice !== this.selection) return;
+    this.hit = data.hit;
+    this.offset = 0;
+    this.setSong(song, 'found');
+  }
   async nudge(d: number) { this.offset = Math.round((this.offset + d) * 10) / 10; this.stage.offset = this.offset + store.s.latency; this.say(); const t = this.track; if (!t || this.media?.song) return; const offset = this.offset; await amend('lyr:' + trackKey(t), v => ({ ...v, offset })); }
 
   private async loadArt(m: Media) {
-    const id = (this.artId = m.art); let img: ImageBitmap | null = null;
+    const request = ++this.artwork;
+    this.artId = m.art;
+    let img: ImageBitmap | null = null;
     try { img = m.image ? await m.image() : m.art ? await createImageBitmap(await (await fetch(m.art)).blob()) : null; } catch { img = null; }
-    if (this.artId !== id || (this.media && this.media.art !== id)) return; this.img = img; this.stage.setCover(img); this.recolor();
+    if (request !== this.artwork) {
+      img?.close();
+      return;
+    }
+    this.img = img;
+    this.stage.setCover(img);
+    this.recolor();
     if (img && m.title) {
       try {
         const cv = document.createElement('canvas'); cv.width = cv.height = 96;
@@ -187,7 +278,9 @@ export class Player extends EventTarget {
     const has = (...k: (keyof Settings)[]) => !ch || k.some(x => ch.has(x)), st = this.stage;
     if (has('microdots')) { st.env.opts.microdots = s.microdots; } if (has('reduceMotion')) st.env.reduceMotion = s.reduceMotion; if (has('scale')) st.env.scale = s.scale;
     if (has('scale', 'microdots', 'reduceMotion')) st.restyle();
-    if (has('font')) void st.setFont(fontById(s.font)); if (has('quality') && (ch || s.quality !== 'auto')) st.setQuality(s.quality); if (has('fps')) st.fps = s.fps;
+    if (has('font')) void st.setFont(fontById(s.font));
+    if (has('quality') && st.quality !== s.quality) st.setQuality(s.quality);
+    if (has('fps')) st.fps = s.fps;
     if (has('dim')) st.coverDim = s.dim; if (has('latency')) st.offset = this.offset + s.latency;
     if (has('latency', 'lightDelay')) this.syncBeatDelay();
     // Picking a style by hand wins until the next song.

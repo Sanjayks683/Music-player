@@ -44,7 +44,7 @@ export class SongClock {
     }
     // Converge gently at most ~10% faster or slower than real time (never a visible fast-forward jerk).
     this.pending = 0; this.pendingSign = 0;
-    this.base = have; this.slew = d; this.slewDur = clamp(absD / 0.1, 0.8, 4.0);
+    this.base = have; this.slew = d; this.slewDur = Math.max(0.8, absD / (0.1 * sp));
     this.at = now; this.playing = playing; this.speed = sp;
   }
   get(now = this.clock()) {
@@ -67,7 +67,7 @@ const ROOM: Record<string, 'step' | 'fade'> = { wall: 'step', money: 'step', not
 export class Stage {
   readonly env: Env; readonly clock = new SongClock(); readonly beats = new BeatTracker();
   readonly pointer: Pointer = { x: 0, y: 0, down: false, power: 0 };
-  song: Song | null = null; offset = 0; coverDim = 0.62; fps = 0; quality: Quality = '4k'; themeId = ''; coverId = '';
+  song: Song | null = null; offset = 0; coverDim = 0.62; fps = 0; quality: Quality = 'auto'; themeId = ''; coverId = '';
   /** Called after each drawn frame. */
   onFrame?: (f: Frame) => void;
   private bg = layer(0); private auraL = document.createElement('div'); private coverL = layer(1); private sceneL = layer(2); private lyricL = layer(3); private fxL = layer(4); private titleL = layer(5); private rimL = layer(6); private penL = layer(7);

@@ -114,5 +114,12 @@ describe('saving ahead', () => {
     const again = new Offline(p); again.visible(true); await end(again, 3); expect(again.batches[0]).toMatchObject({ i: 3, found: 2, none: [1] }); expect(most).toBe(1); expect((await again.missing(again.batches[0])).map(s => s.title)).toEqual(['Rope']); expect(await again.sums()).toMatchObject({ songs: 2 }); again.visible(false); vi.stubGlobal('fetch', undefined);
   }, 20000);
   it('songs coming up: radio left out, what is known is kept, nothing starts for shared text', () => { const o = new Offline(Object.assign(new EventTarget(), { status: 'found', library: [] }) as unknown as Player); o.visible(false); o.queue([{ title: 'Salt', artist: 'Night Ferry', duration: 0 }, { title: 'Harbour Radio', artist: '', duration: 0 }, { title: 'Night Ferry - Rope', artist: '', duration: 0 }, { title: 'A long talk', artist: 'Somebody', duration: 4000 }]); expect(o.coming.map(c => c.s.title)).toEqual(['Salt', 'Night Ferry - Rope']); let told = 0; o.addEventListener('brought', () => told++); o.shared('Night Ferry - Salt', 'list.txt'); expect(told).toBe(1); expect(o.batches).toHaveLength(0); });
-  it('deleting everything can leave what was set by hand', async () => { await put('Night Ferry - Salt', [hit('Salt', 'Night Ferry', 201)]); await save('lyr:tide|night ferry|67', { text: 'mine' }); await forget(undefined, true); expect([...(await shelf()).keys()]).toEqual(['tide|night ferry|67']); await forget(); expect([...data.keys()]).toEqual([]); });
+  it('deleting all saved lyrics can leave what was set by hand', async () => {
+    await put('Night Ferry - Salt', [hit('Salt', 'Night Ferry', 201)]);
+    await save('lyr:tide|night ferry|67', { text: 'mine' });
+    await forget(undefined, true);
+    expect([...(await shelf()).keys()]).toEqual(['tide|night ferry|67']);
+    await forget();
+    expect([...data.keys()].filter(k => k.startsWith('lyr:') || k.startsWith('ix:'))).toEqual([]);
+  });
 });
