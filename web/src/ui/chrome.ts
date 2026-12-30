@@ -17,11 +17,14 @@ export class Chrome {
   private title = h('div', { class: 'title', dir: 'auto' }); private artist = h('div', { class: 'artist', dir: 'auto' }); private toastEl = h('div', { class: 'toast', role: 'status' });
   private playB = button('Play or pause', [icon('play')], () => this.p.send('toggle'), 'big'); private bar = h('input', { type: 'range', min: 0, max: 1, step: 0.001, value: 0, class: 'scrub', 'aria-label': 'Song position' }); private tA = h('span'); private tB = h('span');
   private clock = h('div', { class: 'clock' }, h('div', { class: 'date' }), h('div', { class: 'time' }), h('div', { class: 'batt' })); private card = h('div', { class: 'card' }); private hint = h('div', { class: 'hint' }); private styleName = h('span', { class: 'stylename' }); private pins = h('div', { class: 'pins' });
-  private coverPill = h('div', { class: 'pill covers' }); private volFill = h('div', { class: 'fill' }); private lyricB!: HTMLElement; private rimB!: HTMLElement; private animB!: HTMLElement; private cupB!: HTMLElement; private glossB!: HTMLElement; private gloss: GlossLine; private tellUntil = 0;
-  private spIdle = h('button', { type: 'button', class: 'sp-trigger sp-idle', 'aria-label': 'Search Spotify', onclick: () => this.act.spotify() }, spotifyMark(), h('span', { class: 'sp-ph' }, 'Search Spotify to play…'), icon('magnifying-glass'));
+  private coverPill = h('div', { class: 'pill covers' }); private volFill = h('div', { class: 'fill' }); private lyricB!: HTMLElement; private rimB!: HTMLElement; private animB!: HTMLElement; private cupB!: HTMLElement; private glossB!: HTMLElement; private gloss: GlossLine; private tellUntil = 0; private cardKey = '';
+  private spLive = h('span', { class: 'sp-live', hidden: true });
+  private spTopLive = h('span', { class: 'sp-live', hidden: true });
+  private modeChip = h('button', { type: 'button', class: 'modechip', title: 'Toggle Smart shuffle or Manual style', onclick: () => { const next = store.s.rotate === 'song' ? 'off' : 'song'; store.set({ rotate: next }); this.toast(next === 'song' ? 'Smart shuffle on' : 'Manual style locked'); this.poke(); } }, h('span', { class: 'dot' }), h('span', { class: 'lbl' }, 'Smart'));
+  private spIdle = h('button', { type: 'button', class: 'sp-trigger sp-idle', 'aria-label': 'Search Spotify', onclick: () => this.act.spotify() }, spotifyMark(), h('span', { class: 'sp-ph' }, 'Search Spotify to play…'), this.spLive, icon('magnifying-glass'));
 
   constructor(private p: Player, private mode: Mode, private act: ChromeActions) {
-    this.el.classList.add(mode === 'app' ? 'app' : 'lock'); this.gloss = new GlossLine(p, this.glossEl); this.build(); p.addEventListener('change', () => this.sync()); p.addEventListener('art', () => this.sync()); store.on(() => this.sync()); this.sync(); p.onTick = f => { this.sing(f); this.gloss.frame(f); };
+    this.el.classList.add(mode === 'app' ? 'app' : 'lock'); this.gloss = new GlossLine(p, this.glossEl); this.build(); p.addEventListener('change', () => this.sync()); p.addEventListener('art', () => { this.cardKey = ''; this.sync(); }); p.addEventListener('spotify', () => this.sync()); store.on(() => this.sync()); this.sync(); p.onTick = f => { this.sing(f); this.gloss.frame(f); };
     // What the translator does next is news for a few seconds after switching it on.
     p.gloss.addEventListener('state', () => { if (Date.now() < this.tellUntil) this.toast(p.gloss.note()); });
     setInterval(() => this.tick(), 250); this.tick();
@@ -33,9 +36,9 @@ export class Chrome {
     this.animB = button('Edge light movement', [icon('waveform')], () => { const m = ['sync', 'default', 'idle', 'still'] as const, n = m[(m.indexOf(store.s.rim.mode) + 1) % 4]; store.rim({ mode: n, on: true }); this.toast({ sync: 'Light follows the music', default: 'Light moves gently', idle: 'Light drifts slowly', still: 'Light holds still' }[n]); });
     this.glossB = button('Translation on or off', [icon('translate')], () => { const on = !store.s.gloss; this.tellUntil = on ? Date.now() + 5000 : 0; store.set({ gloss: on }); this.toast(on ? this.p.gloss.note() : 'Translation off'); this.poke(); }); const wordsB = button('All lyrics', [icon('list-dashes')], () => this.act.words());
     const paletteB = button('Cover style', [icon('palette')], () => { this.coverPill.classList.toggle('open'); this.poke(); }); this.coverPill.append(h('div', { class: 'opts' }), paletteB);
-    const spTop = h('button', { type: 'button', class: 'sp-trigger', 'aria-label': 'Search and control Spotify', onclick: () => { this.hide(); this.act.spotify(); } }, spotifyMark(), h('span', { class: 'sp-ph' }, 'Search Spotify…'), icon('magnifying-glass'));
+    const spTop = h('button', { type: 'button', class: 'sp-trigger', 'aria-label': 'Search and control Spotify', onclick: () => { this.hide(); this.act.spotify(); } }, spotifyMark(), h('span', { class: 'sp-ph' }, 'Spotify'), this.spTopLive, icon('magnifying-glass'));
     if (this.mode === 'app') this.el.append(
-      h('div', { class: 'topbar' }, spTop, this.pins),
+      h('div', { class: 'topbar' }, spTop, this.modeChip, this.pins),
       h('div', { class: 'dock' }, h('div', { class: 'names' }, this.title, this.artist), this.transport(false), h('div', { class: 'seek' }, this.tA, this.bar, this.tB),
         h('div', { class: 'row tools' }, this.coverPill, this.animB, this.rimB, h('button', { type: 'button', class: 'btn wide', onclick: () => this.act.gallery() }, icon('squares-four'), this.styleName), h('button', { type: 'button', class: 'btn wide', onclick: () => this.act.settings() }, 'Settings'), wordsB, this.glossB, this.lyricB, button('Library', [icon('playlist')], () => this.act.library()))),
       button('Previous style', [icon('caret-left')], () => this.step(-1), 'side left'), button('Next style', [icon('caret-right')], () => this.step(1), 'side right'));
@@ -67,10 +70,22 @@ export class Chrome {
 
   private sync() {
     const m = this.p.media, s = store.s; this.title.textContent = m?.title ?? 'Nothing playing'; this.artist.textContent = m ? m.artist || m.appLabel : 'Start a song in Spotify'; this.playB.replaceChildren(icon(m?.playing ? 'pause' : 'play'));
+    const smart = s.rotate === 'song';
+    this.modeChip.classList.toggle('on', smart);
+    (this.modeChip.lastElementChild as HTMLElement).textContent = smart ? 'Smart' : 'Manual';
+    this.spLive.hidden = this.spTopLive.hidden = !this.p.spotifyState.connected;
     const th = THEMES.find(t => t.id === this.p.themeNow); this.styleName.textContent = th?.name ?? 'Styles'; this.lyricB.classList.toggle('sel', s.lyricsOn); this.lyricB.replaceChildren(icon(s.lyricsOn ? 'subtitles' : 'subtitles-slash')); this.rimB.classList.toggle('sel', s.rim.on); this.glossB.classList.toggle('sel', s.gloss); this.cupB?.classList.toggle('sel', s.keepAwake); if (m) this.volFill.style.height = m.volume * 100 + '%';
     const pills = JSON.stringify([s.cover, s.pinned, this.p.themeNow, s.lyricsOn]); if (pills !== this.drawnPills) { this.drawnPills = pills; this.coverPill.firstElementChild!.replaceChildren(...[{ id: '', name: 'Black' }, ...COVERS].map(c => h('button', { type: 'button', class: s.cover === c.id ? 'opt sel' : 'opt', onclick: () => { store.set({ cover: c.id }); this.poke(); } }, c.name)));
     this.pins.replaceChildren(...s.pinned.map(id => THEMES.find(t => t.id === id)).filter(t => !!t).map(t => h('button', { type: 'button', class: this.p.themeNow === t.id && s.lyricsOn ? 'opt sel' : 'opt', onclick: () => { store.set({ theme: t.id, lyricsOn: true }); this.poke(); } }, t.name))); }
-    const showCard = !!m && !s.lyricsOn && !s.cover; this.card.classList.toggle('on', showCard); if (showCard) { if (this.p.img) { const c = h('canvas', { width: 720, height: 720 }); c.getContext('2d')!.drawImage(this.p.img, 0, 0, 720, 720); this.card.replaceChildren(h('div', { class: 'frame' }, c), h('div', { class: 'ct', dir: 'auto' }, m!.title), h('div', { class: 'ca', dir: 'auto' }, m!.artist)); } else this.card.replaceChildren(h('div', { class: 'ct', dir: 'auto' }, m!.title), h('div', { class: 'ca', dir: 'auto' }, m!.artist)); }
+    const showCard = !!m && !s.lyricsOn && !s.cover; this.card.classList.toggle('on', showCard);
+    if (showCard) {
+      const ck = `${m!.key}|${this.p.img ? 1 : 0}`;
+      if (ck !== this.cardKey) {
+        this.cardKey = ck;
+        if (this.p.img) { const c = h('canvas', { width: 720, height: 720 }); c.getContext('2d')!.drawImage(this.p.img, 0, 0, 720, 720); this.card.replaceChildren(h('div', { class: 'frame' }, c), h('div', { class: 'ct', dir: 'auto' }, m!.title), h('div', { class: 'ca', dir: 'auto' }, m!.artist)); }
+        else this.card.replaceChildren(h('div', { class: 'ct', dir: 'auto' }, m!.title), h('div', { class: 'ca', dir: 'auto' }, m!.artist));
+      }
+    }
     this.tick();
   }
   private tick() {
