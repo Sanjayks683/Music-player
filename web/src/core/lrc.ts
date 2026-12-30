@@ -3,7 +3,7 @@ import type { RawLine, RawWord } from './timing';
 
 const stamp = (m: string, s: string) => +m * 60 + parseFloat(s.replace(':', '.'));
 const cleanText = (s: string) => s
-  .replace(/[\uFEFF\u200B]/g, '')
+  .replace(/[\uFEFF\u200B\u200E\u200F\u202A-\u202E\u2060]/g, '')
   .replace(/&amp;/g, '&')
   .replace(/&apos;|&#39;/g, "'")
   .replace(/&quot;/g, '"');
@@ -55,8 +55,8 @@ export function parseLyricsfile(text: string): { lines: RawLine[]; word: boolean
   const lines = d.lines.filter(l => typeof l.start_ms === 'number').map((l): RawLine => {
     const words = l.words?.filter(w => typeof w.start_ms === 'number').map(w => ({ text: cleanText(String(w.text ?? '')), start: w.start_ms! / 1000 + off, end: w.end_ms !== undefined ? w.end_ms / 1000 + off : undefined }));
     if (words?.length) word = true;
-    // Word stamps left inside the text of a line: read them instead of singing them.
-    const raw = cleanText(String(l.text ?? '')); if (raw.search(WORD) >= 0) { const t = l.start_ms! / 1000, one = parseLrc(`[${Math.floor(t / 60)}:${(t % 60).toFixed(2)}]${raw}`); if (one.lines[0]) { word ||= one.word; return { ...one.lines[0], end: one.lines[0].end ?? (l.end_ms !== undefined ? l.end_ms / 1000 + off : undefined) }; } }
+    // Word stamps left inside the text of a line: read them instead of singing them (keeping metadata.offset_ms).
+    const raw = cleanText(String(l.text ?? '')); if (raw.search(WORD) >= 0) { const t = Math.max(0, l.start_ms! / 1000 + off), one = parseLrc(`[${Math.floor(t / 60)}:${(t % 60).toFixed(2)}]${raw}`); if (one.lines[0]) { word ||= one.word; return { ...one.lines[0], end: one.lines[0].end ?? (l.end_ms !== undefined ? l.end_ms / 1000 + off : undefined) }; } }
     return { text: raw, start: l.start_ms! / 1000 + off, end: l.end_ms !== undefined ? l.end_ms / 1000 + off : undefined, words: words?.length ? words : undefined };
   });
   return lines.length ? { lines, word, lang: d.metadata?.language } : null;

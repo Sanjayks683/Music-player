@@ -39,7 +39,7 @@ export function buildSong(raw: RawSong): Song {
     end = Math.max(end, l.start + 0.12);
 
     let timed: { text: string; space: boolean; start: number; end: number }[];
-    const rw = l.words?.filter(w => w.text.trim());
+    const rw = l.words?.filter(w => w.text.trim()).sort((a, b) => a.start - b.start);
     if (rw?.length) {
       timed = [];
       rw.forEach((w, i) => {
