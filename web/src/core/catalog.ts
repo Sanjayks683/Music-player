@@ -37,5 +37,53 @@ export const COVERS: CoverInfo[] = [
 ];
 const themeMods = import.meta.glob<{ default: ThemeModule }>('../themes/*/index.ts');
 const coverMods = import.meta.glob<{ default: CoverModule }>('../covers/*/index.ts');
-export async function loadTheme(id: string): Promise<ThemeModule> { const m = themeMods[`../themes/${id}/index.ts`]; if (!m) throw new Error(`theme "${id}" not built yet`); return (await m()).default; }
-export async function loadCover(id: string): Promise<CoverModule> { const m = coverMods[`../covers/${id}/index.ts`]; if (!m) throw new Error(`cover "${id}" not built yet`); return (await m()).default; }
+const themeCache = new Map<string, ThemeModule>();
+const themePending = new Map<string, Promise<ThemeModule>>();
+const coverCache = new Map<string, CoverModule>();
+const coverPending = new Map<string, Promise<CoverModule>>();
+
+export function hasTheme(id: string): boolean { return themeCache.has(id); }
+
+export async function loadTheme(id: string): Promise<ThemeModule> {
+  const hit = themeCache.get(id);
+  if (hit) return hit;
+  const inflight = themePending.get(id);
+  if (inflight) return inflight;
+  const m = themeMods[`../themes/${id}/index.ts`];
+  if (!m) throw new Error(`theme "${id}" not built yet`);
+  const p = m().then(mod => { themeCache.set(id, mod.default); themePending.delete(id); return mod.default; }).catch(e => { themePending.delete(id); throw e; });
+  themePending.set(id, p);
+  return p;
+}
+
+export async function loadCover(id: string): Promise<CoverModule> {
+  const hit = coverCache.get(id);
+  if (hit) return hit;
+  const inflight = coverPending.get(id);
+  if (inflight) return inflight;
+  const m = coverMods[`../covers/${id}/index.ts`];
+  if (!m) throw new Error(`cover "${id}" not built yet`);
+  const p = m().then(mod => { coverCache.set(id, mod.default); coverPending.delete(id); return mod.default; }).catch(e => { coverPending.delete(id); throw e; });
+  coverPending.set(id, p);
+  return p;
+}
+
+/** Silently downloads & parses theme chunks during idle frames so switching never stalls. */
+export function preloadTheme(id: string): void {
+  if (!id || themeCache.has(id) || themePending.has(id) || !themeMods[`../themes/${id}/index.ts`]) return;
+  void loadTheme(id).catch(() => {});
+}
+
+let warmQueued = false;
+export function warmThemePool(ids: string[]): void {
+  if (warmQueued) return;
+  warmQueued = true;
+  const queue = [...new Set(ids)].filter(id => id && !themeCache.has(id) && !!themeMods[`../themes/${id}/index.ts`]);
+  const idle = (typeof requestIdleCallback === 'function' ? requestIdleCallback : (fn: () => void) => setTimeout(fn, 180));
+  const step = () => {
+    const next = queue.shift();
+    if (!next) return;
+    void loadTheme(next).catch(() => {}).finally(() => idle(step));
+  };
+  idle(step);
+}

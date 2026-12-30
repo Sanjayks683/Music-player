@@ -9,6 +9,7 @@ import { cursorAt } from './timing';
 import { LightPen } from '../pen/index';
 import { Titles, type TitleInfo } from '../titles/index';
 import { createScenery, type Gesture, type SceneryInstance } from '../scenery/index';
+import { signatureOf, transitionKeyframes } from './signature';
 import { WordFX } from './wordfx';
 import type { Colors, CoverInstance, Env, Frame, Pointer, RimInstance, Song, ThemeInstance } from './types';
 
@@ -52,7 +53,11 @@ export class SongClock {
   }
 }
 
-const layer = (z: number) => { const d = document.createElement('div'); d.style.cssText = `position:absolute;inset:0;z-index:${z};overflow:hidden;contain:strict`; return d; };
+const layer = (z: number) => {
+  const d = document.createElement('div');
+  d.style.cssText = `position:absolute;inset:0;z-index:${z};overflow:hidden;contain:strict;transform:translate3d(0,0,0);backface-visibility:hidden`;
+  return d;
+};
 export type Quality = '4k' | 'high' | 'auto' | 'save';
 
 /** Neon has a wet street of its own: the scenery ends above it. */
@@ -65,12 +70,17 @@ export class Stage {
   song: Song | null = null; offset = 0; coverDim = 0.62; fps = 0; quality: Quality = '4k'; themeId = ''; coverId = '';
   /** Called after each drawn frame. */
   onFrame?: (f: Frame) => void;
-  private bg = layer(0); private coverL = layer(1); private sceneL = layer(2); private lyricL = layer(3); private fxL = layer(4); private titleL = layer(5); private rimL = layer(6); private penL = layer(7);
-  private theme: ThemeInstance | null = null; private themeHost: HTMLElement | null = null; private cover: CoverInstance | null = null; private rim: RimInstance | null = null; private scene: SceneryInstance | null = null; private wordFx: WordFX; private posed = false; readonly titles: Titles; readonly pen: LightPen; /** Opening titles on or off. */ titlesOn = false; penOn = false; private depthOn = false; private lean = { gx: 0, gy: 0, bx: 0, by: 0, set: false }; private leaning = false; private veil = 1; private leaving: { i: ThemeInstance; h: HTMLElement; t: number }[] = [];
+  private bg = layer(0); private auraL = document.createElement('div'); private coverL = layer(1); private sceneL = layer(2); private lyricL = layer(3); private fxL = layer(4); private titleL = layer(5); private rimL = layer(6); private penL = layer(7);
+  private theme: ThemeInstance | null = null; private themeHost: HTMLElement | null = null; private cover: CoverInstance | null = null; private rim: RimInstance | null = null; private scene: SceneryInstance | null = null; private wordFx: WordFX; private posed = false; readonly titles: Titles; readonly pen: LightPen; /** Opening titles on or off. */ titlesOn = false; penOn = false; private depthOn = false; private lean = { gx: 0, gy: 0, bx: 0, by: 0, set: false }; private leaning = false; private veil = 1; private shiftX = 0; private shiftY = 0;
+  private leaving: { i: ThemeInstance; h: HTMLElement; anim?: Animation; timer?: number } | null = null;
+  private pendingTheme: { i: ThemeInstance; h: HTMLElement; tok: number } | null = null;
+  private auraKey = ''; private lastBeat: Frame['beat'] | null = null;
   private img: ImageBitmap | null = null; private raf = 0; private last = 0; private start = 0; private prevT = 0; private jumped = true; private themeJumped = false; private slow = 0; private calm = 20; private adapt = 1; private ro: ResizeObserver; private tok = 0; private ctok = 0; private idle = 0;
 
   constructor(readonly root: HTMLElement, init: Partial<Env> = {}) {
     if (getComputedStyle(root).position === 'static') root.style.position = 'relative'; root.style.overflow = 'hidden';
+    this.auraL.style.cssText = 'position:absolute;inset:-18%;pointer-events:none;opacity:0;transform:translate3d(0,0,0);backface-visibility:hidden;transition:opacity 1.1s ease';
+    this.bg.append(this.auraL);
     root.append(this.bg, this.coverL, this.sceneL, this.lyricL, this.fxL, this.titleL, this.rimL, this.penL);
     this.env = { w: root.clientWidth || 1, h: root.clientHeight || 1, dpr: 1, colors: { ...DEFAULT_COLORS }, font: FONTS[0], scale: 1, reduceMotion: false, preview: false, opts: {}, rim: { on: false, thickness: 0.5, glow: 0.8, gradient: 2, mode: 'sync' }, notch: null, tilt: { x: 0, y: 0 }, ...init };
     this.wordFx = new WordFX(this.fxL, this.env); this.titles = new Titles(this.titleL, this.env); this.pen = new LightPen(this.penL, root, this.env, () => this.penOn && !this.env.preview); this.fxL.style.pointerEvents = this.titleL.style.pointerEvents = this.penL.style.pointerEvents = 'none';
@@ -89,30 +99,147 @@ export class Stage {
   }
   setQuality(q: Quality) { this.quality = q; this.adapt = 1; this.sizeDpr(); this.restyle(); }
   restyle() { clearShapes(); this.place(); this.theme?.restyle(); this.scene?.restyle(); this.wordFx.resize(); this.cover?.restyle(); this.rim?.restyle(); this.titles.restyle(); this.pen.restyle(); this.jumped = true; }
-  setColors(c: Colors) { this.env.colors = c; this.restyle(); }
+  setColors(c: Colors) { this.env.colors = c; this.auraKey = ''; this.updateAura(); this.restyle(); }
   setNotch(n: Env['notch']) { const o = this.env.notch; if (o === n || (o && n && o.x === n.x && o.y === n.y && o.w === n.w && o.h === n.h)) return; this.env.notch = n; this.restyle(); }
   setBackground(css: string) { this.bg.style.background = css; }
+  private updateAura() {
+    if (this.env.preview) { this.auraL.style.opacity = '0'; return; }
+    const sig = this.env.sig;
+    if (!sig) { this.auraL.style.opacity = '0'; this.auraKey = ''; return; }
+    const key = `${sig.seed}|${this.env.colors.accent}`;
+    if (key === this.auraKey) return;
+    this.auraKey = key;
+    const x1 = 22 + ((sig.seed >>> 0) % 56);
+    const y1 = 18 + ((sig.seed >>> 6) % 52);
+    const x2 = 100 - x1;
+    const y2 = 100 - y1;
+    this.auraL.style.background = `radial-gradient(56% 52% at ${x1}% ${y1}%, ${sig.auraA}cc, transparent 74%), radial-gradient(50% 48% at ${x2}% ${y2}%, ${sig.auraB}aa, transparent 74%)`;
+  }
   private sceneMask = ''; want: Song | null = null; /** Something opaque lies on top: don't draw. */ held = false; private ftok = 0;
   /** The song and the style's copy of it always change together, once its fonts are ready. null clears at once. */
   async setSong(s: Song | null) {
     this.want = s; if (s) { await loadFontsFor(s, this.env.font); if (this.want !== s) return; clearShapes(); }
-    this.song = s; this.lyricL.lang = s?.lang || ''; this.theme?.setSong(s); this.scene?.setSong(s); this.wordFx.setSong(s); this.titles.setSong(s); this.jumped = true;
+    this.song = s; this.env.sig = signatureOf(s); this.updateAura();
+    this.lyricL.lang = s?.lang || ''; this.theme?.setSong(s); this.scene?.setSong(s); this.wordFx.setSong(s); this.titles.setSong(s); this.jumped = true;
   }
   async setFont(f: Env['font']) { const k = ++this.ftok; await loadFontsFor(this.song, f); if (k !== this.ftok) return; this.env.font = f; this.restyle(); }
-  async setTheme(id: string) {
-    if (id === this.themeId) return; const tok = ++this.tok; this.themeId = id; this.place();
-    const mod = id ? await loadTheme(id) : null; if (tok !== this.tok) return;
-    // Behind something opaque nobody sees it leave, and no frame would come to clear it away.
-    const oldTheme = this.theme, oldHost = this.themeHost; this.theme = null; this.themeHost = null;
-    if (oldTheme && oldHost) { if (this.held) { oldTheme.destroy(); oldHost.remove(); } else this.leaving.push({ i: oldTheme, h: oldHost, t: 0 }); }
-    if (!mod) return; const h = layer(0); h.style.opacity = '0'; this.lyricL.append(h); this.themeHost = h; this.theme = mod.create(h, this.env); this.theme.setSong(this.song); this.themeJumped = true;
-    h.animate([{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: this.start ? 520 : 1, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
+
+  private dropLeaving() {
+    const lv = this.leaving;
+    if (!lv) return;
+    this.leaving = null;
+    if (lv.timer !== undefined) clearTimeout(lv.timer);
+    lv.anim?.cancel();
+    lv.i.destroy();
+    lv.h.remove();
   }
+  private dropPending() {
+    const p = this.pendingTheme;
+    if (!p) return;
+    this.pendingTheme = null;
+    p.i.destroy();
+    p.h.remove();
+  }
+
+  /** Hardware-accelerated theme switch: warms up the incoming theme off-paint and freezes the outgoing GPU layer while crossfading. */
+  async setTheme(id: string) {
+    if (id === this.themeId) return;
+    const tok = ++this.tok;
+    this.themeId = id;
+    this.place();
+    this.dropPending();
+    const mod = id ? await loadTheme(id) : null;
+    if (tok !== this.tok) return;
+
+    if (!mod) {
+      this.dropLeaving();
+      if (this.theme && this.themeHost) {
+        this.theme.destroy();
+        this.themeHost.remove();
+      }
+      this.theme = null;
+      this.themeHost = null;
+      return;
+    }
+
+    const h = layer(0);
+    h.style.opacity = '0';
+    h.style.visibility = 'hidden';
+    h.style.willChange = 'transform, opacity';
+    this.lyricL.append(h);
+
+    const nextTheme = mod.create(h, this.env);
+    nextTheme.setSong(this.song);
+    this.pendingTheme = { i: nextTheme, h, tok };
+
+    // When hidden behind a sheet or on first boot, swap immediately without animating.
+    if (this.held || !this.start || this.env.preview) {
+      this.commitTheme(tok, nextTheme, h, true);
+      return;
+    }
+
+    // Stagger warm-up onto the next frame so shader compile & initial glyph bake complete before crossfade starts.
+    requestAnimationFrame(() => {
+      if (tok !== this.tok || this.pendingTheme?.tok !== tok) return;
+      const now = performance.now() / 1000;
+      const warmT = this.clock.get(now) + this.offset;
+      const warmCur = cursorAt(this.song, warmT);
+      const warmFrame: Frame = {
+        t: warmT, dt: 0.016, now: now - this.start, playing: this.clock.playing,
+        seeked: true, cur: warmCur, beat: this.lastBeat ?? this.beats.step(0, now, false, warmCur), pointer: this.pointer,
+      };
+      try { nextTheme.frame(warmFrame); } catch { /* will retry on live tick */ }
+      requestAnimationFrame(() => {
+        if (tok !== this.tok || this.pendingTheme?.tok !== tok) return;
+        this.commitTheme(tok, nextTheme, h, false);
+      });
+    });
+  }
+
+  private commitTheme(tok: number, nextTheme: ThemeInstance, h: HTMLElement, instant: boolean) {
+    if (tok !== this.tok) { nextTheme.destroy(); h.remove(); return; }
+    this.pendingTheme = null;
+    this.dropLeaving();
+
+    const oldTheme = this.theme, oldHost = this.themeHost;
+    this.theme = nextTheme;
+    this.themeHost = h;
+    this.themeJumped = true;
+    h.style.visibility = '';
+
+    if (instant || !oldTheme || !oldHost || this.env.reduceMotion) {
+      if (oldTheme && oldHost) { oldTheme.destroy(); oldHost.remove(); }
+      h.style.opacity = '1';
+      h.style.transform = 'translate3d(0,0,0)';
+      h.style.willChange = 'auto';
+      return;
+    }
+
+    // Freeze the outgoing theme completely (no frame ticks!) and crossfade both GPU textures smoothly.
+    const spec = transitionKeyframes(this.env.sig);
+    oldHost.style.willChange = 'transform, opacity';
+    const leaveAnim = oldHost.animate(spec.leave, { duration: spec.ms, easing: spec.easing, fill: 'forwards' });
+    const enterAnim = h.animate(spec.enter, { duration: spec.ms, easing: spec.easing, fill: 'forwards' });
+
+    const done = () => {
+      if (this.leaving?.i === oldTheme) this.dropLeaving();
+      if (this.themeHost === h) {
+        h.style.opacity = '1';
+        h.style.transform = 'translate3d(0,0,0)';
+        h.style.willChange = 'auto';
+        enterAnim.cancel();
+      }
+    };
+    const timer = window.setTimeout(done, spec.ms + 40);
+    this.leaving = { i: oldTheme, h: oldHost, anim: leaveAnim, timer };
+    leaveAnim.onfinish = done;
+  }
+
   async setCoverStyle(id: string) {
     if (id === this.coverId) return; const tok = ++this.ctok; this.coverId = id; const mod = id ? await loadCover(id) : null; if (tok !== this.ctok) return;
     const old = this.cover, oldH = this.coverL.lastElementChild as HTMLElement | null; this.cover = null;
-    if (old && oldH) { const a = oldH.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: 'forwards' }); a.onfinish = () => { old.destroy(); oldH.remove(); }; }
-    if (!mod) return; const h = layer(0); this.coverL.append(h); this.cover = mod.create(h, this.env); this.cover.setCover(this.img); h.animate([{ opacity: 0 }, { opacity: 1 }], { duration: old ? 600 : 1, fill: 'forwards' });
+    if (old && oldH) { oldH.style.willChange = 'opacity'; const a = oldH.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }); a.onfinish = () => { old.destroy(); oldH.remove(); }; }
+    if (!mod) return; const h = layer(0); h.style.willChange = 'opacity'; this.coverL.append(h); this.cover = mod.create(h, this.env); this.cover.setCover(this.img); const ea = h.animate([{ opacity: 0 }, { opacity: 1 }], { duration: old ? 480 : 1, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }); ea.onfinish = () => { h.style.willChange = 'auto'; };
   }
   setCover(img: ImageBitmap | null) { this.img = img; this.cover?.setCover(img); this.titles.setCover(img); }
   setTrack(i: TitleInfo | null) { this.titles.setTrack(i); }
@@ -121,8 +248,12 @@ export class Stage {
   /** Weather, sparks and gestures that act out the words behind any style. The Story style brings its own. */
   setScenery(on: boolean) { if (on === !!this.scene) return; if (on) { this.scene = createScenery(this.sceneL, this.env); this.scene.setSong(this.song); } else { this.scene?.destroy(); this.scene = null; this.sceneL.textContent = ''; this.pose(null); } this.jumped = true; }
   private pose(g: Gesture | null) {
-    const st = this.lyricL.style, t = this.env.tilt; if (!g && !this.leaning) { if (this.posed) { st.translate = st.rotate = st.scale = ''; this.posed = false; } return; }
-    this.posed = true; st.translate = `${((g?.x ?? 0) + t.x * 9).toFixed(2)}px ${((g?.y ?? 0) + t.y * 7).toFixed(2)}px`; st.rotate = g ? `${g.rot.toFixed(4)}rad` : ''; st.scale = g ? g.scale.toFixed(4) : '';
+    const st = this.lyricL.style, t = this.env.tilt, sx = this.shiftX, sy = this.shiftY;
+    if (!g && !this.leaning && !sx && !sy) { if (this.posed) { st.translate = st.rotate = st.scale = ''; this.posed = false; } return; }
+    this.posed = true;
+    st.translate = `${((g?.x ?? 0) + t.x * 9 + sx).toFixed(2)}px ${((g?.y ?? 0) + t.y * 7 + sy).toFixed(2)}px`;
+    st.rotate = g ? `${g.rot.toFixed(4)}rad` : '';
+    st.scale = g ? g.scale.toFixed(4) : '';
   }
   /** Tilting the tablet slides the layers against each other, like looking through a window. */
   setDepth(on: boolean) { if (on === this.depthOn) return; this.depthOn = on; this.lean.set = false; if (on) window.addEventListener('deviceorientation', this.onLean); else window.removeEventListener('deviceorientation', this.onLean); }
@@ -131,18 +262,23 @@ export class Stage {
     const l = this.lean, t = this.env.tilt, live = this.depthOn && l.set && !this.env.reduceMotion;
     // The resting position follows slowly, so any way of holding it is "straight" after a few seconds.
     if (live) { l.bx = approach(l.bx, l.gx, dt, 2.6); l.by = approach(l.by, l.gy, dt, 2.6); } const x = live ? clamp((l.gx - l.bx) / 16, -1, 1) : 0, y = live ? clamp((l.gy - l.by) / 16, -1, 1) : 0; t.x = approach(t.x, x, dt, 0.07); t.y = approach(t.y, y, dt, 0.07);
-    const on = Math.abs(t.x) + Math.abs(t.y) > 0.004; if (!on) { if (this.leaning) { t.x = t.y = 0; this.leaning = false; for (const e of [this.coverL, this.sceneL, this.fxL, this.titleL]) e.style.translate = e.style.scale = ''; } return; } this.leaning = true;
-    const m = (e: HTMLElement, k: number, z: string) => { e.style.translate = `${(t.x * k).toFixed(2)}px ${(t.y * k * 0.8).toFixed(2)}px`; e.style.scale = z; }; m(this.coverL, -26, '1.045'); m(this.sceneL, -13, '1.025'); m(this.fxL, 10, ''); m(this.titleL, 16, '');
+    const sx = this.shiftX, sy = this.shiftY, on = Math.abs(t.x) + Math.abs(t.y) > 0.004 || sx !== 0 || sy !== 0;
+    if (!on) { if (this.leaning) { t.x = t.y = 0; this.leaning = false; for (const e of [this.coverL, this.sceneL, this.fxL, this.titleL]) e.style.translate = e.style.scale = ''; } return; }
+    this.leaning = true;
+    const m = (e: HTMLElement, k: number, z: string) => { e.style.translate = `${(t.x * k + sx).toFixed(2)}px ${(t.y * k * 0.8 + sy).toFixed(2)}px`; e.style.scale = z; };
+    const coverScale = Math.abs(t.x) + Math.abs(t.y) > 0.004 ? '1.045' : (sx || sy ? '1.014' : '');
+    const sceneScale = Math.abs(t.x) + Math.abs(t.y) > 0.004 ? '1.025' : (sx || sy ? '1.014' : '');
+    m(this.coverL, -26, coverScale); m(this.sceneL, -13, sceneScale); m(this.fxL, 10, ''); m(this.titleL, 16, '');
   }
-  /** Burn-in protection: everything but the edge light creeps a few pixels. The light stays on the edge and moves by itself. */
-  setShift(x: number, y: number) { const i = `${y}px ${-x}px ${-y}px ${x}px`; for (const l of [this.coverL, this.sceneL, this.lyricL, this.fxL, this.titleL]) if (l.style.inset !== i) l.style.inset = i; this.coverL.style.transform = this.sceneL.style.transform = x || y ? 'scale(1.014)' : ''; }
+  /** Burn-in protection via GPU translate (never mutates layout `inset`). */
+  setShift(x: number, y: number) { this.shiftX = x; this.shiftY = y; }
   private lifted = false; private room = 0;
   /** Make room for the controls at the bottom. */
   setLift(on: boolean) { this.lifted = on; this.lyricL.style.transition = 'transform .55s cubic-bezier(.22,1,.36,1)'; this.place(); }
   /** Keep this many px at the bottom free of words, for captions. */
   setRoom(px: number) { if (px !== this.room) { this.room = px; this.place(); } }
   private place() {
-    const p = this.env.h > this.env.w, st = this.lyricL.style, how = this.room > 0 && !this.lifted ? ROOM[this.themeId] : undefined, k = how === 'step' ? 1 - this.room / this.env.h : 1, t = this.lifted ? `translateY(${p ? -9 : -13}%) scale(${p ? 0.9 : 0.72})` : k < 1 ? `translateY(${((k - 1) * 50).toFixed(2)}%) scale(${k.toFixed(4)})` : '';
+    const p = this.env.h > this.env.w, st = this.lyricL.style, how = this.room > 0 && !this.lifted ? ROOM[this.themeId] : undefined, k = how === 'step' ? 1 - this.room / this.env.h : 1, t = this.lifted ? `translate3d(0,${p ? -10 : -16}%,0) scale(${p ? 0.88 : 0.68})` : k < 1 ? `translate3d(0,${((k - 1) * 50).toFixed(2)}%,0) scale(${k.toFixed(4)})` : 'translate3d(0,0,0)';
     if (st.transform !== t) st.transform = t; const m = how === 'fade' ? `linear-gradient(#000 calc(100% - ${this.room + 70}px), transparent calc(100% - ${this.room + 10}px))` : ''; if (st.maskImage !== m) st.maskImage = m;
   }
   private rest = 0; private resting = false;
@@ -153,10 +289,30 @@ export class Stage {
   tick(t: number, dt: number, now: number, playing: boolean) {
     t += this.offset; const so = this.song; if (so?.sync === 'title' && so.duration > 0 && t > so.duration) t %= so.duration; const seeked = this.jumped || Math.abs(t - this.prevT) > 0.4 + dt * 2; const themeSeeked = seeked || this.themeJumped; this.jumped = false; this.themeJumped = false; this.prevT = t;
     const p = this.pointer; p.power = approach(p.power, p.down ? 1 : 0, dt, p.down ? 0.06 : 0.18);
-    this.leanStep(dt); const cur = cursorAt(this.song, t), f: Frame = { t, dt, now, playing, seeked, cur, beat: this.beats.step(dt, now, playing, cur), pointer: p };
+    this.leanStep(dt); const cur = cursorAt(this.song, t), beat = this.beats.step(dt, now, playing, cur), f: Frame = { t, dt, now, playing, seeked, cur, beat, pointer: p }; this.lastBeat = beat;
     if (this.resting) this.rest += dt; const awake = !this.resting || this.rest < 1.2;
-    if (awake) { this.cover?.frame(f, this.themeId ? this.coverDim : 0); const own = this.themeId === 'story'; if (this.scene) { this.sceneL.style.visibility = own ? 'hidden' : ''; const m = this.themeId === 'neon' ? STREET : ''; if (this.sceneMask !== m) { this.sceneMask = m; this.sceneL.style.maskImage = m; } this.pose(own ? null : this.scene.frame(f)); } else this.pose(null); this.wordFx.frame(f, !!this.scene && !own && !!this.themeId && !this.lifted); this.theme?.frame(themeSeeked && !seeked ? { ...f, seeked: true } : f); const v = this.titles.frame(f, this.titlesOn && !!this.themeId); if (Math.abs(v - this.veil) > 0.004) { this.veil = v; this.lyricL.style.setProperty('opacity', this.resting ? '0' : v.toFixed(3)); } } this.pen.frame(f); this.rim?.frame(f);
-    for (const l of this.leaving) { l.t += dt; l.i.frame(f); l.h.style.opacity = String(clamp(1 - l.t / 0.22)); if (l.t > 0.24) { l.i.destroy(); l.h.remove(); } } this.leaving = this.leaving.filter(l => l.t <= 0.24);
+    if (awake) {
+      const sig = this.env.sig;
+      if (sig && !this.env.preview) {
+        const op = this.resting ? 0 : (this.themeId ? sig.auraOpacity * (0.85 + beat.pulse * 0.25) : sig.auraOpacity * 0.65);
+        this.auraL.style.opacity = op.toFixed(3);
+        if (!this.env.reduceMotion) {
+          const drift = now * 0.14 * sig.driftSpeed;
+          const ax = Math.cos(drift + sig.driftAngle) * 4.2;
+          const ay = Math.sin(drift * 0.8 + sig.driftAngle) * 3.4;
+          const sc = 1.0 + beat.pulse * (sig.pulseStyle === 'staccato' ? 0.045 : sig.pulseStyle === 'snappy' ? 0.035 : 0.022);
+          this.auraL.style.transform = `translate3d(${ax.toFixed(2)}%,${ay.toFixed(2)}%,0) scale(${sc.toFixed(4)})`;
+        }
+      }
+      this.cover?.frame(f, this.themeId ? this.coverDim : 0);
+      const own = this.themeId === 'story';
+      if (this.scene) { this.sceneL.style.visibility = own ? 'hidden' : ''; const m = this.themeId === 'neon' ? STREET : ''; if (this.sceneMask !== m) { this.sceneMask = m; this.sceneL.style.maskImage = m; } this.pose(own ? null : this.scene.frame(f)); } else this.pose(null);
+      this.wordFx.frame(f, !!this.scene && !own && !!this.themeId && !this.lifted);
+      this.theme?.frame(themeSeeked && !seeked ? { ...f, seeked: true } : f);
+      const v = this.titles.frame(f, this.titlesOn && !!this.themeId);
+      if (Math.abs(v - this.veil) > 0.004) { this.veil = v; this.lyricL.style.setProperty('opacity', this.resting ? '0' : v.toFixed(3)); }
+    }
+    this.pen.frame(f); this.rim?.frame(f);
     this.onFrame?.(f);
   }
   /** Only a handful of GL contexts may be open at once (8 on Android, shared by the app and the lock screen). Rebuild a layer whose context was taken. */
@@ -179,5 +335,5 @@ export class Stage {
     }; this.raf = requestAnimationFrame(loop);
   }
   pause() { cancelAnimationFrame(this.raf); this.raf = 0; }
-  destroy() { this.pause(); this.tok++; this.ctok++; this.setDepth(false); this.pen.destroy(); this.ro.disconnect(); this.theme?.destroy(); this.cover?.destroy(); this.rim?.destroy(); this.scene?.destroy(); this.wordFx.destroy(); this.leaving.forEach(l => l.i.destroy()); this.root.textContent = ''; }
+  destroy() { this.pause(); this.tok++; this.ctok++; this.dropPending(); this.dropLeaving(); this.setDepth(false); this.pen.destroy(); this.ro.disconnect(); this.theme?.destroy(); this.cover?.destroy(); this.rim?.destroy(); this.scene?.destroy(); this.wordFx.destroy(); this.root.textContent = ''; }
 }
