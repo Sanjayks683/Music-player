@@ -1,6 +1,7 @@
 /** Universal kinetic effect overlay: acts out cue words purely visually (never duplicates lyric text) with zero shadowBlur for 4K 120Hz performance. */
 import { clamp, outCubic, rng, smooth } from './anim';
-import { read, type Act, type Cue } from './meaning';
+import { read, type Act } from './meaning';
+import { sectionEnergyAt } from './signature';
 import type { Env, Frame, Song } from './types';
 
 export type FxKind =
@@ -75,6 +76,183 @@ export interface EventFx {
   negated: boolean;
 }
 
+interface ExtraFx { kind: FxKind; act: Act; tint?: string; boost?: number }
+
+/** Fast O(1) fallback vocabulary for vivid modern pop, hip-hop, cosmic, Punjabi, and Hinglish words. */
+const EXTRA_WORD_FX: Record<string, ExtraFx> = {
+  // cosmic & sky
+  galaxy: { kind: 'star', act: 'star', tint: '#a9bfff', boost: 1.25 },
+  cosmos: { kind: 'star', act: 'star', tint: '#9fd0ff', boost: 1.2 },
+  universe: { kind: 'star', act: 'forever', tint: '#b8c8ff', boost: 1.28 },
+  nebula: { kind: 'smoke', act: 'cloud', tint: '#c28bff', boost: 1.2 },
+  orbit: { kind: 'spin', act: 'around', tint: '#a8d6ff', boost: 1.15 },
+  gravity: { kind: 'fall', act: 'heavy', tint: '#9cb8ff', boost: 1.16 },
+  eclipse: { kind: 'moon', act: 'moon', tint: '#ffc08a', boost: 1.28 },
+  grahan: { kind: 'moon', act: 'moon', tint: '#ffc08a', boost: 1.24 },
+  comet: { kind: 'fly', act: 'plane', tint: '#d8f0ff', boost: 1.26 },
+  meteor: { kind: 'fall', act: 'star', tint: '#ffd6a0', boost: 1.24 },
+  aurora: { kind: 'rainbow', act: 'rainbow', tint: '#79ffd0', boost: 1.3 },
+  prism: { kind: 'rainbow', act: 'colour', tint: '#d8f4ff', boost: 1.22 },
+  sitara: { kind: 'star', act: 'star', tint: '#ffe699', boost: 1.2 },
+  falak: { kind: 'star', act: 'sky', tint: '#c2d8ff', boost: 1.14 },
+  aasmaan: { kind: 'fly', act: 'sky', tint: '#c2d8ff', boost: 1.16 },
+  aasman: { kind: 'fly', act: 'sky', tint: '#c2d8ff', boost: 1.16 },
+  chandni: { kind: 'moon', act: 'moon', tint: '#e4eeff', boost: 1.22 },
+  midnight: { kind: 'moon', act: 'night', tint: '#9eb6ff', boost: 1.15 },
+  sunrise: { kind: 'sun', act: 'morning', tint: '#ffcf70', boost: 1.26 },
+  sunset: { kind: 'sun', act: 'sun', tint: '#ff8555', boost: 1.26 },
+  dawn: { kind: 'sun', act: 'morning', tint: '#ffd59a', boost: 1.15 },
+  dusk: { kind: 'moon', act: 'night', tint: '#c88cff', boost: 1.15 },
+  // neon, light & energy
+  neon: { kind: 'sparkle', act: 'light', tint: '#46f2ff', boost: 1.2 },
+  laser: { kind: 'slash', act: 'light', tint: '#ff42a5', boost: 1.26 },
+  strobe: { kind: 'explode', act: 'light', tint: '#ffffff', boost: 1.22 },
+  golden: { kind: 'sparkle', act: 'gold', tint: '#ffd866', boost: 1.18 },
+  magic: { kind: 'sparkle', act: 'beauty', tint: '#d39bff', boost: 1.22 },
+  jaadu: { kind: 'sparkle', act: 'beauty', tint: '#d39bff', boost: 1.22 },
+  spell: { kind: 'sparkle', act: 'dream', tint: '#c68aff', boost: 1.14 },
+  reflection: { kind: 'double', act: 'mirror', tint: '#cce8ff', boost: 1.16 },
+  infinity: { kind: 'star', act: 'forever', tint: '#cde4ff', boost: 1.26 },
+  eternity: { kind: 'star', act: 'forever', tint: '#ffe3a8', boost: 1.22 },
+  velvet: { kind: 'petal', act: 'beauty', tint: '#d95c8c', boost: 1.12 },
+  silk: { kind: 'sway', act: 'float', tint: '#f0dff0', boost: 1.1 },
+  // flight, wings & birds
+  phoenix: { kind: 'burn', act: 'fire', tint: '#ff6f22', boost: 1.32 },
+  wings: { kind: 'fly', act: 'bird', tint: '#f2f7ff', boost: 1.24 },
+  angel: { kind: 'fly', act: 'bird', tint: '#fff7e0', boost: 1.24 },
+  feather: { kind: 'petal', act: 'float', tint: '#f4f8ff', boost: 1.18 },
+  parinda: { kind: 'fly', act: 'bird', tint: '#eef5ff', boost: 1.26 },
+  panchi: { kind: 'fly', act: 'bird', tint: '#eef5ff', boost: 1.26 },
+  udaan: { kind: 'fly', act: 'fly', tint: '#e0efff', boost: 1.24 },
+  titli: { kind: 'butterfly', act: 'butterfly', tint: '#ff9ad6', boost: 1.28 },
+  // fire, storm, ice & nature
+  thunder: { kind: 'lightning', act: 'lightning', tint: '#b5e3ff', boost: 1.3 },
+  bijli: { kind: 'lightning', act: 'lightning', tint: '#b5e3ff', boost: 1.3 },
+  toofan: { kind: 'lightning', act: 'storm', tint: '#9ed0ff', boost: 1.28 },
+  hurricane: { kind: 'spin', act: 'storm', tint: '#8dc8ff', boost: 1.26 },
+  tornado: { kind: 'spin', act: 'storm', tint: '#b6cce8', boost: 1.26 },
+  earthquake: { kind: 'shake', act: 'earth', tint: '#ffbc80', boost: 1.26 },
+  inferno: { kind: 'burn', act: 'fire', tint: '#ff4b18', boost: 1.3 },
+  wildfire: { kind: 'burn', act: 'fire', tint: '#ff6920', boost: 1.3 },
+  volcano: { kind: 'explode', act: 'fire', tint: '#ff521a', boost: 1.3 },
+  shola: { kind: 'burn', act: 'fire', tint: '#ff6522', boost: 1.26 },
+  aag: { kind: 'burn', act: 'fire', tint: '#ff6522', boost: 1.26 },
+  ember: { kind: 'burn', act: 'fire', tint: '#ff9140', boost: 1.2 },
+  ash: { kind: 'fade', act: 'smoke', tint: '#c5cbd6', boost: 1.12 },
+  ashes: { kind: 'fade', act: 'smoke', tint: '#c5cbd6', boost: 1.14 },
+  dhua: { kind: 'smoke', act: 'smoke', tint: '#cfd8e8', boost: 1.18 },
+  dhuaan: { kind: 'smoke', act: 'smoke', tint: '#cfd8e8', boost: 1.18 },
+  fog: { kind: 'smoke', act: 'cloud', tint: '#ccd7e6', boost: 1.1 },
+  mist: { kind: 'smoke', act: 'cloud', tint: '#d4e2f0', boost: 1.1 },
+  ocean: { kind: 'wave', act: 'sea', tint: '#5cbfff', boost: 1.22 },
+  samandar: { kind: 'wave', act: 'sea', tint: '#5cbfff', boost: 1.22 },
+  dariya: { kind: 'wave', act: 'water', tint: '#6cc8ff', boost: 1.2 },
+  lehar: { kind: 'wave', act: 'water', tint: '#7fd4ff', boost: 1.18 },
+  tide: { kind: 'wave', act: 'sea', tint: '#6ec4ff', boost: 1.16 },
+  tsunami: { kind: 'drown', act: 'sea', tint: '#4cb0ff', boost: 1.28 },
+  monsoon: { kind: 'rain', act: 'rain', tint: '#7bc6ff', boost: 1.22 },
+  saawan: { kind: 'rain', act: 'rain', tint: '#7bc6ff', boost: 1.22 },
+  sawan: { kind: 'rain', act: 'rain', tint: '#7bc6ff', boost: 1.22 },
+  barish: { kind: 'rain', act: 'rain', tint: '#7bc6ff', boost: 1.24 },
+  baarish: { kind: 'rain', act: 'rain', tint: '#7bc6ff', boost: 1.24 },
+  blizzard: { kind: 'freeze', act: 'snow', tint: '#e2f7ff', boost: 1.26 },
+  glacier: { kind: 'freeze', act: 'ice', tint: '#a4eeff', boost: 1.22 },
+  frost: { kind: 'freeze', act: 'ice', tint: '#bdeeff', boost: 1.18 },
+  barf: { kind: 'freeze', act: 'snow', tint: '#dff7ff', boost: 1.2 },
+  sakura: { kind: 'petal', act: 'flower', tint: '#ffadc9', boost: 1.28 },
+  rose: { kind: 'petal', act: 'flower', tint: '#ff5d85', boost: 1.24 },
+  gulab: { kind: 'petal', act: 'flower', tint: '#ff5d85', boost: 1.24 },
+  lotus: { kind: 'petal', act: 'flower', tint: '#ffa4d6', boost: 1.22 },
+  lily: { kind: 'petal', act: 'flower', tint: '#ffe6f2', boost: 1.18 },
+  blossom: { kind: 'petal', act: 'flower', tint: '#ffb5d1', boost: 1.24 },
+  // royalty, wealth & gems
+  throne: { kind: 'sparkle', act: 'crown', tint: '#ffd65c', boost: 1.24 },
+  empire: { kind: 'sparkle', act: 'city', tint: '#ffd166', boost: 1.2 },
+  taaj: { kind: 'sparkle', act: 'crown', tint: '#ffd65c', boost: 1.24 },
+  king: { kind: 'sparkle', act: 'crown', tint: '#ffd65c', boost: 1.18 },
+  queen: { kind: 'sparkle', act: 'crown', tint: '#ffcf80', boost: 1.18 },
+  raja: { kind: 'sparkle', act: 'crown', tint: '#ffd65c', boost: 1.18 },
+  rani: { kind: 'sparkle', act: 'crown', tint: '#ffcf80', boost: 1.18 },
+  diamond: { kind: 'sparkle', act: 'gem', tint: '#8ef0ff', boost: 1.28 },
+  heera: { kind: 'sparkle', act: 'gem', tint: '#8ef0ff', boost: 1.26 },
+  ruby: { kind: 'sparkle', act: 'gem', tint: '#ff4872', boost: 1.22 },
+  emerald: { kind: 'sparkle', act: 'gem', tint: '#54f0a8', boost: 1.22 },
+  sapphire: { kind: 'sparkle', act: 'gem', tint: '#6ca6ff', boost: 1.22 },
+  pearl: { kind: 'sparkle', act: 'gem', tint: '#f2f5ff', boost: 1.18 },
+  crystal: { kind: 'sparkle', act: 'gem', tint: '#b5f3ff', boost: 1.22 },
+  sona: { kind: 'sparkle', act: 'gold', tint: '#ffd45a', boost: 1.16 },
+  chandi: { kind: 'sparkle', act: 'gem', tint: '#dce6f5', boost: 1.16 },
+  paisa: { kind: 'sparkle', act: 'money', tint: '#8ff09c', boost: 1.18 },
+  // action, impact, music & weapons
+  sword: { kind: 'slash', act: 'knife', tint: '#eaf6ff', boost: 1.28 },
+  talwar: { kind: 'slash', act: 'knife', tint: '#eaf6ff', boost: 1.28 },
+  blade: { kind: 'slash', act: 'knife', tint: '#dff2ff', boost: 1.26 },
+  dagger: { kind: 'slash', act: 'knife', tint: '#eaf6ff', boost: 1.24 },
+  teer: { kind: 'slash', act: 'sharp', tint: '#ffd890', boost: 1.22 },
+  bullet: { kind: 'explode', act: 'gun', tint: '#ffaa4a', boost: 1.26 },
+  trigger: { kind: 'jolt', act: 'gun', tint: '#ff8a48', boost: 1.22 },
+  sniper: { kind: 'slice', act: 'gun', tint: '#ff5268', boost: 1.24 },
+  gunshot: { kind: 'explode', act: 'gun', tint: '#ff9642', boost: 1.28 },
+  bang: { kind: 'explode', act: 'explode', tint: '#ff9c42', boost: 1.24 },
+  boom: { kind: 'explode', act: 'explode', tint: '#ff9944', boost: 1.26 },
+  jung: { kind: 'explode', act: 'war', tint: '#ff7048', boost: 1.24 },
+  fatah: { kind: 'rise', act: 'crown', tint: '#ffd966', boost: 1.2 },
+  qayamat: { kind: 'explode', act: 'storm', tint: '#ff6640', boost: 1.28 },
+  tabahi: { kind: 'shatter', act: 'break', tint: '#ff7855', boost: 1.28 },
+  khatra: { kind: 'jolt', act: 'hit', tint: '#ff4858', boost: 1.2 },
+  heartbeat: { kind: 'jolt', act: 'beat', tint: '#ff5f8d', boost: 1.28 },
+  pulse: { kind: 'jolt', act: 'beat', tint: '#ff7aa8', boost: 1.2 },
+  dhadkan: { kind: 'jolt', act: 'beat', tint: '#ff5f8d', boost: 1.28 },
+  dharkan: { kind: 'jolt', act: 'beat', tint: '#ff5f8d', boost: 1.28 },
+  dhol: { kind: 'jolt', act: 'beat', tint: '#ffc055', boost: 1.26 },
+  bass: { kind: 'explode', act: 'loud', tint: '#9a7cff', boost: 1.22 },
+  '808': { kind: 'explode', act: 'loud', tint: '#a67dff', boost: 1.22 },
+  shor: { kind: 'explode', act: 'loud', tint: '#ffaa55', boost: 1.18 },
+  khamoshi: { kind: 'fade', act: 'silence', tint: '#b8c8e2', boost: 1.2 },
+  // celebration, nightlife, travel & memories
+  mehfil: { kind: 'party', act: 'party', tint: '#ffd278', boost: 1.24 },
+  jashn: { kind: 'party', act: 'party', tint: '#ffd659', boost: 1.26 },
+  champagne: { kind: 'party', act: 'party', tint: '#ffe8a8', boost: 1.22 },
+  whiskey: { kind: 'melt', act: 'drink', tint: '#ffb85a', boost: 1.16 },
+  tequila: { kind: 'melt', act: 'drink', tint: '#ffe06e', boost: 1.16 },
+  vodka: { kind: 'freeze', act: 'drink', tint: '#d4f4ff', boost: 1.16 },
+  nasha: { kind: 'sway', act: 'drunk', tint: '#c58cff', boost: 1.2 },
+  jaam: { kind: 'melt', act: 'drink', tint: '#ffbe6a', boost: 1.18 },
+  memories: { kind: 'paper', act: 'letter', tint: '#fff0d0', boost: 1.18 },
+  polaroid: { kind: 'paper', act: 'letter', tint: '#fff5e0', boost: 1.22 },
+  flashback: { kind: 'echo', act: 'time', tint: '#d8e4ff', boost: 1.2 },
+  photo: { kind: 'paper', act: 'letter', tint: '#fff3d8', boost: 1.14 },
+  photograph: { kind: 'paper', act: 'letter', tint: '#fff3d8', boost: 1.18 },
+  diary: { kind: 'paper', act: 'letter', tint: '#ffeed0', boost: 1.18 },
+  rocket: { kind: 'fly', act: 'plane', tint: '#ffd28a', boost: 1.28 },
+  spaceship: { kind: 'fly', act: 'plane', tint: '#b5dcff', boost: 1.28 },
+  helicopter: { kind: 'spin', act: 'fly', tint: '#dceeff', boost: 1.24 },
+  benz: { kind: 'zoom', act: 'car', tint: '#dfe8f5', boost: 1.18 },
+  ferrari: { kind: 'zoom', act: 'car', tint: '#ff4238', boost: 1.2 },
+  porsche: { kind: 'zoom', act: 'car', tint: '#ff6644', boost: 1.2 },
+  lambo: { kind: 'zoom', act: 'car', tint: '#ffd238', boost: 1.2 },
+  mustang: { kind: 'zoom', act: 'car', tint: '#6caaff', boost: 1.18 },
+  gaddi: { kind: 'zoom', act: 'car', tint: '#ffae48', boost: 1.2 },
+  highway: { kind: 'zoom', act: 'road', tint: '#ffd485', boost: 1.18 },
+  // emotion & Hindi/Punjabi poetic staples
+  heaven: { kind: 'sun', act: 'god', tint: '#ffe9a8', boost: 1.24 },
+  paradise: { kind: 'rainbow', act: 'peace', tint: '#90ffd0', boost: 1.24 },
+  jannat: { kind: 'sun', act: 'god', tint: '#ffe5a0', boost: 1.26 },
+  aansu: { kind: 'tear', act: 'cry', tint: '#7acaff', boost: 1.26 },
+  zakhm: { kind: 'shatter', act: 'pain', tint: '#ff4b66', boost: 1.24 },
+  dard: { kind: 'heartsplit', act: 'pain', tint: '#ff4e75', boost: 1.2 },
+  muskaan: { kind: 'sun', act: 'smile', tint: '#ffe07a', boost: 1.22 },
+  rooh: { kind: 'glow', act: 'soul', tint: '#d8e4ff', boost: 1.2 },
+  saans: { kind: 'wave', act: 'wind', tint: '#c8ecff', boost: 1.14 },
+  chahat: { kind: 'love', act: 'love', tint: '#ff6896', boost: 1.2 },
+  bewafa: { kind: 'heartsplit', act: 'heartbreak', tint: '#ff4572', boost: 1.26 },
+  khwab: { kind: 'star', act: 'dream', tint: '#c5b8ff', boost: 1.22 },
+  sapna: { kind: 'star', act: 'dream', tint: '#c5b8ff', boost: 1.22 },
+  intezaar: { kind: 'clock', act: 'wait', tint: '#ffe0a5', boost: 1.18 },
+};
+
+const normWord = (t: string) => t.toLowerCase().replace(/^[^a-z0-9\p{L}\p{M}]+|[^a-z0-9\p{L}\p{M}]+$/gu, '');
+
 export function buildWordFx(song: Song | null): EventFx[] {
   if (!song || !song.words.length) return [];
   const r = read(song);
@@ -83,15 +261,27 @@ export function buildWordFx(song: Song | null): EventFx[] {
   let lastLane = 0;
 
   for (const l of song.lines) {
-    const seen = new Set<Cue>();
-    const here: { cue: Cue; t0: number; score: number }[] = [];
+    const seen = new Set<string>();
+    const here: { kind: FxKind; act: Act; t0: number; score: number; tint?: string; negated: boolean; from: number }[] = [];
     for (const w of l.words) {
       const c = r.cues[w.gi];
-      if (!c || seen.has(c) || !WORD_FX[c.act]) continue;
-      seen.add(c);
-      const kind = WORD_FX[c.act];
-      const score = c.strength * (PRIORITY[kind] ?? 1) * (ACT_BOOST[c.act] ?? 1);
-      here.push({ cue: c, t0: song.words[c.from]?.start ?? l.start, score });
+      if (c && WORD_FX[c.act]) {
+        const key = `c:${c.from}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const kind = WORD_FX[c.act];
+        const score = c.strength * (PRIORITY[kind] ?? 1) * (ACT_BOOST[c.act] ?? 1);
+        here.push({ kind, act: c.act, t0: song.words[c.from]?.start ?? l.start, score, tint: c.tint, negated: c.negated, from: c.from });
+        continue;
+      }
+      const ex = EXTRA_WORD_FX[normWord(w.text)];
+      if (ex) {
+        const key = `x:${w.gi}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const score = 0.78 * (PRIORITY[ex.kind] ?? 1) * (ex.boost ?? 1);
+        here.push({ kind: ex.kind, act: ex.act, t0: w.start ?? l.start, score, tint: ex.tint, negated: false, from: w.gi });
+      }
     }
     if (!here.length) continue;
 
@@ -99,30 +289,28 @@ export function buildWordFx(song: Song | null): EventFx[] {
     here.sort((a, b) => b.score - a.score);
     const chosen: typeof here = [];
     for (const item of here) {
-      if (item.t0 - lastT < 1.25 && !chosen.length) continue;
+      if (item.t0 - lastT < 1.25) continue;
       if (chosen.some(x => Math.abs(x.t0 - item.t0) < 1.25)) continue;
-      if (item.t0 - lastT >= 1.25 || chosen.length > 0) chosen.push(item);
+      chosen.push(item);
       if (chosen.length >= 2) break;
     }
     chosen.sort((a, b) => a.t0 - b.t0);
 
     for (const item of chosen) {
       if (item.t0 - lastT < 1.25) continue;
-      const c = item.cue;
-      const kind = WORD_FX[c.act];
-      const seed = ((r.seed >>> 0) ^ ((c.from + 1) * 2654435761)) >>> 0;
+      const seed = ((r.seed >>> 0) ^ ((item.from + 1) * 2654435761)) >>> 0;
       const rand = rng(seed);
       const lanes = [-1, 0, 1].filter(x => x !== lastLane);
       const lane = lanes[Math.floor(rand() * lanes.length)];
       lastLane = lane;
       lastT = item.t0;
 
-      const dur = kind === 'shatter' || kind === 'heartsplit' || kind === 'explode' ? 1.65
-        : kind === 'burn' || kind === 'melt' || kind === 'freeze' || kind === 'rainbow' || kind === 'fly' || kind === 'butterfly' ? 1.85
-          : kind === 'echo' || kind === 'star' || kind === 'moon' || kind === 'sun' || kind === 'gate' || kind === 'paper' ? 1.65
+      const dur = item.kind === 'shatter' || item.kind === 'heartsplit' || item.kind === 'explode' ? 1.65
+        : item.kind === 'burn' || item.kind === 'melt' || item.kind === 'freeze' || item.kind === 'rainbow' || item.kind === 'fly' || item.kind === 'butterfly' ? 1.85
+          : item.kind === 'echo' || item.kind === 'star' || item.kind === 'moon' || item.kind === 'sun' || item.kind === 'gate' || item.kind === 'paper' ? 1.65
             : 1.42;
 
-      out.push({ kind, act: c.act, t0: item.t0, dur, seed, lane, tint: c.tint, negated: c.negated });
+      out.push({ kind: item.kind, act: item.act, t0: item.t0, dur, seed, lane, tint: item.tint, negated: item.negated });
     }
   }
   return out;
@@ -260,12 +448,13 @@ export class WordFX {
   }
 
   setSong(song: Song | null) {
+    this.songRef = song;
     this.events = buildWordFx(song);
     this.clear();
   }
 
   resize() {
-    const w = this.env.w || 1, h = this.env.h || 1, d = Math.min(3.5, this.env.dpr || 1);
+    const w = this.env.w || 1, h = this.env.h || 1, d = Math.min(2.0, this.env.dpr || 1);
     if (w === this.lw && h === this.lh && d === this.dpr) return;
     this.lw = w; this.lh = h; this.dpr = d;
     this.canvas.width = Math.max(1, Math.round(w * d));
@@ -302,26 +491,37 @@ export class WordFX {
     ctx.clearRect(0, 0, this.lw, this.lh);
     this.drawn = true;
 
-    for (let i = live.length - 1; i >= 0; i--) this.renderOne(ctx, live[i], t);
+    const secEnergy = sectionEnergyAt(this.songRef, t);
+    for (let i = live.length - 1; i >= 0; i--) this.renderOne(ctx, live[i], t, secEnergy);
   }
 
-  private renderOne(ctx: CanvasRenderingContext2D, fx: EventFx, t: number) {
+  private songRef: Song | null = null;
+
+  private renderOne(ctx: CanvasRenderingContext2D, fx: EventFx, t: number, secEnergy: number) {
     const W = this.lw, H = this.lh, U = Math.min(W, H);
-    const p = clamp((t - fx.t0) / fx.dur);
-    const inA = smooth(p / 0.12);
-    const outA = 1 - smooth((p - 0.62) / 0.38);
-    const alpha = clamp(inA * outA) * (fx.negated ? 0.34 : 0.9);
+    const sig = this.env.sig;
+    const rawP = clamp((t - fx.t0) / fx.dur);
+    const p = clamp(rawP * (sig ? sig.fxTempo : 1));
+    const inA = smooth(rawP / 0.12);
+    const outA = 1 - smooth((rawP - 0.62) / 0.38);
+    const alpha = clamp(inA * outA * (0.86 + secEnergy * 0.14)) * (fx.negated ? 0.34 : 0.9);
     if (alpha <= 0.01) return;
 
     const portrait = H > W;
-    const cx = W * (0.5 + fx.lane * (portrait ? 0.16 : 0.24));
-    const cy = Math.max(portrait ? 132 : 112, H * (portrait ? 0.22 : 0.21));
-    const sz = clamp(U * 0.08, 36, 74) * (fx.negated ? 0.78 : 1);
+    const laneBias = sig ? sig.fxLaneBias : 0;
+    const driftX = sig ? sig.fxDriftX * (p - 0.5) * fx.lane : 0;
+    const arcY = sig ? Math.sin(p * Math.PI) * sig.fxArcY : 0;
+    const cx = W * (0.5 + fx.lane * (portrait ? 0.16 : 0.24) + laneBias) + driftX;
+    const cy = Math.max(portrait ? 132 : 112, H * (portrait ? 0.22 : 0.21)) + arcY;
+    const sz = clamp(U * 0.08, 36, 74) * (fx.negated ? 0.78 : 1) * (sig ? sig.fxScale : 1) * (0.94 + secEnergy * 0.06);
     const col = colorFor(fx, this.env);
     const rand = rng(fx.seed ^ 0x9e37);
 
     ctx.save();
     ctx.translate(cx, cy);
+    if (sig && Math.abs(sig.fxTilt) > 0.01 && fx.kind !== 'moon' && fx.kind !== 'sun' && fx.kind !== 'rainbow' && fx.kind !== 'gate' && fx.kind !== 'clock') {
+      ctx.rotate(sig.fxTilt * (fx.lane || 1) * (0.7 + p * 0.4));
+    }
     ctx.globalAlpha = alpha;
 
     const shards = (count: number, sp: number, gravity = 150, color = col) => {
@@ -823,11 +1023,21 @@ export class WordFX {
         break;
       }
       case 'moon': {
+        // Pure single-pass geometric crescent (no destination-out GPU tile readback on Adreno GPUs).
+        const R = sz * 0.58, dx = sz * 0.24, dy = -sz * 0.18, r = sz * 0.48;
+        const d = Math.hypot(dx, dy);
+        const a = (R * R - r * r + d * d) / (2 * d);
+        const h = Math.sqrt(Math.max(0, R * R - a * a));
+        const ux = dx / d, uy = dy / d;
+        const px = -uy, py = ux;
+        const ix1 = ux * a + px * h, iy1 = uy * a + py * h;
+        const ix2 = ux * a - px * h, iy2 = uy * a - py * h;
         ctx.fillStyle = '#e6eeff';
-        ctx.beginPath(); ctx.arc(0, 0, sz * 0.58, 0, Math.PI * 2); ctx.fill();
-        ctx.globalCompositeOperation = 'destination-out';
-        ctx.beginPath(); ctx.arc(sz * 0.24, -sz * 0.18, sz * 0.48, 0, Math.PI * 2); ctx.fill();
-        ctx.globalCompositeOperation = 'source-over';
+        ctx.beginPath();
+        ctx.arc(0, 0, R, Math.atan2(iy1, ix1), Math.atan2(iy2, ix2), false);
+        ctx.arc(dx, dy, r, Math.atan2(iy2 - dy, ix2 - dx), Math.atan2(iy1 - dy, ix1 - dx), true);
+        ctx.closePath();
+        ctx.fill();
         ctx.fillStyle = '#ffffff';
         drawSpark(ctx, sz * 0.72, -sz * 0.44, sz * (0.14 + Math.sin(p * 7) * 0.04), 0);
         drawSpark(ctx, -sz * 0.78, sz * 0.22, sz * 0.1, Math.PI / 4);

@@ -74,3 +74,31 @@ it('matches special word animations across additional global scripts and languag
     expect(fx.some(x => want.includes(x.kind)), `${lang}: ${text} -> ${fx.map(x => x.kind).join(',')}`).toBe(true);
   }
 });
+
+it('matches expanded EXTRA_WORD_FX vocabulary for cosmic, pop, Punjabi, and Hinglish lyrics', () => {
+  const song = buildSong({
+    title: 'Galaxy Anthem',
+    artist: 'Test',
+    duration: 40,
+    sync: 'line',
+    lines: [
+      { text: 'Flying across the galaxy', start: 0, end: 3.5 },
+      { text: 'Rising like a phoenix', start: 4, end: 7.5 },
+      { text: 'Hear the thunder roll', start: 8, end: 11.5 },
+      { text: 'Meri dhadkan tez hai', start: 12, end: 15.5 },
+      { text: 'Aaj toofan aayega', start: 16, end: 19.5 },
+      { text: 'Tu heera hai mera', start: 20, end: 23.5 },
+      { text: 'Gehra samandar hai', start: 24, end: 27.5 },
+      { text: 'Raat ki mehfil mein', start: 28, end: 31.5 },
+    ],
+  });
+  const fx = buildWordFx(song);
+  expect(fx.some(x => x.kind === 'star')).toBe(true);
+  expect(fx.some(x => x.kind === 'burn')).toBe(true);
+  expect(fx.some(x => x.kind === 'lightning')).toBe(true);
+  expect(fx.some(x => x.kind === 'jolt')).toBe(true);
+  expect(fx.some(x => x.kind === 'sparkle')).toBe(true);
+  expect(fx.some(x => x.kind === 'wave')).toBe(true);
+  expect(fx.some(x => x.kind === 'party')).toBe(true);
+});
+
