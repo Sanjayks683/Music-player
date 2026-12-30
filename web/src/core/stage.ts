@@ -53,7 +53,7 @@ export class SongClock {
 }
 
 const layer = (z: number) => { const d = document.createElement('div'); d.style.cssText = `position:absolute;inset:0;z-index:${z};overflow:hidden;contain:strict`; return d; };
-export type Quality = 'high' | 'auto' | 'save';
+export type Quality = '4k' | 'high' | 'auto' | 'save';
 
 /** Neon has a wet street of its own: the scenery ends above it. */
 const STREET = 'linear-gradient(#000 66%, transparent 80%)';
@@ -62,7 +62,7 @@ const ROOM: Record<string, 'step' | 'fade'> = { wall: 'step', money: 'step', not
 export class Stage {
   readonly env: Env; readonly clock = new SongClock(); readonly beats = new BeatTracker();
   readonly pointer: Pointer = { x: 0, y: 0, down: false, power: 0 };
-  song: Song | null = null; offset = 0; coverDim = 0.62; fps = 0; quality: Quality = 'auto'; themeId = ''; coverId = '';
+  song: Song | null = null; offset = 0; coverDim = 0.62; fps = 0; quality: Quality = '4k'; themeId = ''; coverId = '';
   /** Called after each drawn frame. */
   onFrame?: (f: Frame) => void;
   private bg = layer(0); private coverL = layer(1); private sceneL = layer(2); private lyricL = layer(3); private fxL = layer(4); private titleL = layer(5); private rimL = layer(6); private penL = layer(7);
@@ -79,7 +79,14 @@ export class Stage {
     root.addEventListener('pointerdown', e => move(e, true)); root.addEventListener('pointermove', e => { if (e.pointerType !== 'touch' || this.pointer.down) move(e, true); });
     for (const n of ['pointerup', 'pointercancel', 'pointerleave'] as const) root.addEventListener(n, () => { this.pointer.down = false; });
   }
-  private sizeDpr() { const cap = this.env.preview ? 1.25 : this.quality === 'high' ? 2.25 : this.quality === 'save' ? 1 : 1.6; this.env.dpr = Math.max(0.75, Math.min(window.devicePixelRatio || 1, cap) * this.adapt); }
+  private sizeDpr() {
+    if (this.env.preview) { this.env.dpr = Math.max(0.75, Math.min(window.devicePixelRatio || 1, 1.25)); return; }
+    const dev = window.devicePixelRatio || 1, longEdge = Math.max(this.env.w, this.env.h, 1);
+    // 4K Ultra supersamples up to 3840px on the longest edge (capped safely at 4096px / 3.5x DPR for GPU stability).
+    if (this.quality === '4k') { const target = Math.min(3.5, 3840 / longEdge); this.env.dpr = Math.max(1, Math.min(Math.max(dev, target), 4096 / longEdge)); return; }
+    const cap = this.quality === 'high' ? 2.5 : this.quality === 'save' ? 1 : 1.6;
+    this.env.dpr = Math.max(0.75, Math.min(dev, cap) * (this.quality === 'auto' ? this.adapt : 1));
+  }
   setQuality(q: Quality) { this.quality = q; this.adapt = 1; this.sizeDpr(); this.restyle(); }
   restyle() { clearShapes(); this.place(); this.theme?.restyle(); this.scene?.restyle(); this.wordFx.resize(); this.cover?.restyle(); this.rim?.restyle(); this.titles.restyle(); this.pen.restyle(); this.jumped = true; }
   setColors(c: Colors) { this.env.colors = c; this.restyle(); }
@@ -149,7 +156,7 @@ export class Stage {
     this.leanStep(dt); const cur = cursorAt(this.song, t), f: Frame = { t, dt, now, playing, seeked, cur, beat: this.beats.step(dt, now, playing, cur), pointer: p };
     if (this.resting) this.rest += dt; const awake = !this.resting || this.rest < 1.2;
     if (awake) { this.cover?.frame(f, this.themeId ? this.coverDim : 0); const own = this.themeId === 'story'; if (this.scene) { this.sceneL.style.visibility = own ? 'hidden' : ''; const m = this.themeId === 'neon' ? STREET : ''; if (this.sceneMask !== m) { this.sceneMask = m; this.sceneL.style.maskImage = m; } this.pose(own ? null : this.scene.frame(f)); } else this.pose(null); this.wordFx.frame(f, !!this.scene && !own && !!this.themeId && !this.lifted); this.theme?.frame(themeSeeked && !seeked ? { ...f, seeked: true } : f); const v = this.titles.frame(f, this.titlesOn && !!this.themeId); if (Math.abs(v - this.veil) > 0.004) { this.veil = v; this.lyricL.style.setProperty('opacity', this.resting ? '0' : v.toFixed(3)); } } this.pen.frame(f); this.rim?.frame(f);
-    for (const l of this.leaving) { l.t += dt; l.i.frame(f); l.h.style.opacity = String(clamp(1 - l.t / 0.32)); if (l.t > 0.34) { l.i.destroy(); l.h.remove(); } } this.leaving = this.leaving.filter(l => l.t <= 0.34);
+    for (const l of this.leaving) { l.t += dt; l.i.frame(f); l.h.style.opacity = String(clamp(1 - l.t / 0.22)); if (l.t > 0.24) { l.i.destroy(); l.h.remove(); } } this.leaving = this.leaving.filter(l => l.t <= 0.24);
     this.onFrame?.(f);
   }
   /** Only a handful of GL contexts may be open at once (8 on Android, shared by the app and the lock screen). Rebuild a layer whose context was taken. */
@@ -165,8 +172,8 @@ export class Stage {
       this.idle = this.clock.playing || this.pointer.power > 0.02 || this.pen.busy ? 0 : this.idle + raw;
       const cap = this.idle > 6 ? (this.resting ? 12 : 24) : this.fps; if (cap && raw < 1 / cap - 0.003) return; this.last = now;
       this.tick(this.clock.get(now), clamp(raw, 0, 0.1), now - this.start, this.clock.playing);
-      // Too slow for the panel? Draw fewer pixels rather than drop frames.
-      if (!cap || cap >= 50) { median += Math.sign(raw - median) * 0.0004; if (++frames > 120 && median > 0.0215 && this.adapt > 0.62 && now - this.slow > 3) { this.adapt *= 0.86; this.slow = now; frames = 0; median = 0.012; this.sizeDpr(); this.restyle(); }
+      // Too slow for the panel in Automatic mode? Draw fewer pixels rather than drop frames (4K Ultra & High stay locked).
+      if (this.quality === 'auto' && (!cap || cap >= 50)) { median += Math.sign(raw - median) * 0.0004; if (++frames > 120 && median > 0.0215 && this.adapt > 0.62 && now - this.slow > 3) { this.adapt *= 0.86; this.slow = now; frames = 0; median = 0.012; this.sizeDpr(); this.restyle(); }
         // Smooth again for a while: win the sharpness back, more patiently each time it did not last.
         else if (this.adapt < 1 && frames > 120 && median < 0.018 && now - this.slow > this.calm) { this.calm *= 2; this.adapt = Math.min(1, this.adapt / 0.86); this.slow = now; frames = 0; this.sizeDpr(); this.restyle(); } }
     }; this.raf = requestAnimationFrame(loop);

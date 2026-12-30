@@ -153,7 +153,7 @@ class StageWindow(
         if (Build.VERSION.SDK_INT >= 35) {
             // Android 15 lowers the frame rate of views it thinks are calm, whatever the display mode says.
             w.isFrameRatePowerSavingsBalanced = !fast
-            content?.requestedFrameRate = if (fast) FAST_HZ else View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT
+            content?.requestedFrameRate = if (fast) maxRefreshRate() else View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT
         }
     }
 
@@ -171,14 +171,16 @@ class StageWindow(
     private fun systemBrightness(): Float =
         Settings.System.getInt(view.context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128).coerceIn(1, 255) / 255f
 
-    /** The fastest mode at the current resolution, or 0 to leave it to the system. */
+    /** Highest native resolution paired with the fastest refresh rate supported by this display. */
     private fun fastestMode(): Int {
         val display = view.display ?: return 0
-        val now = display.mode
         return display.supportedModes
-            .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight }
-            .maxByOrNull { it.refreshRate }?.modeId ?: 0
+            .sortedWith(compareByDescending<android.view.Display.Mode> { it.physicalWidth.toLong() * it.physicalHeight.toLong() }.thenByDescending { it.refreshRate })
+            .firstOrNull()?.modeId ?: 0
     }
+
+    private fun maxRefreshRate(): Float =
+        view.display?.supportedModes?.maxOfOrNull { it.refreshRate }?.coerceAtLeast(FAST_HZ) ?: FAST_HZ
 
     /** Call when the view has moved to another display or window, as with DeX. */
     fun onMoved() {
