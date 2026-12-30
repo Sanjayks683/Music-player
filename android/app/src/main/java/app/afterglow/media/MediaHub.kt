@@ -59,6 +59,9 @@ class MediaHub(private val context: Context) {
      */
     private class Aim(val key: String, val posMs: Long, val at: Long)
     private var aim: Aim? = null
+    private var lastRawKey = ""
+    private var lastRawPos = -1L
+    private var lastRawAt = -1L
 
     @Volatile
     var media: Media? = null
@@ -152,8 +155,8 @@ class MediaHub(private val context: Context) {
     }
 
     private fun follow(controllers: List<MediaController>) {
-        // Our own player is read directly.
-        val theirs = controllers.filter { it.packageName != context.packageName }
+        // Connect only to Spotify so no other app can hijack playback position or lyrics.
+        val theirs = controllers.filter { it.packageName in SPOTIFY_PACKAGES }
         val tokens = theirs.mapTo(HashSet()) { it.sessionToken }
         remote.entries.removeAll { (token, source) -> (token !in tokens).also { if (it) source.close() } }
         theirs.forEachIndexed { i, c ->
@@ -183,7 +186,7 @@ class MediaHub(private val context: Context) {
 
     fun onNotification(sbn: StatusBarNotification) {
         val n = sbn.notification
-        if (!n.isMedia() || sbn.packageName == context.packageName) return
+        if (!n.isMedia() || sbn.packageName !in SPOTIFY_PACKAGES) return
         val text = { k: String -> n.extras.getCharSequence(k)?.toString()?.trim().orEmpty() }
         hints[sbn.packageName] = NotificationHint(text(Notification.EXTRA_TITLE), text(Notification.EXTRA_TEXT), n.getLargeIcon(), n.contentIntent)
         if (remote.values.any { it.pkg == sbn.packageName }) requestRefresh()
@@ -220,18 +223,41 @@ class MediaHub(private val context: Context) {
         current = source
         if (source == null || track == null) {
             media = null
+            lastRawKey = ""
+            lastRawPos = -1L
+            lastRawAt = -1L
             follow(UpNext("", emptyList()))
             if (before != null) tell()
             return
         }
 
+        val rawFix = settled(track, now)
+        val sameTrackPlay = before != null && before.key == track.key && before.playing == rawFix.playing &&
+            abs(before.fix.speed - rawFix.speed) <= 0.01 && aim == null
+        // Players emit refreshes for volume, cover art, cast info and extras; reuse the anchor if playback didn't move.
+        val unchanged = sameTrackPlay && rawFix.playing && track.key == lastRawKey &&
+            track.rawPosMs == lastRawPos && track.rawUpdatedAt == lastRawAt
+        // Classic Spotify Android glitch: old posMs re-emitted with a newer timestamp (e.g. 2:44 snaps back to 2:14).
+        val staleBackward = sameTrackPlay && rawFix.playing && track.key == lastRawKey &&
+            track.rawPosMs >= 2_000L && track.rawPosMs == lastRawPos &&
+            track.rawUpdatedAt > lastRawAt + 1_500L &&
+            rawFix.positionAt(now) < before!!.fix.positionAt(now) - 1_500L
+        val fix = if (unchanged || staleBackward) before!!.fix else rawFix
+        if (!unchanged && !staleBackward) {
+            lastRawKey = track.key
+            lastRawPos = track.rawPosMs
+            lastRawAt = track.rawUpdatedAt
+        }
+        val jumped = before != null && abs(fix.positionAt(now) - before.fix.positionAt(now)) > 1_000L
+        val snap = before == null || before.key != track.key || before.playing != fix.playing ||
+            abs(before.fix.speed - fix.speed) > 0.01 || jumped || aim != null
         media = Media(
             key = track.key,
             title = track.title,
             artist = track.artist,
             album = track.album,
             durationMs = track.durationMs,
-            fix = settled(track, now),
+            fix = fix,
             app = source.pkg,
             appLabel = label(source.pkg),
             art = covers[track.key].orEmpty(),
@@ -239,6 +265,7 @@ class MediaHub(private val context: Context) {
             canSkip = track.canSkip,
             canSeek = track.canSeek,
             bt = isBluetoothOutput(),
+            snap = snap,
         )
         context.app.art.request(track.key, track.art, ::onCover)
         // Look again shortly after a change: the length, the cover and the first position tend to trickle in.
@@ -260,7 +287,7 @@ class MediaHub(private val context: Context) {
         if (covers.put(key, url) == url) return
         val m = media ?: return
         if (m.key == key) {
-            media = m.copy(art = url)
+            media = m.copy(art = url, snap = false)
             tell()
         }
     }
@@ -301,7 +328,7 @@ class MediaHub(private val context: Context) {
         if (m != null && m.canSeek) {
             val now = SystemClock.elapsedRealtime()
             aim = Aim(m.key, ms, now)
-            media = m.copy(fix = m.fix.copy(posMs = ms, atMs = now))
+            media = m.copy(fix = m.fix.copy(posMs = ms, atMs = now), snap = true)
             tell()
             // If the player ignores it, show the truth again.
             mainHandler.removeCallbacks(settle)
@@ -402,9 +429,15 @@ class MediaHub(private val context: Context) {
     }
 
     private companion object {
-        const val DEBOUNCE_MS = 25L
-        const val SETTLE_MS = 250L
+        const val DEBOUNCE_MS = 80L
+        const val SETTLE_MS = 350L
         const val AIM_MS = 1_500L
-        const val HEARTBEAT_MS = 1_000L
+        const val HEARTBEAT_MS = 1_500L
+        val SPOTIFY_PACKAGES = setOf(
+            "com.spotify.music",
+            "com.spotify.lite",
+            "com.spotify.music.canary",
+            "com.spotify.music.debug",
+        )
     }
 }

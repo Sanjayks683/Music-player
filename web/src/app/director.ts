@@ -138,8 +138,6 @@ export interface SmartCast {
   reasons: Record<Role, string>;
   summary: string;
 }
-export interface MixSlot { start: number; end: number; theme: string; reason: string }
-export interface SongMix { slots: MixSlot[]; cycleSeconds: number }
 
 const gauss = (x: number, mu: number, sigma: number) => Math.exp(-(((x - mu) / sigma) ** 2));
 
@@ -281,48 +279,61 @@ export const styleFromSmart = (sc: SmartCast, s: Section | null) => {
   return sc.cast.verse;
 };
 
+export interface SmartSlot { start: number; end: number; theme: string; reason: string }
+export interface SmartTimeline { slots: SmartSlot[]; summary: string }
+
 /**
- * Builds a deterministic, musical plan that shuffles through ALL 22 themes inside one song.
- * Switches land cleanly on section changes, instrumental gaps, or line starts — never mid-line —
- * picking the best-fitting unvisited theme for that stretch's mood and lyric cues.
+ * Builds a deterministic, creative style timeline for Smart shuffle.
+ * Picks the best-fitting style for each stretch of lyrics — reacting to literal motifs (e.g. phone/call/letter ->
+ * Messages, star/moon -> Constellation, rain/cry -> Ink, money/gold -> Money, road/car -> Map) as well as mood,
+ * energy, section role and cover palette. Switches happen ONLY on line starts (section changes, instrumental gaps,
+ * or sustained ~12–18 s lyric shifts), never mid-line, and avoid repeating the immediately preceding style.
  */
-export function createSongMix(song: Song, r: Reading, colors?: Colors | null): SongMix {
+export function planSmartTimeline(song: Song, r: Reading, colors?: Colors | null): SmartTimeline {
   const L = song.lines;
   const dur = Math.max(song.duration || (L.length ? L[L.length - 1].end : 180), 30);
-  const total = THEMES.length;
-  // Aim to showcase every style evenly across the song, while always leaving room to breathe.
-  const target = clamp(dur / total, 5.8, 11.0);
-  const minGap = Math.max(4.5, target * 0.6);
+  const summary = `${WORLD_LABEL[r.world]} · ${r.energy > 0.68 ? 'high energy' : r.energy < 0.34 ? 'calm' : 'mid energy'}`;
   const pick = rng(r.seed ^ 0x9e3779b9);
 
-  if (!L.length) {
-    const ranked = scoreThemes(r, { colors, jitter: pick, jitterAmp: 0.4 });
-    return { slots: ranked.map((x, i) => ({ start: i * target, end: (i + 1) * target, theme: x.id, reason: x.reason })), cycleSeconds: target };
+  if (!L.length || song.sync === 'title') {
+    const top = scoreThemes(r, { colors, jitter: pick, jitterAmp: 0.2 })[0] ?? { id: ALL_IDS[0], reason: summary };
+    return { slots: [{ start: 0, end: dur, theme: top.id, reason: top.reason }], summary };
   }
 
-  // Partition lines into clean phrase/section segments without overshooting target.
+  const secIndexAt = (li: number) => r.sections.findIndex(s => li >= s.from && li <= s.to);
+  const used = new Set<string>();
+  const motifTheme = (lineIdx: number) => {
+    const to = Math.min(L.length - 1, lineIdx + 2);
+    const lineMoods = r.lines.slice(lineIdx, to + 1);
+    const section = r.sections[secIndexAt(lineIdx)] ?? null;
+    const energy = lineMoods.length ? lineMoods.reduce((a, m) => a + m.energy, 0) / lineMoods.length : r.energy;
+    const valence = lineMoods.length ? lineMoods.reduce((a, m) => a + m.valence, 0) / lineMoods.length : r.valence;
+    return scoreThemes(r, { section, lineMoods, energy, valence, colors })[0];
+  };
+
+  // Partition into musical scenes at section breaks, long pauses, strong lyric motif changes, or every ~14–18 s.
   const cuts: number[] = [0];
   let segStart = L[0].start;
-  let lastSec = -1;
-  const secIndexAt = (li: number) => r.sections.findIndex(s => li >= s.from && li <= s.to);
+  let lastSec = secIndexAt(0);
+  let lastBest = motifTheme(0)?.id ?? '';
 
   for (let i = 1; i < L.length; i++) {
     const prev = L[i - 1], cur = L[i], elapsed = cur.start - segStart;
-    const nextElapsed = i + 1 < L.length ? L[i + 1].start - segStart : elapsed + target;
     const secI = secIndexAt(i);
-    const secChanged = lastSec >= 0 && secI !== lastSec && secI >= 0;
-    const pause = cur.start - prev.end >= 2.2;
-    const closerNow = elapsed >= minGap && Math.abs(elapsed - target) <= Math.abs(nextElapsed - target);
-    if (elapsed >= target || closerNow || (secChanged && elapsed >= minGap) || (pause && elapsed >= minGap)) {
+    const secChanged = secI >= 0 && secI !== lastSec;
+    const pause = cur.start - prev.end >= 2.4;
+    const probe = elapsed >= 9.0 ? motifTheme(i) : null;
+    const motifShift = !!probe && probe.id !== lastBest && probe.score >= 5.2 && elapsed >= 9.5;
+    if ((secChanged && elapsed >= 8.5) || (pause && elapsed >= 8.0) || motifShift || elapsed >= 18.0) {
       cuts.push(i);
       segStart = cur.start;
+      lastBest = probe?.id ?? motifTheme(i)?.id ?? lastBest;
     }
     lastSec = secI;
   }
 
-  const remaining = new Set<string>(ALL_IDS);
-  let lastTheme = '';
-  const slots: MixSlot[] = cuts.map((from, ci) => {
+  let prevTheme = '';
+  const slots: SmartSlot[] = cuts.map((from, ci) => {
     const to = (cuts[ci + 1] ?? L.length) - 1;
     const start = ci === 0 ? 0 : L[from].start;
     const end = cuts[ci + 1] !== undefined ? L[cuts[ci + 1]].start : Math.max(dur, L[L.length - 1].end + 4);
@@ -331,32 +342,34 @@ export function createSongMix(song: Song, r: Reading, colors?: Colors | null): S
     const energy = lineMoods.length ? lineMoods.reduce((a, m) => a + m.energy, 0) / lineMoods.length : r.energy;
     const valence = lineMoods.length ? lineMoods.reduce((a, m) => a + m.valence, 0) / lineMoods.length : r.valence;
 
-    if (!remaining.size) {
-      for (const id of ALL_IDS) remaining.add(id);
-      if (lastTheme) remaining.delete(lastTheme);
-    }
-    const exclude = new Set<string>(ALL_IDS.filter(id => !remaining.has(id)));
-    if (lastTheme && remaining.size > 1) exclude.add(lastTheme);
+    const exclude = new Set<string>();
+    if (prevTheme) exclude.add(prevTheme);
+    const ranked = scoreThemes(r, { section, lineMoods, energy, valence, colors, exclude, jitter: pick, jitterAmp: 0.25 });
+    // Favor fresh themes from the top fitting candidates so one song feels varied and cinematic, yet always relevant.
+    const top = ranked.slice(0, 4);
+    const fresh = top.filter(x => !used.has(x.id) && x.score >= top[0].score - 1.6);
+    const pool = fresh.length ? fresh : top;
+    const maxS = pool[0]?.score ?? 0;
+    const weights = pool.map(x => Math.exp((x.score - maxS) / 0.85));
+    let t = pick() * weights.reduce((a, b) => a + b, 0);
+    const chosen = pool.find((_, i) => (t -= weights[i]) <= 0) ?? pool[0] ?? { id: ALL_IDS[0], score: 0, reason: summary };
 
-    const best = scoreThemes(r, { section, lineMoods, energy, valence, colors, exclude, jitter: pick, jitterAmp: 0.28 })[0]
-      ?? { id: [...remaining][0] ?? ALL_IDS[0], score: 0, reason: 'mix' };
-
-    remaining.delete(best.id);
-    lastTheme = best.id;
-    return { start, end, theme: best.id, reason: best.reason };
+    used.add(chosen.id);
+    prevTheme = chosen.id;
+    return { start, end, theme: chosen.id, reason: chosen.reason };
   });
 
-  return { slots, cycleSeconds: target };
+  return { slots, summary };
 }
 
-/** Pure lookup of the active mix slot at song time `t` so seeking lands on the exact same style. */
-export function mixSlotAt(mix: SongMix, t: number): MixSlot | null {
-  if (!mix.slots.length) return null;
-  let lo = 0, hi = mix.slots.length;
+/** Pure lookup of the active Smart shuffle slot at song time `t` so seeking lands on the exact same style. */
+export function smartSlotAt(plan: SmartTimeline, t: number): SmartSlot | null {
+  if (!plan.slots.length) return null;
+  let lo = 0, hi = plan.slots.length;
   while (lo < hi) {
     const m = (lo + hi) >> 1;
-    if (mix.slots[m].start <= t) lo = m + 1;
+    if (plan.slots[m].start <= t) lo = m + 1;
     else hi = m;
   }
-  return mix.slots[Math.max(0, lo - 1)];
+  return plan.slots[Math.max(0, lo - 1)];
 }

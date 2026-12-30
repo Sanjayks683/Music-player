@@ -18,6 +18,7 @@ data class Media(
     val canSkip: Boolean,
     val canSeek: Boolean,
     val bt: Boolean = false,
+    val snap: Boolean = false,
 ) {
     val playing get() = fix.playing
 
@@ -38,6 +39,7 @@ data class Media(
         "canSkip" to canSkip,
         "canSeek" to canSeek,
         "bt" to bt,
+        "snap" to snap,
     )
 }
 
@@ -52,6 +54,8 @@ data class TrackState(
     val canSkip: Boolean,
     val canSeek: Boolean,
     val art: List<ArtSource>,
+    val rawPosMs: Long = fix.posMs,
+    val rawUpdatedAt: Long = fix.atMs,
 )
 
 /** One player: another app's media session, or our own player. Main thread only. */

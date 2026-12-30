@@ -94,12 +94,17 @@ class RemoteSource(
         PlaybackState.STATE_BUFFERING, PlaybackState.STATE_CONNECTING, PlaybackState.STATE_SKIPPING_TO_NEXT,
         PlaybackState.STATE_SKIPPING_TO_PREVIOUS, PlaybackState.STATE_SKIPPING_TO_QUEUE_ITEM,
         -> {
-            // Between two songs this lasts a moment. Don't call that a pause, unless it goes on.
+            // Between two songs or brief streaming blips, hold PLAYING briefly so lyrics don't freeze and jerk forward.
             if (lastState == PlayState.PAUSED) {
                 PlayState.PAUSED
             } else {
                 if (stalledSince == 0L) stalledSince = now
-                if (now - stalledSince < STALL_LIMIT_MS) PlayState.STALLED else PlayState.PAUSED
+                val stalledFor = now - stalledSince
+                when {
+                    stalledFor < STALL_GRACE_MS -> PlayState.PLAYING
+                    stalledFor < STALL_LIMIT_MS -> PlayState.STALLED
+                    else -> PlayState.PAUSED
+                }
             }
         }
         else -> {
@@ -162,6 +167,8 @@ class RemoteSource(
             canSkip = actions == 0L || actions and PlaybackState.ACTION_SKIP_TO_NEXT != 0L,
             canSeek = actions and PlaybackState.ACTION_SEEK_TO != 0L,
             art = art(meta, note?.takeIf { it.title == title }),
+            rawPosMs = state?.position ?: -1L,
+            rawUpdatedAt = state?.lastPositionUpdateTime ?: 0L,
         )
     }
 
@@ -215,6 +222,7 @@ class RemoteSource(
     override fun close() = controller.unregisterCallback(this)
 
     companion object {
+        const val STALL_GRACE_MS = 600L
         const val STALL_LIMIT_MS = 10_000L
         private val BITMAP_KEYS = listOf(
             MediaMetadata.METADATA_KEY_ALBUM_ART, MediaMetadata.METADATA_KEY_ART, MediaMetadata.METADATA_KEY_DISPLAY_ICON,

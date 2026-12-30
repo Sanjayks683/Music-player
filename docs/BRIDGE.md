@@ -15,7 +15,7 @@ Translation: `translate` {id, from: code or "" to detect, guess: code or "", to,
 `get` names: `state` → `{media, perms, battery, mode, config}` · `library` → `Track[]` · `version`
 
 ## Native → web: `window.__native(type, payload)`
-- `media` `{key, title, artist, album, duration, pos, ageMs, speed, playing, app, appLabel, art, volume, canSkip, canSeek, bt?}` or `null` when nothing is playing. `ageMs` is how old `pos` was when sent. `art` is a same-origin URL `https://appassets.androidplatform.net/art/<hash>.jpg` or `""`. `bt` is true when audio routes to a Bluetooth output device.
+- `media` `{key, title, artist, album, duration, pos, ageMs, speed, playing, app, appLabel, art, volume, canSkip, canSeek, bt?, snap?}` or `null` when nothing is playing. `ageMs` is how old `pos` was when sent. `art` is a same-origin URL `https://appassets.androidplatform.net/art/<hash>.jpg` or `""`. `bt` is true when audio routes to a Bluetooth output device. `snap` is true for explicit track/state/seek jumps (false for routine heartbeats, volume, or cover updates).
 - `spectrum`: called as `window.__spec("…")`, 32 bands, two lowercase hex digits each (64 characters), 0..255, log-spaced 40 Hz–12 kHz, 30–60 times a second, only while playing and visible.
 - `perms` `{listener, overlay, audio, library, notifications, battery}` booleans
 - `battery` `{level 0..100, charging}`

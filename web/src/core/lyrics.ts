@@ -7,7 +7,7 @@ import { amend, findSaved, note, openSaved, type Alias } from './saved';
 import type { Song } from './types';
 
 export interface TrackInfo { title: string; artist: string; album?: string; duration: number }
-export interface LrcHit { id: number; trackName: string; artistName: string; albumName: string; duration: number; instrumental: boolean; hasWordSync?: boolean; plainLyrics: string | null; syncedLyrics: string | null; lyricsfile?: string | null }
+export interface LrcHit { id: number; trackName: string; artistName: string; albumName: string; duration: number; instrumental: boolean; hasWordSync?: boolean; hasPlainLyrics?: boolean; hasSyncedLyrics?: boolean; hasLyricsfile?: boolean; plainLyrics: string | null; syncedLyrics: string | null; lyricsfile?: string | null }
 export type ScriptPref = 'auto' | 'native' | 'latin';
 
 const API = 'https://lrclib.net/api';
@@ -36,8 +36,9 @@ function romanTitle(s: string): string | null {
   return out.length ? out.join(' ') : null;
 }
 
+const hasBody = (h: LrcHit) => !!(h.syncedLyrics?.trim() || h.plainLyrics?.trim() || (h.lyricsfile && !/^lines:\s*\[\s*\]\s*$/m.test(h.lyricsfile)));
 /** Some entries are empty shells wrongly marked instrumental (common under film composers' names). */
-export const hasText = (h: LrcHit) => !!(h.syncedLyrics?.trim() || h.plainLyrics?.trim() || (h.lyricsfile && !/^lines:\s*\[\s*\]\s*$/m.test(h.lyricsfile)));
+export const hasText = (h: LrcHit) => hasBody(h) || !!(h.hasSyncedLyrics || h.hasPlainLyrics || h.hasLyricsfile);
 
 export function scoreHit(h: LrcHit, t: TrackInfo, pref: ScriptPref = 'auto'): number {
   const ch = cleanTitle(h.trackName), ct = cleanTitle(t.title);
@@ -55,7 +56,7 @@ export function scoreHit(h: LrcHit, t: TrackInfo, pref: ScriptPref = 'auto'): nu
   let s = titleOk * 40 + artist * 28;
   s += dd <= 1.5 ? 28 : dd <= 3 ? 20 : dd <= 6 ? 8 : dd <= 12 ? -6 : dd <= 25 ? -22 : -44;
   if (t.album && h.albumName && similar(cleanTitle(h.albumName), cleanTitle(t.album)) >= 0.72) s += 6;
-  if (!hasText(h)) s -= 45; else { if (h.hasWordSync) s += 6; if (h.syncedLyrics || h.lyricsfile) s += 12; else s -= 24; }
+  if (!hasText(h)) s -= 45; else { if (h.hasWordSync) s += 6; if (h.syncedLyrics || h.lyricsfile || h.hasSyncedLyrics || h.hasLyricsfile) s += 12; else s -= 24; }
   if (titleOk < 0.35) s -= 40; if (artist < 0.2) s -= !(t.duration > 0) ? 36 : dd > 3 ? 36 : 26;
   if (pref !== 'auto') { const latin = scriptOf((h.plainLyrics ?? h.syncedLyrics ?? '').replace(/\[[\d:.]+\]/g, '').slice(0, 600)) === 'latin'; s += (pref === 'latin') === latin ? 14 : 0; }
   return s;
@@ -65,7 +66,8 @@ export const ACCEPT = 58;
 /** One question to the service. Gives up after a while: a dead network can keep a request hanging for minutes. */
 export async function ask<T>(path: string, params: Record<string, string>, signal?: AbortSignal, limit = 15e3): Promise<{ status: number; data: T | null; /** seconds the service wants to be left alone */ rest: number }> {
   signal?.throwIfAborted(); const c = new AbortController(), stop = () => c.abort(signal!.reason), t = setTimeout(() => c.abort(new Error('no answer')), limit); signal?.addEventListener('abort', stop);
-  try { const r = await fetch(`${API}/${path}?${new URLSearchParams(params)}`, { signal: c.signal }); return { status: r.status, data: r.ok ? ((await r.json()) as T) : null, rest: parseInt(r.headers.get('retry-after') ?? '') || 0 }; } finally { clearTimeout(t); signal?.removeEventListener('abort', stop); }
+  const qs = new URLSearchParams(params).toString();
+  try { const r = await fetch(`${API}/${path}${qs ? `?${qs}` : ''}`, { signal: c.signal }); return { status: r.status, data: r.ok ? ((await r.json()) as T) : null, rest: parseInt(r.headers.get('retry-after') ?? '') || 0 }; } finally { clearTimeout(t); signal?.removeEventListener('abort', stop); }
 }
 async function get<T>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T | null> {
   // "Online" can be wrong, "offline" is not.
@@ -81,12 +83,28 @@ async function get<T>(path: string, params: Record<string, string>, signal?: Abo
   throw new Error('lyrics service unavailable');
 }
 
+/** Fetches the full record (including word-sync lyricsfile YAML) for a lightweight v2/search stub. */
+export async function hydrateHit(h: LrcHit, signal?: AbortSignal, fetcher: typeof get = get): Promise<LrcHit> {
+  if (hasBody(h) || h.instrumental || !h.id) return h;
+  const full = await fetcher<LrcHit>(`get/${h.id}`, {}, signal).catch(() => null);
+  return full?.id ? { ...h, ...full } : h;
+}
+
 /** Every plausible match, best first. Used by automatic lookup and the "choose lyrics" sheet. */
 export async function findLyrics(t: TrackInfo, pref: ScriptPref = 'auto', signal?: AbortSignal, fetcher: typeof get = get): Promise<{ hit: LrcHit; score: number }[]> {
   const title = cleanTitle(t.title), artist = firstArtist(t.artist), seen = new Map<number, LrcHit>();
-  const add = (hs: LrcHit[] | LrcHit | null) => { for (const h of Array.isArray(hs) ? hs : hs ? [hs] : []) if (h?.id) seen.set(h.id, h); };
+  const add = (hs: LrcHit[] | LrcHit | null) => {
+    for (const h of Array.isArray(hs) ? hs : hs ? [hs] : []) if (h?.id) {
+      const prev = seen.get(h.id);
+      // Keep an already-hydrated body record if v2/search also returns the same id as a stub.
+      seen.set(h.id, prev && hasBody(prev) && !hasBody(h) ? { ...h, ...prev } : prev ? { ...prev, ...h } : h);
+    }
+  };
   const rank = (info = t) => [...seen.values()].map(hit => ({ hit, score: scoreHit(hit, info, pref) })).sort((a, b) => b.score - a.score);
-  const first = [fetcher<LrcHit[]>('search', { track_name: title, artist_name: artist }, signal)];
+  const first = [
+    fetcher<LrcHit[]>('v2/search', { track_name: title, artist_name: artist }, signal),
+    fetcher<LrcHit[]>('search', { track_name: title, artist_name: artist }, signal),
+  ];
   if (t.duration > 0 && t.artist) first.push(fetcher<LrcHit>('get', { track_name: t.title, artist_name: t.artist, album_name: t.album ?? '', duration: String(Math.round(t.duration)) }, signal).then(h => (h ? [h] : [])));
   const res = await Promise.allSettled(first);
   if (res.every(r => r.status === 'rejected')) throw (res[0] as PromiseRejectedResult).reason;
@@ -105,6 +123,13 @@ export async function findLyrics(t: TrackInfo, pref: ScriptPref = 'auto', signal
     const info = { ...t, title: s, artist: a };
     add(await fetcher<LrcHit[]>('search', { track_name: cleanTitle(s), artist_name: firstArtist(a) }, signal));
     const r = rank(info); if (r.length && r[0].score >= ACCEPT) return r;
+  }
+  // Hydrate top v2 word-sync stubs so lyricsfile YAML timestamps are available immediately.
+  const stubs = best.filter(x => x.score >= ACCEPT && !hasBody(x.hit) && !x.hit.instrumental).slice(0, 2);
+  if (stubs.length) {
+    const filled = await Promise.all(stubs.map(x => hydrateHit(x.hit, signal, fetcher)));
+    add(filled);
+    best = rank();
   }
   return best;
 }

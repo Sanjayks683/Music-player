@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { clusters, scriptOf, splitWords, upper } from '../src/core/text';
 import { buildSong, cursorAt, titleSong, untimedLines } from '../src/core/timing';
 import { parseLrc, parseLyricsfile } from '../src/core/lrc';
-import { ACCEPT, cleanTitle, firstArtist, scoreHit, similar, songFromText, type LrcHit } from '../src/core/lyrics';
+import { ACCEPT, cleanTitle, findLyrics, firstArtist, scoreHit, similar, songFromText, type LrcHit } from '../src/core/lyrics';
 import { FIXTURES } from '../src/dev/fixtures';
 import { paletteFrom, lum, rgb } from '../src/core/color';
 import { SongClock } from '../src/core/stage';
@@ -62,18 +62,55 @@ describe('tight lyric and beat sync', () => {
     const shiftedWord = hit({ albumName: 'Single Video', duration: 204, hasWordSync: true });
     expect(scoreHit(exactLine, t)).toBeGreaterThan(scoreHit(shiftedWord, t));
   });
-  it('snaps large clock drift immediately and slews small drift in 0.18s', () => {
+  it('cleans HTML entities and BOM/zero-width spaces from LRC lines and hydrates v2 word-sync stubs', async () => {
+    const p = parseLrc('\uFEFF[00:01.00]I\u200B &amp; you&#39;re &quot;home&quot;');
+    expect(p.lines[0].text).toBe('I & you\'re "home"');
+    const stub: LrcHit = { id: 42, trackName: 'Snooze', artistName: 'SZA', albumName: 'SOS', duration: 201, instrumental: false, hasWordSync: true, hasLyricsfile: true, hasSyncedLyrics: true, plainLyrics: null, syncedLyrics: null };
+    const full: LrcHit = { ...stub, lyricsfile: "version: '1.0'\nlines:\n- text: hi\n  start_ms: 1000\n  words:\n  - text: hi\n    start_ms: 1000\n", syncedLyrics: '[00:01.00]hi' };
+    const calls: string[] = [];
+    const res = await findLyrics({ title: 'Snooze', artist: 'SZA', album: 'SOS', duration: 201 }, 'auto', undefined, async (path) => {
+      calls.push(path);
+      if (path === 'v2/search') return [stub] as never;
+      if (path === 'get/42') return full as never;
+      return (path === 'get' ? null : []) as never;
+    });
+    expect(calls).toContain('v2/search');
+    expect(calls).toContain('get/42');
+    expect(res[0].hit.lyricsfile).toContain('start_ms: 1000');
+  });
+  it('keeps playback smooth under IPC jitter, ignores single late packets, and snaps on real seeks', () => {
     let now = 10;
     const c = new SongClock(() => now);
-    c.sync(50, true, 1, 0);
-    now = 10.1;
-    c.sync(50.3, true, 1, 0);
-    expect(c.get(now)).toBeCloseTo(50.3, 3);
-    now = 10.2;
-    c.sync(50.48, true, 1, 0);
-    expect(c.get(now)).toBeCloseTo(50.4, 3);
-    now = 10.38;
-    expect(c.get(now)).toBeCloseTo(50.66, 3);
+    c.sync(50, true, 1, 0, true);
+    // Harsh 0..160ms late heartbeats every 3s must never snap or fast-forward jerk.
+    let prev = c.get(now), maxRate = 0, minRate = 99;
+    const jitters = [0.02, 0.15, 0.01, 0.18, 0.04, 0.11, 0.16, 0.02];
+    for (let i = 1; i <= 800; i++) {
+      now = 10 + i * 0.02;
+      if (i % 150 === 0) c.sync(50 + i * 0.02 - jitters[(i / 150 - 1) % jitters.length], true, 1, 0, false);
+      const cur = c.get(now), rate = (cur - prev) / 0.02;
+      maxRate = Math.max(maxRate, rate); minRate = Math.min(minRate, rate);
+      prev = cur;
+    }
+    expect(maxRate).toBeLessThanOrEqual(1.12);
+    expect(minRate).toBeGreaterThanOrEqual(0.88);
+    // Sustained genuine drift (+0.30s over two consecutive heartbeats) glides smoothly at ~1.10x.
+    const d0 = c.get(now);
+    c.sync(d0 + 0.30, true, 1, 0, false);
+    expect(c.get(now)).toBeCloseTo(d0, 3); // 1st reading held for confirmation
+    now += 0.02;
+    const d1 = c.get(now);
+    c.sync(d1 + 0.30, true, 1, 0, false);
+    expect(c.get(now)).toBeCloseTo(d1, 3); // starts gently from current position, never jumps
+    now += 0.5;
+    expect(c.get(now) - d1).toBeCloseTo(0.55, 2); // 1.10x smooth glide
+    // Single stale unforced backward packet (e.g. 2:44 -> 2:14 glitch) must be ignored.
+    const beforeGlitch = c.get(now);
+    c.sync(beforeGlitch - 30, true, 1, 0, false);
+    expect(c.get(now)).toBeCloseTo(beforeGlitch, 3);
+    // Explicit seek (force = true) jumps immediately.
+    c.sync(90.0, true, 1, 0, true);
+    expect(c.get(now)).toBeCloseTo(90.0, 3);
   });
   it('catches a kick transient between frames and supports Bluetooth delay buffering', () => {
     let now = 1;

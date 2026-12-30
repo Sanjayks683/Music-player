@@ -2,14 +2,14 @@
 import { Stage } from '../core/stage';
 import { DEFAULT_COLORS, fromHsl, hex, paletteOf } from '../core/color';
 import { fontById } from '../core/fonts';
-import { THEMES } from '../core/catalog';
-import { fallbackSong, findLyrics, load, lyricsFor, save, songFromHit, songFromText, trackKey, type Found, type LrcHit, type Saved, type TrackInfo } from '../core/lyrics';
-import { read, sectionAt } from '../core/meaning';
+import { loadTheme, THEMES } from '../core/catalog';
+import { fallbackSong, findLyrics, hydrateHit, load, lyricsFor, save, songFromHit, songFromText, trackKey, type Found, type LrcHit, type Saved, type TrackInfo } from '../core/lyrics';
+import { read } from '../core/meaning';
 import { amend } from '../core/saved';
 import type { Colors, Frame, Song } from '../core/types';
 import { Gloss } from './gloss';
 import { Offline } from './offline';
-import { createSongMix, mixSlotAt, smartCast, styleFromSmart, type SmartCast, type SongMix } from './director';
+import { planSmartTimeline, smartSlotAt, type SmartTimeline } from './director';
 import { store, type Settings } from './settings';
 import { makeSource, type Media, type Perms, type Track } from './source';
 
@@ -18,15 +18,15 @@ export class Player extends EventTarget {
   readonly source = makeSource(); media: Media | null = null; song: Song | null = null; status: LyricStatus = 'idle'; hit?: LrcHit; offset = 0; bt = false;
   perms: Perms = { listener: false, overlay: false, audio: false, library: false, notifications: false, battery: false }; battery = { level: -1, charging: false }; library: Track[] = []; img: ImageBitmap | null = null; colors: Colors = DEFAULT_COLORS;
   private trackId = ''; private album = ''; private triedAt = 0; private artId = ''; private ctl?: AbortController; private lookedUpWith = 0;
-  /** Smart auto-cast or full-catalog mix for this song; null while the person's own pick rules. */
-  private smart: SmartCast | null = null; mix: SongMix | null = null; private onStage = ''; reason = '';
+  /** Smart shuffle timeline for this song; null while the person's manual pick rules. */
+  smartPlan: SmartTimeline | null = null; private onStage = ''; reason = ''; private prefetched = '';
   /** What each line means, in the person's language. */
   readonly gloss = new Gloss(this);
   /** Lyrics saved ahead of time. */
   readonly offline = new Offline(this);
   /** Called for every drawn frame. */
   onTick?: (f: Frame) => void;
-  /** The style showing now, which may be the director's choice. */
+  /** The style showing now, which may be Smart shuffle's choice. */
   get themeNow() { return this.onStage || store.s.theme; }
   constructor(readonly stage: Stage) { super(); store.on((s, ch) => this.apply(s, ch)); }
   private say(n = 'change') { this.dispatchEvent(new Event(n)); }
@@ -51,21 +51,23 @@ export class Player extends EventTarget {
     this.stage.beats.setDelay(use && s.latency < 0 ? -s.latency : 0);
   }
   private plan(s: Song | null) {
-    this.smart = null; this.mix = null; this.reason = '';
-    if (!s || !s.lines.length) return;
-    const mode = store.s.rotate, pal = this.img ? this.colors : null, r = read(s);
-    if (mode === 'song') this.smart = smartCast(r, pal);
-    else if (mode === 'mix') this.mix = createSongMix(s, r, pal);
+    this.smartPlan = null; this.reason = ''; this.prefetched = '';
+    if (!s || !s.lines.length || store.s.rotate !== 'song') return;
+    const pal = this.img ? this.colors : null;
+    this.smartPlan = planSmartTimeline(s, read(s), pal);
+    const first = this.smartPlan.slots[0]?.theme;
+    if (first) void loadTheme(first).catch(() => {});
   }
 
   private async onMedia(m: Media | null) {
     if (m && !m.title) m = m.artist ? { ...m, title: m.artist, artist: m.appLabel } : null;
     this.media = m; this.bt = !!m?.bt; this.syncBeatDelay();
-    if (!m) { this.trackId = this.album = this.artId = ''; if (this.img) { this.img = null; this.stage.setCover(null); this.recolor(); } this.ctl?.abort(); this.stage.setTrack(null); this.stage.clock.sync(0, false); this.song = null; this.smart = null; this.mix = null; this.reason = ''; this.status = 'idle'; this.gloss.follow(null); void this.stage.setSong(null); this.say(); return; }
-    this.stage.clock.sync(m.pos, m.playing, m.speed || 1, (m.ageMs || 0) / 1000);
+    if (!m) { this.trackId = this.album = this.artId = ''; if (this.img) { this.img = null; this.stage.setCover(null); this.recolor(); } this.ctl?.abort(); this.stage.setTrack(null); this.stage.clock.sync(0, false, 1, 0, true); this.song = null; this.smartPlan = null; this.reason = ''; this.status = 'idle'; this.gloss.follow(null); void this.stage.setSong(null); this.say(); return; }
     // The album often comes late; that is still the same song.
     const id = `${m.title}|${m.artist}`, fresh = id !== this.trackId || (!!m.album && !!this.album && m.album !== this.album); this.trackId = id; this.album = m.album || (fresh ? '' : this.album);
-    this.stage.setTrack({ title: m.title, artist: m.artist, album: m.album, duration: m.duration }); if (fresh) this.rotate();
+    const force = m.snap !== undefined ? m.snap : (fresh || m.playing !== this.stage.clock.playing || Math.abs((m.speed || 1) - this.stage.clock.speed) > 0.01);
+    this.stage.clock.sync(m.pos, m.playing, m.speed || 1, (m.ageMs || 0) / 1000, force);
+    this.stage.setTrack({ title: m.title, artist: m.artist, album: m.album, duration: m.duration });
     // Some apps report the length late: look again once it is known.
     if (fresh) void this.lookup(m); else if (!m.song && ((!this.lookedUpWith && m.duration > 0) || (this.status === 'offline' && Date.now() - this.triedAt > 20e3))) void this.lookup(m, true);
     if (m.art !== this.artId || fresh) void this.loadArt(m);
@@ -75,7 +77,7 @@ export class Player extends EventTarget {
   private async lookup(m: Media, quiet = false, fresh = false) {
     quiet &&= this.status !== 'loading'; this.ctl?.abort(); const ctl = (this.ctl = new AbortController()), t = this.track!; this.lookedUpWith = m.duration; this.triedAt = Date.now(); if (!quiet) { this.hit = undefined; this.offset = 0; }
     if (m.song) return this.setSong(m.song, 'found');
-    if (!quiet) { this.status = 'loading'; this.song = null; this.smart = null; this.mix = null; this.reason = ''; this.gloss.follow(null); void this.stage.setSong(null); this.say(); }
+    if (!quiet) { this.status = 'loading'; this.song = null; this.smartPlan = null; this.reason = ''; this.gloss.follow(null); void this.stage.setSong(null); this.say(); }
     // Keep the screen alive if the lookup is slow.
     const wait = setTimeout(() => { if (this.status === 'loading' && !ctl.signal.aborted) void this.stage.setSong(fallbackSong(t)); }, 900);
     // The same lyrics once more, from the service or for the length that is known now: leave the stage alone.
@@ -89,7 +91,7 @@ export class Player extends EventTarget {
     void load<Saved>(k).then(async v => { if (v?.none) await save(k, { ...v, none: undefined }); if (id === this.trackId && this.media) void this.lookup(this.media, false, !keepOwn); });
   }
   candidates() { return findLyrics(this.track!, store.s.script); }
-  async choose(h: LrcHit) { const t = this.track, id = this.trackId, s = t && songFromHit(h, t); if (!t || !s) return; this.ctl?.abort(); await save('lyr:' + trackKey(t), { hit: h, offset: 0, own: true, title: t.title, artist: t.artist, at: Date.now() } satisfies Saved); if (id !== this.trackId) return; this.hit = h; this.offset = 0; this.setSong(s, 'found'); }
+  async choose(h: LrcHit) { const t = this.track, id = this.trackId; if (!t) return; const full = await hydrateHit(h), s = songFromHit(full, t); if (!s) return; this.ctl?.abort(); await save('lyr:' + trackKey(t), { hit: full, offset: 0, own: true, title: t.title, artist: t.artist, at: Date.now() } satisfies Saved); if (id !== this.trackId) return; this.hit = full; this.offset = 0; this.setSong(s, 'found'); }
   async paste(text: string) { const t = this.track; if (!t) return false; const s = songFromText(text, t), id = this.trackId; if (!s) return false; this.ctl?.abort(); await save('lyr:' + trackKey(t), { text, offset: 0, title: t.title, artist: t.artist, at: Date.now() } satisfies Saved); if (id !== this.trackId) return true; this.offset = 0; this.setSong(s, 'found'); return true; }
   async nudge(d: number) { this.offset = Math.round((this.offset + d) * 10) / 10; this.stage.offset = this.offset + store.s.latency; this.say(); const t = this.track; if (!t || this.media?.song) return; const offset = this.offset; await amend('lyr:' + trackKey(t), v => ({ ...v, offset })); }
 
@@ -98,16 +100,14 @@ export class Player extends EventTarget {
     try { img = m.image ? await m.image() : m.art ? await createImageBitmap(await (await fetch(m.art)).blob()) : null; } catch { img = null; }
     if (this.artId !== id || (this.media && this.media.art !== id)) return; this.img = img; this.stage.setCover(img); this.recolor(); this.say('art');
   }
-  /** Follow the song's sections or full-catalog mix, changing style smoothly just before a new line/section starts. */
+  /** Follow Smart shuffle's lyric-matched style timeline, switching smoothly just before a line/section starts. */
   private direct(t = this.stage.clock.get() + this.stage.offset) {
     const s = store.s; let want = s.theme, reason = '';
-    if (this.mix) {
-      const slot = mixSlotAt(this.mix, t + 0.35);
+    if (this.smartPlan) {
+      const slot = smartSlotAt(this.smartPlan, t + 0.35);
       if (slot) { want = slot.theme; reason = slot.reason; }
-    } else if (this.smart && this.song) {
-      const sec = sectionAt(read(this.song), t + 0.35);
-      want = styleFromSmart(this.smart, sec);
-      reason = this.smart.reasons[sec?.kind ?? 'intro'] ?? this.smart.summary;
+      const ahead = smartSlotAt(this.smartPlan, t + 3.5);
+      if (ahead && ahead.theme !== want && ahead.theme !== this.prefetched) { this.prefetched = ahead.theme; void loadTheme(ahead.theme).catch(() => {}); }
     }
     const reasonChanged = reason !== this.reason;
     this.reason = reason;
@@ -125,7 +125,6 @@ export class Player extends EventTarget {
     if (s.rimOverride) c = { ...c, rimA: s.rimA, rimB: s.rimB };
     this.colors = c; this.stage.setColors(c); this.say('colors');
   }
-  private rotate() { const s = store.s; if (s.rotate === 'off' || s.rotate === 'song' || s.rotate === 'mix') return; const pool = (s.rotate === 'pinned' && s.pinned.length ? s.pinned : THEMES.map(t => t.id)).filter(x => x !== s.theme); if (pool.length) store.set({ theme: pool[Math.floor(Math.random() * pool.length)] }); }
 
   private apply(s: Settings, ch: Set<keyof Settings> | null) {
     const has = (...k: (keyof Settings)[]) => !ch || k.some(x => ch.has(x)), st = this.stage;
@@ -135,7 +134,7 @@ export class Player extends EventTarget {
     if (has('dim')) st.coverDim = s.dim; if (has('latency')) st.offset = this.offset + s.latency;
     if (has('latency', 'lightDelay')) this.syncBeatDelay();
     // Picking a style by hand wins until the next song.
-    if (ch?.has('theme')) { this.smart = null; this.mix = null; this.reason = ''; }
+    if (ch?.has('theme')) { this.smartPlan = null; this.reason = ''; this.prefetched = ''; }
     if (ch?.has('rotate')) this.plan(this.song);
     if (has('theme', 'lyricsOn', 'rotate')) this.direct(); if (has('scenery')) st.setScenery(s.scenery); if (has('titles')) st.titlesOn = s.titles; if (has('pen')) st.penOn = s.pen; if (has('depth')) st.setDepth(s.depth);
     if (has('cover')) st.setCoverStyle(s.cover).catch(console.error);

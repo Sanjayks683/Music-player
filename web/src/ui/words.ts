@@ -136,7 +136,7 @@ class Roll {
   }
   /** Tie the fill to the music: called when a row begins and whenever the player reports something. */
   align(t: number, playing: boolean, speed: number) {
-    for (const f of this.fills) { const at = Math.max(0, (t - f.from) * 1000), run = playing && t < f.to; if (f.a.playState !== (run ? 'running' : 'paused') || Math.abs(+(f.a.currentTime ?? 0) - at) > 70) { f.a.currentTime = at; f.a.playbackRate = speed; if (run) f.a.play(); else f.a.pause(); } }
+    for (const f of this.fills) { const at = Math.max(0, (t - f.from) * 1000), run = playing && t < f.to; if (f.a.playState !== (run ? 'running' : 'paused') || Math.abs(+(f.a.currentTime ?? 0) - at) > 120) { f.a.currentTime = at; f.a.playbackRate = speed; if (run) f.a.play(); else f.a.pause(); } }
   }
   say(lines: (string | null)[], on: boolean) {
     for (const x of this.items) { if (!x.line || !x.gloss) continue; const s = on ? (lines[x.line.i] ?? '') : ''; if (x.gloss.textContent === s) continue; x.gloss.textContent = s; if (s && this.near.has(x)) x.gloss.animate([{ opacity: 0 }, {}], 500); }

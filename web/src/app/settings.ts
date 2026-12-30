@@ -5,7 +5,7 @@ import { DEFAULT_COLORS } from '../core/color';
 
 export interface NativeConfig { autoAod: boolean; aodOnlyCharging: boolean; wakeOnPlay: boolean; stopAfterPauseMin: number; beat: boolean; allowApps: string[] | null }
 export interface Settings {
-  theme: string; lyricsOn: boolean; pinned: string[]; /** off = stay with one style, song = smart fit per section, mix = shuffle all styles in one song, pinned/all = another one per song */ rotate: 'off' | 'song' | 'mix' | 'pinned' | 'all'; scenery: boolean;
+  theme: string; lyricsOn: boolean; pinned: string[]; /** song = smart shuffle matched to song mood and lyrics, off = manual style */ rotate: 'song' | 'off'; scenery: boolean;
   cover: string; microdots: string; dim: number;
   matchCover: boolean; text: string; accent: string; bright: string;
   font: string; scale: number;
@@ -24,7 +24,7 @@ export const DEFAULTS: Settings = {
   clock: 'auto', hour24: !/[ap]m/i.test(new Date().toLocaleTimeString()), shift: true,
   quality: 'auto', fps: 0, reduceMotion: false,
   keepAwake: true, brightness: -1, orientation: 'auto',
-  script: 'auto', latency: 0, lightDelay: 'auto', native: { autoAod: true, aodOnlyCharging: false, wakeOnPlay: false, stopAfterPauseMin: 5, beat: true, allowApps: null }, welcomed: false, titles: true, pen: true, depth: true, sky: true, sing: false, gloss: false, glossTo: 'en', glossCell: false, ahead: true, rev: 3,
+  script: 'auto', latency: 0, lightDelay: 'auto', native: { autoAod: true, aodOnlyCharging: false, wakeOnPlay: false, stopAfterPauseMin: 5, beat: true, allowApps: null }, welcomed: false, titles: true, pen: true, depth: true, sky: true, sing: false, gloss: false, glossTo: 'en', glossCell: false, ahead: true, rev: 4,
 };
 const KEY = 'afterglow.settings';
 type Sub = (s: Settings, changed: Set<keyof Settings>) => void;
@@ -33,12 +33,13 @@ class Store {
   constructor() { this.s = this.saved(); }
   /** The app and the lock screen are two pages with one memory: take over what the other one changed. */
   reload() { const n = this.saved(), ch = new Set((Object.keys(n) as (keyof Settings)[]).filter(k => JSON.stringify(n[k]) !== JSON.stringify(this.s[k]))); if (!ch.size) return; this.s = n; this.subs.forEach(f => f(n, ch)); }
-  private saved(): Settings { let o: Partial<Settings> = {}; try { const x = JSON.parse(localStorage.getItem(KEY) ?? '{}'); if (x && typeof x === 'object') o = x; } catch { /* fresh start */ }
+  private saved(): Settings { let o: Partial<Settings> & { rotate?: string } = {}; try { const x = JSON.parse(localStorage.getItem(KEY) ?? '{}'); if (x && typeof x === 'object') o = x; } catch { /* fresh start */ }
     // Version 1.1 brought the Story style: show it once to people who already had the app.
     if (o.theme && !o.rev) { o.theme = 'story'; o.pinned = ['story', ...(o.pinned ?? DEFAULTS.pinned).filter(x => x !== 'story')]; o.rev = 2; }
-    // Version 1.4 enables smart auto-fit by default; manual selection still overrides anytime.
-    if (o.rev && o.rev < 3) { if (!o.rotate || o.rotate === 'off') o.rotate = 'song'; o.rev = 3; }
-    return { ...DEFAULTS, ...o, rim: { ...DEFAULTS.rim, ...o.rim }, native: { ...DEFAULTS.native, ...o.native } }; }
+    // Version 1.4+ simplifies theme mode to just Smart shuffle ('song') and Manual ('off').
+    if (o.rev && o.rev < 4) { o.rotate = o.rotate === 'off' ? 'off' : 'song'; o.rev = 4; }
+    if (o.rotate !== 'song' && o.rotate !== 'off') o.rotate = 'song';
+    return { ...DEFAULTS, ...o, rotate: o.rotate, rim: { ...DEFAULTS.rim, ...o.rim }, native: { ...DEFAULTS.native, ...o.native } }; }
   set(p: Partial<Settings>) { const ch = new Set(Object.keys(p) as (keyof Settings)[]); this.s = { ...this.s, ...p }; try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch { /* private mode */ } this.subs.forEach(f => f(this.s, ch)); }
   rim(p: Partial<RimOptions>) { this.set({ rim: { ...this.s.rim, ...p } }); }
   native(p: Partial<NativeConfig>) { this.set({ native: { ...this.s.native, ...p } }); }

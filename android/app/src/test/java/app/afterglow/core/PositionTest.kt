@@ -87,4 +87,18 @@ class PositionTest {
         assertEquals(199_500, Position.skip(fix, 999_000, 200_000, now))
         assertEquals(1_011_000 + 1_000, Position.skip(fix, 1_000_000, 0, now))
     }
+
+    @Test
+    fun `a slightly ahead updatedAt clamps to now without wiping elapsed time via stateAt`() {
+        val fix = Position.resolve(report(pos = 164_000, updatedAt = now + 5, stateAt = now - 30_000, duration = 220_000), now)
+        assertEquals(0, fix.ageMs(now))
+        assertEquals(164_000, fix.positionAt(now))
+    }
+
+    @Test
+    fun `clock epoch overshoot past song length falls back cleanly`() {
+        val fix = Position.resolve(report(pos = 40_000, updatedAt = now - 500_000, stateAt = now - 1_000, duration = 200_000), now)
+        assertEquals(1_000, fix.ageMs(now))
+        assertEquals(41_000, fix.positionAt(now))
+    }
 }

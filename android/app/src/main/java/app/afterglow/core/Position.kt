@@ -38,8 +38,11 @@ object Position {
         val shownSpeed = if (r.state == PlayState.STALLED) STALL_SPEED else speed
 
         // Some players leave the time out, or use a clock that runs ahead of ours.
+        // A timestamp only slightly ahead of elapsedRealtime is minor clock/binder skew: clamp to now instead of
+        // falling back to stateAt, which could be seconds newer than posMs and jump the song backwards.
         var at = when {
             r.updatedAt in 1..now -> r.updatedAt
+            r.updatedAt > now && r.updatedAt - now <= 5_000L -> now
             r.stateAt in 1..now -> r.stateAt
             else -> now
         }
@@ -59,6 +62,11 @@ object Position {
                 pos = 0
                 at = r.trackAt
             }
+        }
+        // If a player mixed clock epochs (e.g. uptimeMillis vs elapsedRealtime after deep sleep), age would wildly
+        // overshoot the song length; fall back to when the update reached us.
+        if (moving && r.durationMs > 0 && pos + ((now - at) * speed).toLong() > r.durationMs + 10_000) {
+            at = if (r.stateAt in 1..now && pos + ((now - r.stateAt) * speed).toLong() <= r.durationMs + 10_000) r.stateAt else now
         }
         return PositionFix(pos, if (playing) at else now, shownSpeed, playing)
     }

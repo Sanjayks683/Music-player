@@ -2,6 +2,11 @@ import { load as parseYaml } from 'js-yaml';
 import type { RawLine, RawWord } from './timing';
 
 const stamp = (m: string, s: string) => +m * 60 + parseFloat(s.replace(':', '.'));
+const cleanText = (s: string) => s
+  .replace(/[\uFEFF\u200B]/g, '')
+  .replace(/&amp;/g, '&')
+  .replace(/&apos;|&#39;/g, "'")
+  .replace(/&quot;/g, '"');
 /** [mm:ss.xx] in front of lines and <mm:ss.xx> between words. Some files put spaces inside. */
 const LINE = /\[\s*(\d{1,3})\s*:\s*(\d{1,2}(?:[.:]\d{1,3})?)\s*\]/g, WORD = /<\s*(\d{1,3})\s*:\s*(\d{1,2}(?:[.:]\d{1,3})?)\s*>/g;
 
@@ -12,7 +17,7 @@ export function parseLrc(text: string): { lines: RawLine[]; word: boolean } {
   for (const row of text.split(/\r?\n/)) {
     const st = [...row.matchAll(LINE)];
     if (!st.length) continue;
-    const body = row.slice(st[st.length - 1].index! + st[st.length - 1][0].length);
+    const body = cleanText(row.slice(st[st.length - 1].index! + st[st.length - 1][0].length));
     const marks = [...body.matchAll(WORD)];
     const plain = body.replace(WORD, '').replace(/ {2,}/g, ' ').trim();
     for (const m of st) {
@@ -48,10 +53,10 @@ export function parseLyricsfile(text: string): { lines: RawLine[]; word: boolean
   if (!d?.lines?.length) return null;
   const off = (d.metadata?.offset_ms ?? 0) / 1000; let word = false;
   const lines = d.lines.filter(l => typeof l.start_ms === 'number').map((l): RawLine => {
-    const words = l.words?.filter(w => typeof w.start_ms === 'number').map(w => ({ text: String(w.text ?? ''), start: w.start_ms! / 1000 + off, end: w.end_ms !== undefined ? w.end_ms / 1000 + off : undefined }));
+    const words = l.words?.filter(w => typeof w.start_ms === 'number').map(w => ({ text: cleanText(String(w.text ?? '')), start: w.start_ms! / 1000 + off, end: w.end_ms !== undefined ? w.end_ms / 1000 + off : undefined }));
     if (words?.length) word = true;
     // Word stamps left inside the text of a line: read them instead of singing them.
-    const raw = String(l.text ?? ''); if (raw.search(WORD) >= 0) { const t = l.start_ms! / 1000, one = parseLrc(`[${Math.floor(t / 60)}:${(t % 60).toFixed(2)}]${raw}`); if (one.lines[0]) { word ||= one.word; return { ...one.lines[0], end: one.lines[0].end ?? (l.end_ms !== undefined ? l.end_ms / 1000 + off : undefined) }; } }
+    const raw = cleanText(String(l.text ?? '')); if (raw.search(WORD) >= 0) { const t = l.start_ms! / 1000, one = parseLrc(`[${Math.floor(t / 60)}:${(t % 60).toFixed(2)}]${raw}`); if (one.lines[0]) { word ||= one.word; return { ...one.lines[0], end: one.lines[0].end ?? (l.end_ms !== undefined ? l.end_ms / 1000 + off : undefined) }; } }
     return { text: raw, start: l.start_ms! / 1000 + off, end: l.end_ms !== undefined ? l.end_ms / 1000 + off : undefined, words: words?.length ? words : undefined };
   });
   return lines.length ? { lines, word, lang: d.metadata?.language } : null;

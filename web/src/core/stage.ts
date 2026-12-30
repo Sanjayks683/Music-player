@@ -11,17 +11,44 @@ import { Titles, type TitleInfo } from '../titles/index';
 import { createScenery, type Gesture, type SceneryInstance } from '../scenery/index';
 import type { Colors, CoverInstance, Env, Frame, Pointer, RimInstance, Song, ThemeInstance } from './types';
 
-/** Song position that keeps running between updates from the player and absorbs small corrections invisibly. */
+/** Song position that runs monotonically between updates and absorbs drift smoothly without fast-forward jerks. */
 export class SongClock {
-  playing = false; speed = 1; private base = 0; private at = 0; private slew = 0;
+  playing = false; speed = 1; private base = 0; private at = 0; private slew = 0; private slewDur = 1;
+  private pending = 0; private pendingSign = 0; private lastSyncAt = -99;
   constructor(private clock = () => performance.now() / 1000) {}
-  /** `age` = seconds since `pos` was true. */
-  sync(pos: number, playing: boolean, speed = 1, age = 0) {
-    const now = this.clock(), truth = Math.max(0, pos + (playing ? age * speed : 0)), have = this.get(now), d = truth - have;
-    const small = playing && this.playing && speed === this.speed && Math.abs(d) < 0.14;
-    this.base = small ? have : truth; this.slew = small ? d : 0; this.at = now; this.playing = playing; this.speed = speed || 1;
+  /** `age` = seconds since `pos` was true. `force` = true for track changes, seeks, and play/pause transitions. */
+  sync(pos: number, playing: boolean, speed = 1, age = 0, force = true) {
+    const now = this.clock(), sp = speed || 1, truth = Math.max(0, pos + (playing ? age * sp : 0));
+    const have = this.get(now), d = truth - have, absD = Math.abs(d);
+    const samePlay = playing && this.playing && Math.abs(sp - this.speed) <= 0.01;
+    if (!samePlay || (force && absD > 0.25)) {
+      this.base = truth; this.slew = 0; this.slewDur = 1; this.pending = 0; this.pendingSign = 0;
+      this.at = now; this.playing = playing; this.speed = sp; this.lastSyncAt = now;
+      return;
+    }
+    // Ignore tiny jitter and require two confirming readings on routine heartbeats so a single stale packet never jumps the song.
+    if (!force) {
+      if (absD < 0.12) { this.pending = 0; this.pendingSign = 0; return; }
+      const sign = d > 0 ? 1 : -1;
+      if (now - this.lastSyncAt > 8) this.pending = 0;
+      this.lastSyncAt = now;
+      if (sign === this.pendingSign) this.pending++; else { this.pendingSign = sign; this.pending = 1; }
+      if (this.pending < 2) return;
+      if (absD > 1.5) {
+        this.base = truth; this.slew = 0; this.slewDur = 1; this.pending = 0; this.pendingSign = 0;
+        this.at = now; this.playing = playing; this.speed = sp;
+        return;
+      }
+    }
+    // Converge gently at most ~10% faster or slower than real time (never a visible fast-forward jerk).
+    this.pending = 0; this.pendingSign = 0;
+    this.base = have; this.slew = d; this.slewDur = clamp(absD / 0.1, 0.8, 4.0);
+    this.at = now; this.playing = playing; this.speed = sp;
   }
-  get(now = this.clock()) { const e = now - this.at; return this.base + (this.playing ? e * this.speed : 0) + this.slew * clamp(e / 0.18); }
+  get(now = this.clock()) {
+    const e = Math.max(0, now - this.at);
+    return this.base + (this.playing ? e * this.speed : 0) + this.slew * clamp(e / this.slewDur);
+  }
 }
 
 const layer = (z: number) => { const d = document.createElement('div'); d.style.cssText = `position:absolute;inset:0;z-index:${z};overflow:hidden;contain:strict`; return d; };
@@ -38,8 +65,8 @@ export class Stage {
   /** Called after each drawn frame. */
   onFrame?: (f: Frame) => void;
   private bg = layer(0); private coverL = layer(1); private sceneL = layer(2); private lyricL = layer(3); private titleL = layer(4); private rimL = layer(5); private penL = layer(6);
-  private theme: ThemeInstance | null = null; private cover: CoverInstance | null = null; private rim: RimInstance | null = null; private scene: SceneryInstance | null = null; private posed = false; readonly titles: Titles; readonly pen: LightPen; /** Opening titles on or off. */ titlesOn = false; penOn = false; private depthOn = false; private lean = { gx: 0, gy: 0, bx: 0, by: 0, set: false }; private leaning = false; private veil = 1; private leaving: { i: ThemeInstance; h: HTMLElement; t: number }[] = [];
-  private img: ImageBitmap | null = null; private raf = 0; private last = 0; private start = 0; private prevT = 0; private jumped = true; private slow = 0; private calm = 20; private adapt = 1; private ro: ResizeObserver; private tok = 0; private ctok = 0; private idle = 0;
+  private theme: ThemeInstance | null = null; private themeHost: HTMLElement | null = null; private cover: CoverInstance | null = null; private rim: RimInstance | null = null; private scene: SceneryInstance | null = null; private posed = false; readonly titles: Titles; readonly pen: LightPen; /** Opening titles on or off. */ titlesOn = false; penOn = false; private depthOn = false; private lean = { gx: 0, gy: 0, bx: 0, by: 0, set: false }; private leaning = false; private veil = 1; private leaving: { i: ThemeInstance; h: HTMLElement; t: number }[] = [];
+  private img: ImageBitmap | null = null; private raf = 0; private last = 0; private start = 0; private prevT = 0; private jumped = true; private themeJumped = false; private slow = 0; private calm = 20; private adapt = 1; private ro: ResizeObserver; private tok = 0; private ctok = 0; private idle = 0;
 
   constructor(readonly root: HTMLElement, init: Partial<Env> = {}) {
     if (getComputedStyle(root).position === 'static') root.style.position = 'relative'; root.style.overflow = 'hidden';
@@ -68,8 +95,9 @@ export class Stage {
     if (id === this.themeId) return; const tok = ++this.tok; this.themeId = id; this.place();
     const mod = id ? await loadTheme(id) : null; if (tok !== this.tok) return;
     // Behind something opaque nobody sees it leave, and no frame would come to clear it away.
-    if (this.theme && this.held) { this.theme.destroy(); this.lyricL.lastElementChild!.remove(); } else if (this.theme) this.leaving.push({ i: this.theme, h: this.lyricL.lastElementChild as HTMLElement, t: 0 }); this.theme = null;
-    if (!mod) return; const h = layer(0); h.style.opacity = '0'; this.lyricL.append(h); this.theme = mod.create(h, this.env); this.theme.setSong(this.song); this.jumped = true;
+    const oldTheme = this.theme, oldHost = this.themeHost; this.theme = null; this.themeHost = null;
+    if (oldTheme && oldHost) { if (this.held) { oldTheme.destroy(); oldHost.remove(); } else this.leaving.push({ i: oldTheme, h: oldHost, t: 0 }); }
+    if (!mod) return; const h = layer(0); h.style.opacity = '0'; this.lyricL.append(h); this.themeHost = h; this.theme = mod.create(h, this.env); this.theme.setSong(this.song); this.themeJumped = true;
     h.animate([{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: this.start ? 520 : 1, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
   }
   async setCoverStyle(id: string) {
@@ -115,11 +143,11 @@ export class Stage {
 
   /** Draw one frame at song time `t`. The harness calls this directly; run() calls it from the display. */
   tick(t: number, dt: number, now: number, playing: boolean) {
-    t += this.offset; const so = this.song; if (so?.sync === 'title' && so.duration > 0 && t > so.duration) t %= so.duration; const seeked = this.jumped || Math.abs(t - this.prevT) > 0.4 + dt * 2; this.jumped = false; this.prevT = t;
+    t += this.offset; const so = this.song; if (so?.sync === 'title' && so.duration > 0 && t > so.duration) t %= so.duration; const seeked = this.jumped || Math.abs(t - this.prevT) > 0.4 + dt * 2; const themeSeeked = seeked || this.themeJumped; this.jumped = false; this.themeJumped = false; this.prevT = t;
     const p = this.pointer; p.power = approach(p.power, p.down ? 1 : 0, dt, p.down ? 0.06 : 0.18);
     this.leanStep(dt); const cur = cursorAt(this.song, t), f: Frame = { t, dt, now, playing, seeked, cur, beat: this.beats.step(dt, now, playing, cur), pointer: p };
     if (this.resting) this.rest += dt; const awake = !this.resting || this.rest < 1.2;
-    if (awake) { this.cover?.frame(f, this.themeId ? this.coverDim : 0); if (this.scene) { const own = this.themeId === 'story'; this.sceneL.style.visibility = own ? 'hidden' : ''; const m = this.themeId === 'neon' ? STREET : ''; if (this.sceneMask !== m) { this.sceneMask = m; this.sceneL.style.maskImage = m; } this.pose(own ? null : this.scene.frame(f)); } else this.pose(null); this.theme?.frame(f); const v = this.titles.frame(f, this.titlesOn && !!this.themeId); if (Math.abs(v - this.veil) > 0.004) { this.veil = v; this.lyricL.style.setProperty('opacity', this.resting ? '0' : v.toFixed(3)); } } this.pen.frame(f); this.rim?.frame(f);
+    if (awake) { this.cover?.frame(f, this.themeId ? this.coverDim : 0); if (this.scene) { const own = this.themeId === 'story'; this.sceneL.style.visibility = own ? 'hidden' : ''; const m = this.themeId === 'neon' ? STREET : ''; if (this.sceneMask !== m) { this.sceneMask = m; this.sceneL.style.maskImage = m; } this.pose(own ? null : this.scene.frame(f)); } else this.pose(null); this.theme?.frame(themeSeeked && !seeked ? { ...f, seeked: true } : f); const v = this.titles.frame(f, this.titlesOn && !!this.themeId); if (Math.abs(v - this.veil) > 0.004) { this.veil = v; this.lyricL.style.setProperty('opacity', this.resting ? '0' : v.toFixed(3)); } } this.pen.frame(f); this.rim?.frame(f);
     for (const l of this.leaving) { l.t += dt; l.i.frame(f); l.h.style.opacity = String(clamp(1 - l.t / 0.32)); if (l.t > 0.34) { l.i.destroy(); l.h.remove(); } } this.leaving = this.leaving.filter(l => l.t <= 0.34);
     this.onFrame?.(f);
   }

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { castFor, createSongMix, mixSlotAt, scoreThemes, smartCast, styleFromSmart, styleOf } from '../src/app/director';
+import { castFor, planSmartTimeline, scoreThemes, smartCast, smartSlotAt, styleFromSmart, styleOf } from '../src/app/director';
 import { THEMES } from '../src/core/catalog';
 import { read, type Reading, type World } from '../src/core/meaning';
 import { buildSong } from '../src/core/timing';
@@ -24,20 +24,25 @@ it('ranks semantically fitting themes first and explains why', () => {
   expect(ids.has(styleFromSmart(sc, null))).toBe(true);
   expect(styleFromSmart(sc, { from: 0, to: 1, start: 0, end: 1, nth: 0, energy: 0.2, kind: 'outro' })).toBe(sc.outro);
 });
-it('shuffles all 22 themes inside one song cleanly on line starts without repeating early', () => {
-  const lines = Array.from({ length: 48 }, (_, i) => ({ text: i % 8 === 0 ? 'Dancing in the city lights tonight' : i % 8 === 1 ? 'Rain falls on the dark window' : i % 8 === 2 ? 'Stars and the moon above' : i % 8 === 3 ? 'Call me on the phone again' : i % 8 === 4 ? 'Gold crown money in the club' : i % 8 === 5 ? 'Driving on the open road away' : i % 8 === 6 ? 'Love rose petals in the garden' : 'Shadows echo in the silence', start: i * 6, end: i * 6 + 4.8 }));
-  const song = buildSong({ title: 'Mix Test', artist: 'Artist', duration: 48 * 6, sync: 'line', lines });
-  const mix = createSongMix(song, read(song));
-  expect(mix.slots.length).toBeGreaterThanOrEqual(THEMES.length);
-  const firstDeck = mix.slots.slice(0, THEMES.length).map(s => s.theme);
-  expect(new Set(firstDeck).size).toBe(THEMES.length);
+it('smart shuffle changes themes mid-song according to lyric cues cleanly on line starts', () => {
+  const lines = [
+    ...Array.from({ length: 4 }, (_, i) => ({ text: 'Rain falls softly on the dark water tonight', start: i * 4, end: i * 4 + 3.2 })),
+    ...Array.from({ length: 4 }, (_, i) => ({ text: 'Call me on the phone, read my letter again', start: 16 + i * 4, end: 16 + i * 4 + 3.2 })),
+    ...Array.from({ length: 4 }, (_, i) => ({ text: 'Stars and the moon glow high in the sky', start: 32 + i * 4, end: 32 + i * 4 + 3.2 })),
+    ...Array.from({ length: 4 }, (_, i) => ({ text: 'Gold crown money diamonds in the club', start: 48 + i * 4, end: 48 + i * 4 + 3.2 })),
+    ...Array.from({ length: 4 }, (_, i) => ({ text: 'Driving down the open road far away home', start: 64 + i * 4, end: 64 + i * 4 + 3.2 })),
+  ];
+  const song = buildSong({ title: 'Mood Journey', artist: 'Artist', duration: 84, sync: 'line', lines });
+  const plan = planSmartTimeline(song, read(song));
+  expect(plan.slots.length).toBeGreaterThanOrEqual(4);
+  expect(new Set(plan.slots.map(s => s.theme)).size).toBeGreaterThanOrEqual(3);
   const lineStarts = new Set(song.lines.map(l => l.start));
-  mix.slots.forEach((slot, i) => {
+  plan.slots.forEach((slot, i) => {
     expect(ids.has(slot.theme)).toBe(true);
     if (i > 0) {
-      expect(slot.theme).not.toBe(mix.slots[i - 1].theme);
+      expect(slot.theme).not.toBe(plan.slots[i - 1].theme);
       expect(lineStarts.has(slot.start)).toBe(true);
     }
-    expect(mixSlotAt(mix, slot.start + 0.1)?.theme).toBe(slot.theme);
+    expect(smartSlotAt(plan, slot.start + 0.1)?.theme).toBe(slot.theme);
   });
 });

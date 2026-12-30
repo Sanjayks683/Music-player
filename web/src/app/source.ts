@@ -2,7 +2,7 @@
 import { DEMO_COVERS, FIXTURES, demoCover } from '../dev/fixtures';
 import type { Song } from '../core/types';
 
-export interface Media { key: string; title: string; artist: string; album: string; duration: number; pos: number; ageMs: number; speed: number; playing: boolean; app: string; appLabel: string; art: string; volume: number; canSkip: boolean; canSeek: boolean; bt?: boolean; /** demo only */ song?: Song; image?: () => Promise<ImageBitmap> }
+export interface Media { key: string; title: string; artist: string; album: string; duration: number; pos: number; ageMs: number; speed: number; playing: boolean; app: string; appLabel: string; art: string; volume: number; canSkip: boolean; canSeek: boolean; bt?: boolean; snap?: boolean; /** demo only */ song?: Song; image?: () => Promise<ImageBitmap> }
 export interface Track { id: number; title: string; artist: string; album: string; duration: number; art: string }
 export interface Perms { listener: boolean; overlay: boolean; audio: boolean; library: boolean; notifications: boolean; battery: boolean }
 /** Which languages the on-device translator can use now. */
@@ -35,11 +35,11 @@ class DemoSource implements Source {
   apps() { return []; }
   private now() { return this.pos + (this.on ? (performance.now() - this.at) / 1000 : 0); }
   private mark(p = this.now()) { this.pos = Math.max(0, p); this.at = performance.now(); }
-  private go(d: number) { this.i = (this.i + d + this.ids.length) % this.ids.length; this.mark(0); this.emit(); }
-  private emit() { const s = FIXTURES[this.ids[this.i]](), kind = DEMO_COVERS[this.i % DEMO_COVERS.length]; this.h.media({ key: s.id, title: s.title, artist: s.artist, album: s.album, duration: s.duration, pos: this.now(), ageMs: 0, speed: 1, playing: this.on, app: 'demo', appLabel: 'Demo', art: kind, volume: this.vol, canSkip: true, canSeek: true, song: s, image: () => demoCover(kind) }); }
+  private go(d: number) { this.i = (this.i + d + this.ids.length) % this.ids.length; this.mark(0); this.emit(true); }
+  private emit(snap = true) { const s = FIXTURES[this.ids[this.i]](), kind = DEMO_COVERS[this.i % DEMO_COVERS.length]; this.h.media({ key: s.id, title: s.title, artist: s.artist, album: s.album, duration: s.duration, pos: this.now(), ageMs: 0, speed: 1, playing: this.on, app: 'demo', appLabel: 'Demo', art: kind, volume: this.vol, canSkip: true, canSeek: true, snap, song: s, image: () => demoCover(kind) }); }
   send(n: string, d: Record<string, number> = {}) {
     if (n === 'toggle' || n === 'play' || n === 'pause') { this.mark(); this.on = n === 'toggle' ? !this.on : n === 'play'; } else if (n === 'next') return this.go(1); else if (n === 'prev') return this.go(this.now() > 4 ? 0 : -1); else if (n === 'seek') this.mark(d.pos); else if (n === 'skip') this.mark(this.now() + d.by); else if (n === 'volume') this.vol = d.v; else return;
-    this.emit();
+    this.emit(n !== 'volume');
   }
 }
 export const makeSource = (): Source => (window.AfterglowNative ? new NativeSource(window.AfterglowNative) : new DemoSource());

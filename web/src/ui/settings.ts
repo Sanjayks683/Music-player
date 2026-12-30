@@ -20,10 +20,10 @@ const S = () => store.s, set = (p: Partial<Settings>) => store.set(p);
 
 export class SettingsSheet {
   readonly el = h('div', { class: 'sheet settings', role: 'dialog', 'aria-label': 'Settings' }); private nav = h('nav'); private body = h('div', { class: 'page' }); private page = 'look'; private off = () => {}; private drawn = ''; private res = h('div', { class: 'hits' }); private ta = h('textarea', { rows: 5, dir: 'auto', placeholder: '[00:12.30] Timed lines (LRC) or plain text', 'aria-label': 'Lyrics text' }); private forSong = '';
-  /** What the live pages show. Scoped per page so theme switches in mix mode never interrupt typing or scrolling elsewhere. */
+  /** What the live pages show. Scoped per page so Smart shuffle transitions never interrupt typing or scrolling elsewhere. */
   private sig() {
     const p = this.p, m = p.media;
-    if (this.page === 'look') return JSON.stringify([m?.title, p.themeNow, p.reason, store.s.rotate, p.mix?.cycleSeconds]);
+    if (this.page === 'look') return JSON.stringify([m?.title, p.themeNow, p.reason, store.s.rotate]);
     if (this.page === 'lyrics') return JSON.stringify([m?.title, m?.artist, p.status, p.song?.id, p.song?.sync, p.offset, p.bt]);
     return JSON.stringify([m?.title, m?.artist, m?.appLabel, p.status, p.song?.sync, p.perms]);
   }
@@ -36,14 +36,12 @@ export class SettingsSheet {
   private draw() { this.drawn = this.sig(); const m = this.p.media, id = `${m?.title}|${m?.artist}`; if (id !== this.forSong) { this.forSong = id; this.res.replaceChildren(); } const pg = this.pages.find(x => x[0] === this.page)!; this.body.replaceChildren(h('h2', {}, pg[1]), ...(pg[2]().filter(Boolean) as HTMLElement[])); }
 
   private look(): Kid[] {
-    const modeNote = S().rotate === 'song' && this.p.reason
-      ? `Smart fit active · ${this.p.reason}. Picking a style manually overrides it until the next song.`
-      : S().rotate === 'mix' && this.p.mix
-        ? `Shuffling all 22 styles on line & section breaks (~${Math.round(this.p.mix.cycleSeconds)} s each)${this.p.reason ? ` · ${this.p.reason}` : ''}.`
-        : 'Smart fit picks relevant styles for each section from the lyrics, mood, pace and cover. All in one song cycles through all 22 styles cleanly on line breaks.';
+    const modeNote = S().rotate === 'song'
+      ? `Smart shuffle · switches smoothly between fitting styles as the lyrics and mood change${this.p.reason ? ` (${this.p.reason})` : ''}. Pick any style manually to override this song.`
+      : 'Manual · stays on the style you pick.';
     return [
     row('Style', 'Browse all of them with a live preview.', h('button', { type: 'button', class: 'btn wide', onclick: () => { this.close(); this.act.gallery(); } }, 'Open styles')),
-    choice('Theme mode', modeNote, [['off', 'Manual'], ['song', 'Smart fit'], ['mix', 'All in one song'], ['pinned', 'Pinned / song'], ['all', 'Any / song']], () => S().rotate, v => { set({ rotate: v }); this.draw(); }),
+    choice('Theme mode', modeNote, [['song', 'Smart shuffle'], ['off', 'Manual']], () => S().rotate, v => { set({ rotate: v }); this.draw(); }),
     slider('Size', '', 0.6, 1.6, 0.05, () => S().scale, v => set({ scale: v }), v => Math.round(v * 100) + '%'),
     head('Font'), h('div', { class: 'fonts' }, FONTS.map(f => h('button', { type: 'button', class: S().font === f.id ? 'on' : '', style: `font-family:${f.family.replace(/"/g, "'")};font-weight:${f.weight}`, onclick: () => { set({ font: f.id }); this.draw(); } }, h('span', {}, f.label), S().font === f.id ? icon('check') : null))),
     head('Colours'), toggle('Match the album cover', 'Colours follow whatever is playing.', () => S().matchCover, v => { set({ matchCover: v }); this.draw(); }),
@@ -79,10 +77,10 @@ export class SettingsSheet {
   private status(): Kid[] {
     const p = this.p, P = p.perms, line = (ok: boolean, t: string, why: string, id?: string) => h('div', { class: ok ? 'chk ok' : 'chk' }, icon(ok ? 'check-circle' : 'warning-circle'), h('div', {}, h('b', { dir: 'auto' }, t), h('small', { dir: 'auto' }, why)), !ok && id && p.source.native ? h('button', { type: 'button', class: 'btn wide', onclick: () => p.send('openSetting', { id }) }, 'Allow') : null);
     return [h('p', { class: 'note' }, 'Everything that has to be true before lyrics appear.'),
-      line(P.listener, 'Can see what’s playing', 'Notification access. Afterglow reads only media sessions: title, artist, cover and position.', 'listener'), P.listener ? null : row('Greyed out?', 'Android blocks this for apps installed from a file. Open App info, tap ⋮, then “Allow restricted settings”.', p.source.native && h('button', { type: 'button', class: 'btn wide', onclick: () => p.send('openSetting', { id: 'appinfo' }) }, 'App info')),
-      line(!!p.media, p.media ? `${p.media.title}` : 'Nothing is playing', p.media ? `${p.media.artist} · ${p.media.appLabel}` : 'Start a song in Spotify, YouTube Music, Samsung Music or any other player.'),
+      line(P.listener, 'Can see what’s playing', 'Notification access. Afterglow connects only to Spotify to read title, artist, cover and position.', 'listener'), P.listener ? null : row('Greyed out?', 'Android blocks this for apps installed from a file. Open App info, tap ⋮, then “Allow restricted settings”.', p.source.native && h('button', { type: 'button', class: 'btn wide', onclick: () => p.send('openSetting', { id: 'appinfo' }) }, 'App info')),
+      line(!!p.media, p.media ? `${p.media.title}` : 'Nothing is playing', p.media ? `${p.media.artist} · ${p.media.appLabel}` : 'Start a song in Spotify.'),
       line(p.status === 'found', 'Lyrics', { idle: 'Waiting for a song.', loading: 'Looking…', found: p.song?.sync === 'word' ? 'Timed word by word.' : p.song?.sync === 'line' ? 'Timed line by line.' : 'Found, without timing.', none: 'None found for this song.', offline: 'No internet connection.', instrumental: 'Instrumental.' }[p.status]),
-      head('Extras'), line(P.overlay, 'Can appear over the lock screen', '“Display over other apps” lets lyrics come up by themselves.', 'overlay'), line(P.audio, 'Can feel the beat', 'Reads the sound the tablet is playing so the light can move with it. Nothing is recorded or sent.', 'audio'), line(P.library, 'Can play music on this tablet', 'Lets the Library open your own files.', 'library'), line(P.battery, 'Won’t be put to sleep', 'Stops One UI from pausing Afterglow in the background.', 'battery'), ...this.apps()];
+      head('Extras'), line(P.overlay, 'Can appear over the lock screen', '“Display over other apps” lets lyrics come up by themselves.', 'overlay'), line(P.audio, 'Can feel the beat', 'Reads the sound the tablet is playing so the light can move with it. Nothing is recorded or sent.', 'audio'), line(P.library, 'Can play music on this tablet', 'Lets the Library open your own files.', 'library'), line(P.battery, 'Won’t be put to sleep', 'Stops One UI from pausing Afterglow in the background.', 'battery')];
   }
   private extras(): Kid[] { return [
     toggle('Opening titles', 'Songs with an intro begin like a film. Others get a small caption.', () => S().titles, v => set({ titles: v })),
@@ -90,10 +88,6 @@ export class SettingsSheet {
     toggle('Depth', 'Tilt the tablet and the layers move behind each other, like looking through a window.', () => S().depth, v => set({ depth: v })),
     toggle('Living sky', 'Behind the clock: the sky of this moment, with the real phase of the moon.', () => S().sky, v => set({ sky: v })),
     toggle('Sing-along line', 'Spells the line in Latin letters. For Indian languages, Korean, Russian and Greek.', () => S().sing, v => set({ sing: v }))]; }
-  private apps(): Kid[] {
-    const seen = this.p.source.apps(); if (!seen.length) return []; const allow = () => store.s.native.allowApps;
-    return [head('Follow these apps'), ...seen.map(a => toggle(a.label, '', () => !allow() || allow()!.includes(a.app), on => { const cur = allow() ?? seen.map(x => x.app), next = on ? [...new Set([...cur, a.app])] : cur.filter(x => x !== a.app); store.native({ allowApps: seen.every(x => next.includes(x.app)) ? null : next }); }))];
-  }
   private screen(): Kid[] { return [
     choice('Sharpness', 'Automatic lowers the resolution slightly if a style can’t keep up.', [['auto', 'Automatic'], ['high', 'Maximum'], ['save', 'Save power']], () => S().quality, v => set({ quality: v })), choice('Frame rate', 'Up to 120 on the Tab S9 Ultra.', [[0, 'Highest'], [60, '60'], [30, '30']], () => S().fps, v => set({ fps: v })), toggle('Calmer motion', 'Keeps the word timing, drops drifting and bouncing.', () => S().reduceMotion, v => set({ reduceMotion: v })),
     toggle('Use the tablet’s brightness', '', () => S().brightness < 0, v => { set({ brightness: v ? -1 : 0.5 }); this.draw(); }), S().brightness >= 0 && slider('Brightness here', '', 0.02, 1, 0.02, () => Math.max(0.02, S().brightness), v => set({ brightness: v }), v => Math.round(v * 100) + '%'), choice('Orientation', '', [['auto', 'Automatic'], ['landscape', 'Landscape'], ['portrait', 'Portrait']], () => S().orientation, v => set({ orientation: v })),
