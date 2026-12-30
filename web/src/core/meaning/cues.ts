@@ -13,49 +13,92 @@ const lexes = new Map<string, Lexicon>();
 export const lexicon = (code: string): Lexicon | null => { let l = lexes.get(code); if (!l && LANGS[code]) lexes.set(code, (l = new Lexicon(LANGS[code]))); return l ?? null; };
 
 /** Languages that share a script and have to be told apart. */
-const SHARE: Record<string, string[]> = { latin: Object.keys(LANGS).filter(k => k.endsWith('-latn') || /^(?:en|es|pt|fr|it|de|tr|id)$/.test(k)), devanagari: ['hi', 'mr'], arabic: ['ar', 'ur'], han: ['zh', 'ja'] };
-const ONLY: Record<string, string> = { bengali: 'bn', gurmukhi: 'pa', gujarati: 'gu', tamil: 'ta', telugu: 'te', kannada: 'kn', malayalam: 'ml', hangul: 'ko', kana: 'ja', thai: 'th', cyrillic: 'ru' };
+const SHARE: Record<string, string[]> = {
+  latin: [...Object.keys(LANGS).filter(k => k.endsWith('-latn') || /^(?:en|es|pt|fr|it|de|tr|id)$/.test(k)), 'nl', 'sv', 'da', 'nb', 'fi', 'pl', 'cs', 'fil', 'vi', 'sw'],
+  devanagari: ['hi', 'mr'],
+  arabic: ['ar', 'ur', 'fa'],
+  cyrillic: ['ru', 'uk'],
+  han: ['zh', 'ja'],
+};
+const ONLY: Record<string, string> = {
+  bengali: 'bn', gurmukhi: 'pa', gujarati: 'gu', oriya: 'or',
+  tamil: 'ta', telugu: 'te', kannada: 'kn', malayalam: 'ml', sinhala: 'si',
+  hebrew: 'he', greek: 'el', hangul: 'ko', kana: 'ja',
+  thai: 'th', lao: 'lo', khmer: 'km', myanmar: 'my',
+};
+/** Stopwords and distinctive letters for the extra languages present in the 47-language icon dictionary (without full grammar lexicons). */
+const EXTRA_STOP: Record<string, string> = {
+  fa: 'است هست که را من تو این بود شد نه با برای همه',
+  uk: 'мене тебе себе що щоб це але чи',
+  nl: 'niet een het van dat ik jij mijn zijn voor maar met door als ook naar',
+  sv: 'inte och att jag det som för med till har är på om mig dig',
+  da: 'ikke og jeg det som for med til har er på mig dig vi du',
+  nb: 'ikke og jeg det som for med til har er på meg deg vi du',
+  fi: 'ette että mutta niin kuin sinä minä olen olet tämä sitä vain kun myös',
+  pl: 'nie się jest że jak dla ale czy tak mój moja tylko już kiedy',
+  cs: 'jsem není že jako ale kdy tak být pro můj moje jen už',
+  fil: 'ako ikaw siya tayo hindi nang ang mga kay para kung pero lang din',
+  vi: 'không của và là tôi em anh mình với cho nhưng đã sẽ đang trong người',
+  sw: 'mimi wewe yeye sisi hapa lakini kwa kama sana pia bila tena ndani',
+};
+const EXTRA_CHARS: Record<string, RegExp> = {
+  fa: /ژ/,
+  ur: /[ٹڈڑںےھۃ]/,
+  uk: /[іїєґ]/i,
+  vi: /[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i,
+  pl: /[ąęłńśźż]/i,
+  cs: /[čďěňřšťůž]/i,
+};
+const TAG_ALIAS: Record<string, string> = { tl: 'fil', no: 'nb', nn: 'nb', ne: 'hi', in: 'id', iw: 'he', gr: 'el' };
 /** Sung by everyone, so they say nothing about the language. */
 const CRIES = /^(?:[aeiouy]+|(?:[aeiou]+h+)+|la+|na+|da+|h[aeiouy]+|w?oah?|a+y+|m+|ye+a+h?|yo+|uh|hm+|ba+by|ok(?:ay)?|x)$/;
 const LANG_CODES = new Set(Object.keys(LANGS)), fnOf = new Map<string, Set<string>>();
-const everyday = (code: string) => { let s = fnOf.get(code); if (!s) fnOf.set(code, (s = new Set((LANGS[code].fn ?? '').split(/\s+/).map(w => key(w))))); return s; };
+const everyday = (code: string) => { let s = fnOf.get(code); if (!s) fnOf.set(code, (s = new Set((LANGS[code]?.fn ?? EXTRA_STOP[code] ?? '').split(/\s+/).filter(Boolean).map(w => key(w))))); return s; };
 const plainKey = (t: string) => { const k = key(t); return /^[\x00-\x7f]*$/.test(k) || !/[a-z]/.test(k) ? k : k.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
 const isEveryday = (code: string, t: string) => { const s = everyday(code), k = key(t); return s.has(k) || s.has(plainKey(t)); };
 
-/** Which picture words to trust for a Latin-letter language, so an English line never reads a Spanish or Tamil word into itself. */
-const PICTURES_OF: Record<string, string[]> = { en: ['en'], es: ['es'], pt: ['pt', 'es'], fr: ['fr'], it: ['it', 'es', 'pt', 'fr'], de: ['de'], tr: ['tr'], id: ['id'], 'hi-latn': ['hi-latn'], 'ar-latn': ['ar-latn'], 'ko-latn': ['ko-latn'], 'ja-latn': ['ko-latn'], ur: ['ur'], ar: ['ar'] };
+/** Which picture words to trust for each language group (covers all 47 built-in icon dictionaries). */
+const PICTURES_OF: Record<string, string[]> = {
+  en: ['en'], es: ['es'], pt: ['pt', 'es'], fr: ['fr'], it: ['it', 'es', 'pt', 'fr'], de: ['de'], tr: ['tr'], id: ['id'],
+  nl: ['nl'], sv: ['sv'], da: ['da'], nb: ['nb'], fi: ['fi'], pl: ['pl'], cs: ['cs'], fil: ['fil'], vi: ['vi'], sw: ['sw'],
+  'hi-latn': ['hi-latn'], 'ar-latn': ['ar-latn'], 'ko-latn': ['ko-latn'], 'ja-latn': ['ko-latn'],
+  ar: ['ar'], ur: ['ur'], fa: ['fa'], hi: ['hi'], mr: ['mr', 'hi'], bn: ['bn'], pa: ['pa'], gu: ['gu'], or: ['or'],
+  ta: ['ta'], te: ['te'], kn: ['kn'], ml: ['ml'], si: ['si'], he: ['he'], el: ['el'], ru: ['ru'], uk: ['uk'],
+  th: ['th'], lo: ['lo'], km: ['km'], my: ['my'], ko: ['ko'], ja: ['ja'], zh: ['zh'],
+};
 const TABLE: Icon[] = ICONS.map(([id, d]) => ({ id, d })), byId = new Map(TABLE.map(i => [i.id, i])), pics = new Map<string, Matcher>(), picSeen = new Map<string, Icon | null>();
 function picture(text: string, code: string): Icon | null {
   const groups = PICTURES_OF[code] ?? (code.endsWith('-latn') ? ['dra-latn'] : null); if (!groups) return iconFor(text);
   const id = code + ' ' + text, hit = picSeen.get(id); if (hit !== undefined) return hit;
-  let m = pics.get(code); if (!m) pics.set(code, (m = new Matcher(Object.fromEntries(groups.map(g => [g, WORDS[g]])))));
+  let m = pics.get(code); if (!m) pics.set(code, (m = new Matcher(Object.fromEntries(groups.filter(g => WORDS[g]).map(g => [g, WORDS[g]])))));
   const k = bare(text), n = k ? m.find(k) : -1, r = n >= 0 ? TABLE[n] : null; if (picSeen.size > 20000) picSeen.clear(); picSeen.set(id, r); return r;
 }
 
-/** Song language(s) per script, best first, from everyday words and the tag that came with the lyrics. */
+/** Song language(s) per script, best first, from everyday words, distinctive letters, and the tag that came with the lyrics. */
 export interface Tongue { /** share of each Latin-letter language in the song */ latin: Map<string, number>; pick: Record<string, string>; /** the song's own language typed in Latin letters: "Marana mass" in a Tamil song */ home?: string }
 export function tongueOf(song: Pick<Song, 'words' | 'lang'>): Tongue {
-  const latin = new Map<string, number>(), pick: Record<string, string> = {}, tag = (song.lang || '').toLowerCase().split(/[-_]/)[0], count: Record<string, Map<string, number>> = {}, times = new Map<string, [Word, number]>();
+  const latin = new Map<string, number>(), pick: Record<string, string> = {}, rawTag = (song.lang || '').toLowerCase().split(/[-_]/)[0], tag = TAG_ALIAS[rawTag] ?? rawTag, count: Record<string, Map<string, number>> = {}, times = new Map<string, [Word, number]>();
   let kana = 0;
   for (const w of song.words) { if (w.script === 'kana') kana++; const o = times.get(w.text); if (o) o[1]++; else times.set(w.text, [w, 1]); }
   for (const [w, n] of times.values()) {
     const set = SHARE[w.script]; if (!set || w.script === 'han' || (w.script === 'latin' && CRIES.test(key(w.text)))) continue; const m = (count[w.script] ??= new Map());
     const has = set.filter(c => isEveryday(c, w.text)); for (const c of has) m.set(c, (m.get(c) ?? 0) + (n ** 0.6 * (w.script === 'latin' && w.text.length < 3 ? 0.5 : 1)) / has.length ** 1.5); // a hook sung forty times is still one word
+    for (const c of set) { const re = EXTRA_CHARS[c]; if (re?.test(w.text)) m.set(c, (m.get(c) ?? 0) + 1.8 * Math.min(3, n ** 0.5)); }
   }
   for (const s in count) {
-    const m = count[s]; for (const c of SHARE[s]) if (tag && (c === tag || c === `${tag}-latn` || (c === 'hi-latn' && /^(?:pa|ur)$/.test(tag)))) m.set(c, (m.get(c) ?? 0) * 1.3 + 1.6);
+    const m = count[s]; for (const c of SHARE[s]) if (tag && (c === tag || c === `${tag}-latn` || (c === 'hi-latn' && /^(?:pa|ur|gu|bn|mr|ne)$/.test(tag)))) m.set(c, (m.get(c) ?? 0) * 1.3 + 1.6);
     if (s === 'latin' && song.words.length > 20) m.set('en', (m.get('en') ?? 0) + 1); // a few stray words are most likely English
     const sum = [...m.values()].reduce((a, b) => a + b, 0) || 1, best = [...m].sort((a, b) => b[1] - a[1]);
     if (best[0]) pick[s] = best[0][0]; if (s === 'latin') for (const [c, n] of best) if (n / sum > 0.06 && (n >= 3 || c === best[0][0])) latin.set(c, n / sum);
   }
-  pick.han = kana || tag === 'ja' ? 'ja' : 'zh'; pick.devanagari ??= 'hi'; pick.arabic ??= 'ar';
+  pick.han = kana || tag === 'ja' ? 'ja' : 'zh'; pick.devanagari ??= tag === 'mr' ? 'mr' : 'hi'; pick.arabic ??= tag === 'fa' ? 'fa' : tag === 'ur' ? 'ur' : 'ar'; pick.cyrillic ??= tag === 'uk' ? 'uk' : 'ru';
   const seen = new Map<string, number>(); for (const [w, n] of times.values()) { const c = (ONLY[w.script] ?? pick[w.script]) + '-latn'; if (w.script !== 'latin' && LANG_CODES.has(c)) seen.set(c, (seen.get(c) ?? 0) + n); }
   return { latin, pick, home: [...seen].sort((a, b) => b[1] - a[1])[0]?.[0] };
 }
 /** Languages to try for the Latin-letter words of one line. */
 function latinFor(words: Word[], t: Tongue): string[] {
   const score = new Map<string, number>();
-  for (const w of words) if (w.script === 'latin' && !CRIES.test(key(w.text))) for (const c of t.latin.keys()) if (isEveryday(c, w.text)) score.set(c, (score.get(c) ?? 0) + 1);
+  for (const w of words) if (w.script === 'latin' && !CRIES.test(key(w.text))) for (const c of t.latin.keys()) if (isEveryday(c, w.text) || EXTRA_CHARS[c]?.test(w.text)) score.set(c, (score.get(c) ?? 0) + 1);
   for (const [c, p] of t.latin) score.set(c, (score.get(c) ?? 0) + p * 1.8);
   // Only a clear run of another tongue switches the line; English mixes in anywhere.
   const main = [...t.latin].sort((a, b) => b[1] - a[1])[0]?.[0]; for (const [c, p] of t.latin) if (c !== main && c !== 'en' && (p < 0.12 || (score.get(c) ?? 0) < (score.get(main!) ?? 0) + 1.5)) score.delete(c);

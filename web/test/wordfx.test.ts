@@ -31,4 +31,46 @@ it('builds deterministic shattering, burning, flying, and Hindi/Punjabi word ani
   expect(a.some(x => x.kind === 'fly')).toBe(true);
   expect(a.some(x => x.kind === 'burn')).toBe(true);
   expect(a.some(x => x.kind === 'freeze' || x.kind === 'melt')).toBe(true);
+  expect(a.every(x => !('text' in x))).toBe(true);
+});
+
+it('allows multiple distinct special words in a long line when spaced apart', () => {
+  const song = buildSong({
+    title: 'Multi Cue',
+    artist: 'Test',
+    duration: 24,
+    sync: 'line',
+    lines: [
+      { text: 'Cold ice will freeze then slowly melt under the golden crown', start: 0, end: 8 },
+      { text: 'Forever sailing on a boat through the rainbow rain', start: 9, end: 17 },
+    ],
+  });
+  const fx = buildWordFx(song);
+  expect(fx.length).toBeGreaterThanOrEqual(3);
+  expect(fx.every((e, i) => i === 0 || e.t0 - fx[i - 1].t0 >= 1.25)).toBe(true);
+});
+
+it('matches special word animations across additional global scripts and languages', () => {
+  const samples: [string, string, string[]][] = [
+    ['vi', 'Lửa cháy trong mưa', ['burn', 'rain']],
+    ['pl', 'Ogień i deszcz tej nocy', ['burn', 'rain', 'moon']],
+    ['nl', 'Ik zie de regen en het vuur', ['rain', 'burn']],
+    ['sv', 'Eld och regn i natt', ['burn', 'rain', 'moon']],
+    ['fa', 'آتش و باران در شب', ['burn', 'rain', 'moon']],
+    ['uk', 'Вогонь і дощ у ночі', ['burn', 'rain', 'moon']],
+    ['el', 'φωτιά και βροχή', ['burn', 'rain']],
+    ['he', 'אש וגשם', ['burn', 'rain']],
+  ];
+  for (const [lang, text, want] of samples) {
+    const song = buildSong({
+      title: lang,
+      artist: 'Test',
+      duration: 8,
+      lang,
+      sync: 'line',
+      lines: [{ text, start: 0, end: 6 }],
+    });
+    const fx = buildWordFx(song);
+    expect(fx.some(x => want.includes(x.kind)), `${lang}: ${text} -> ${fx.map(x => x.kind).join(',')}`).toBe(true);
+  }
 });
