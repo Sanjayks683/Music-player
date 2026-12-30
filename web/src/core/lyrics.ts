@@ -11,21 +11,24 @@ export interface LrcHit { id: number; trackName: string; artistName: string; alb
 export type ScriptPref = 'auto' | 'native' | 'latin';
 
 const API = 'https://lrclib.net/api';
-const NOISE = /\s*[([{][^)\]}]*\b(?:feat|ft|featuring|with|from|official|video|audio|lyrics?|lyrical|remaster(?:ed)?|version|live|hd|hq|4k|8k|soundtrack|ost|film|movie|visuali[sz]er|mv|m\/v|explicit|clean|deluxe|edit|mix|remix|bonus|full song|teaser|slowed|reverb)\b[^)\]}]*[)\]}]/giu;
-const TAIL = /\s+[-–—]\s+(?:from\b.*|(?:\d{4}\s+)?remaster(?:ed)?.*|live\b.*|single\b.*|radio edit.*|.*\bversion|bonus track.*|official\b.*|lyrical?\b.*|.*\bsoundtrack.*)$/iu;
+const NOISE = /\s*[([{][^)\]}]*\b(?:feat|ft|featuring|with|from|official|video|audio|lyrics?|lyrical|remaster(?:ed)?|version|live|hd|hq|4k|8k|soundtrack|ost|film|movie|visuali[sz]er|mv|m\/v|explicit|clean|deluxe|edit|mix|remix|bonus|full song|teaser|slowed|reverb|prod\.?|punjabi|latest|new)\b[^)\]}]*[)\]}]/giu;
+const TAIL = /\s+[-–—]\s+(?:from\b.*|(?:\d{4}\s+)?remaster(?:ed)?.*|live\b.*|single\b.*|radio edit.*|.*\bversion|bonus track.*|official\b.*|lyrical?\b.*|.*\bsoundtrack.*|.*\bpunjabi.*)$/iu;
 
 export const cleanTitle = (s: string) => {
   const c = s.replace(NOISE, '').replace(TAIL, '').replace(/\s+(?:feat|ft)\.?\s.*$/iu, '').replace(/\s*[|｜].*$/u, '').replace(/(?:\s+official)?(?:\s+(?:music|lyric(?:al)?|full))?\s+(?:video|audio)(?:\s+song)?\s*$/iu, '').trim();
   return c || s.trim();
 };
-export const firstArtist = (s: string) => s.replace(/\s*-\s*Topic$/i, '').split(/\s*(?:,|;|&|\/|\bfeat\.?|\bft\.?|\bfeaturing\b|\bwith\b|\bx\b|、|·|•)\s*/iu)[0].trim() || s.trim();
+export const firstArtist = (s: string) => s.replace(/\s*-\s*Topic$/i, '').split(/\s*(?:,|;|&|\/|\bfeat\.?|\bft\.?|\bfeaturing\b|\bwith\b|\bx\b|×|、|·|•)\s*/iu)[0].trim() || s.trim();
 
 export const fold = (s: string) => s.normalize('NFKD').replace(/\p{M}+/gu, m => (/[\u0300-\u036f]/.test(m) ? '' : m)).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
+const compact = (s: string) => fold(s).replace(/ /g, '');
 /** 0..1 similarity from shared character pairs; works for any script. */
 export function similar(a: string, b: string): number {
   const x = fold(a), y = fold(b); if (!x || !y) return 0; if (x === y) return 1;
-  const grams = (s: string) => { const m = new Map<string, number>(); const c = [...s.replace(/ /g, '')]; if (c.length === 1) m.set(c[0], 1); for (let i = 0; i < c.length - 1; i++) { const g = c[i] + c[i + 1]; m.set(g, (m.get(g) ?? 0) + 1); } return m; };
-  const p = grams(x), q = grams(y); let hit = 0, n = 0;
+  const cx = x.replace(/ /g, ''), cy = y.replace(/ /g, '');
+  if (cx && cx === cy) return 0.98;
+  const grams = (s: string) => { const m = new Map<string, number>(); const c = [...s]; if (c.length === 1) m.set(c[0], 1); for (let i = 0; i < c.length - 1; i++) { const g = c[i] + c[i + 1]; m.set(g, (m.get(g) ?? 0) + 1); } return m; };
+  const p = grams(cx), q = grams(cy); let hit = 0, n = 0;
   for (const [g, k] of p) { hit += Math.min(k, q.get(g) ?? 0); n += k; } for (const k of q.values()) n += k;
   const dice = (2 * hit) / (n || 1);
   return Math.max(dice, x.length > 3 && y.length > 3 && (` ${x} `.includes(` ${y} `) || ` ${y} `.includes(` ${x} `)) ? 0.85 : 0);
@@ -42,9 +45,14 @@ export const hasText = (h: LrcHit) => hasBody(h) || !!(h.hasSyncedLyrics || h.ha
 
 export function scoreHit(h: LrcHit, t: TrackInfo, pref: ScriptPref = 'auto'): number {
   const ch = cleanTitle(h.trackName), ct = cleanTitle(t.title);
-  const title = Math.max(similar(ch, ct), similar(h.trackName, t.title));
-  const arts = t.artist.split(/\s*(?:,|;|&|\/|、|·|•)\s*/u).filter(Boolean);
-  const artist = Math.max(similar(h.artistName, t.artist), ...arts.map(a => similar(h.artistName, a)), 0);
+  const title = Math.max(similar(ch, ct), similar(h.trackName, t.title), similar(compact(ch), compact(ct)));
+  const arts = t.artist.split(/\s*(?:,|;|&|\/|×|、|·|•)\s*/u).filter(Boolean);
+  const hArts = h.artistName.split(/\s*(?:,|;|&|\/|×|、|·|•)\s*/u).filter(Boolean);
+  let artist = Math.max(similar(h.artistName, t.artist), ...arts.map(a => similar(h.artistName, a)), ...hArts.flatMap(ha => arts.map(a => similar(ha, a))), 0);
+  if (scriptOf(h.artistName) !== scriptOf(t.artist)) {
+    const rhA = romanTitle(firstArtist(h.artistName)), rtA = romanTitle(firstArtist(t.artist));
+    if (rhA && rtA) artist = Math.max(artist, similar(rhA, rtA));
+  }
   const dd = t.duration > 0 ? Math.abs(h.duration - t.duration) : 3;
   // Titles in different scripts: romanize and compare phonetically when possible; only lean on artist+exact length for scripts that cannot be romanized (e.g. Hanzi).
   const cross = scriptOf(ch) !== scriptOf(ct);
@@ -54,7 +62,9 @@ export function scoreHit(h: LrcHit, t: TrackInfo, pref: ScriptPref = 'auto'): nu
     titleOk = rh && rt ? Math.max(title, similar(rh, rt)) : Math.max(title, artist > 0.7 && dd <= 1.5 ? 0.55 : 0);
   }
   let s = titleOk * 40 + artist * 28;
-  s += dd <= 1.5 ? 28 : dd <= 3 ? 20 : dd <= 6 ? 8 : dd <= 12 ? -6 : dd <= 25 ? -22 : -44;
+  // Singles vs music-video/album masters (especially Punjabi/Hindi releases) often differ by 3–10s.
+  const strongPair = titleOk >= 0.84 && artist >= 0.7;
+  s += dd <= 1.5 ? 28 : dd <= 3 ? 20 : dd <= 6 ? (strongPair ? 14 : 8) : dd <= 10 ? (strongPair ? 6 : -4) : dd <= 12 ? -6 : dd <= 25 ? -22 : -44;
   if (t.album && h.albumName && similar(cleanTitle(h.albumName), cleanTitle(t.album)) >= 0.72) s += 6;
   if (!hasText(h)) s -= 45; else { if (h.hasWordSync) s += 6; if (h.syncedLyrics || h.lyricsfile || h.hasSyncedLyrics || h.hasLyricsfile) s += 12; else s -= 24; }
   if (titleOk < 0.35) s -= 40; if (artist < 0.2) s -= !(t.duration > 0) ? 36 : dd > 3 ? 36 : 26;
@@ -63,8 +73,8 @@ export function scoreHit(h: LrcHit, t: TrackInfo, pref: ScriptPref = 'auto'): nu
 }
 export const ACCEPT = 58;
 
-/** One question to the service. Gives up after a while: a dead network can keep a request hanging for minutes. */
-export async function ask<T>(path: string, params: Record<string, string>, signal?: AbortSignal, limit = 15e3): Promise<{ status: number; data: T | null; /** seconds the service wants to be left alone */ rest: number }> {
+/** One question to the service. Gives up quickly so slow endpoints never freeze song transitions. */
+export async function ask<T>(path: string, params: Record<string, string>, signal?: AbortSignal, limit = 5500): Promise<{ status: number; data: T | null; /** seconds the service wants to be left alone */ rest: number }> {
   signal?.throwIfAborted(); const c = new AbortController(), stop = () => c.abort(signal!.reason), t = setTimeout(() => c.abort(new Error('no answer')), limit); signal?.addEventListener('abort', stop);
   const qs = new URLSearchParams(params).toString();
   try { const r = await fetch(`${API}/${path}${qs ? `?${qs}` : ''}`, { signal: c.signal }); return { status: r.status, data: r.ok ? ((await r.json()) as T) : null, rest: parseInt(r.headers.get('retry-after') ?? '') || 0 }; } finally { clearTimeout(t); signal?.removeEventListener('abort', stop); }
@@ -72,13 +82,13 @@ export async function ask<T>(path: string, params: Record<string, string>, signa
 async function get<T>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T | null> {
   // "Online" can be wrong, "offline" is not.
   if (globalThis.navigator?.onLine === false) throw new Error('offline');
-  for (let tryNo = 0; tryNo < 3; tryNo++) {
+  for (let tryNo = 0; tryNo < 2; tryNo++) {
     try {
       const r = await ask<T>(path, params, signal);
       if (r.data !== null || r.status === 404) return r.data;
       if (r.status !== 429 && r.status < 500) return null;
-    } catch (e) { if (signal?.aborted) throw e; if (tryNo === 2) throw e; }
-    await new Promise(r => setTimeout(r, 500 * 2 ** tryNo));
+    } catch (e) { if (signal?.aborted) throw e; if (tryNo === 1) throw e; }
+    await new Promise(r => setTimeout(r, 250 * 2 ** tryNo));
   }
   throw new Error('lyrics service unavailable');
 }
@@ -91,8 +101,9 @@ export async function hydrateHit(h: LrcHit, signal?: AbortSignal, fetcher: typeo
 }
 
 /** Every plausible match, best first. Used by automatic lookup and the "choose lyrics" sheet. */
-export async function findLyrics(t: TrackInfo, pref: ScriptPref = 'auto', signal?: AbortSignal, fetcher: typeof get = get): Promise<{ hit: LrcHit; score: number }[]> {
+export async function findLyrics(t: TrackInfo, pref: ScriptPref = 'auto', signal?: AbortSignal, fetcher: typeof get = get, onFast?: (hits: { hit: LrcHit; score: number }[]) => void): Promise<{ hit: LrcHit; score: number }[]> {
   const title = cleanTitle(t.title), artist = firstArtist(t.artist), seen = new Map<number, LrcHit>();
+  let emittedFast = false;
   const add = (hs: LrcHit[] | LrcHit | null) => {
     for (const h of Array.isArray(hs) ? hs : hs ? [hs] : []) if (h?.id) {
       const prev = seen.get(h.id);
@@ -101,21 +112,39 @@ export async function findLyrics(t: TrackInfo, pref: ScriptPref = 'auto', signal
     }
   };
   const rank = (info = t) => [...seen.values()].map(hit => ({ hit, score: scoreHit(hit, info, pref) })).sort((a, b) => b.score - a.score);
-  const first = [
-    fetcher<LrcHit[]>('v2/search', { track_name: title, artist_name: artist }, signal),
-    fetcher<LrcHit[]>('search', { track_name: title, artist_name: artist }, signal),
+  const maybeEmit = () => {
+    if (!onFast || emittedFast) return;
+    const r = rank();
+    if (r.length && r[0].score >= ACCEPT && hasBody(r[0].hit)) { emittedFast = true; onFast(r); }
+  };
+  const first: Promise<LrcHit[] | null>[] = [
+    fetcher<LrcHit[]>('v2/search', { track_name: title, artist_name: artist }, signal).then(v => { add(v); maybeEmit(); return v; }),
+    fetcher<LrcHit[]>('search', { track_name: title, artist_name: artist }, signal).then(v => { add(v); maybeEmit(); return v; }),
   ];
-  if (t.duration > 0 && t.artist) first.push(fetcher<LrcHit>('get', { track_name: t.title, artist_name: t.artist, album_name: t.album ?? '', duration: String(Math.round(t.duration)) }, signal).then(h => (h ? [h] : [])));
+  if (t.duration > 0 && t.artist) first.push(fetcher<LrcHit>('get', { track_name: t.title, artist_name: t.artist, album_name: t.album ?? '', duration: String(Math.round(t.duration)) }, signal).then(h => { const arr = h ? [h] : []; add(arr); maybeEmit(); return arr; }));
   const res = await Promise.allSettled(first);
   if (res.every(r => r.status === 'rejected')) throw (res[0] as PromiseRejectedResult).reason;
-  res.forEach(r => r.status === 'fulfilled' && add(r.value));
   let best = rank();
-  // Film songs list the composer first and the singer later, or the other way round: ask for each of them.
-  const others = [...new Set(t.artist.split(/\s*(?:,|;|&|\/|、|·|•)\s*/u).map(firstArtist))].filter(a => a && a !== artist).slice(0, 3);
-  if (others.length && (!best.length || best[0].score < 92)) { (await Promise.allSettled(others.map(a => fetcher<LrcHit[]>('search', { track_name: title, artist_name: a }, signal)))).forEach(r => r.status === 'fulfilled' && add(r.value)); best = rank(); }
+  // Film & Punjabi songs list composer/featured singers in varying order: ask for each artist separately.
+  const others = [...new Set(t.artist.split(/\s*(?:,|;|&|\/|×|、|·|•)\s*/u).map(firstArtist))].filter(a => a && a !== artist).slice(0, 3);
+  if (others.length && (!best.length || best[0].score < 92)) {
+    (await Promise.allSettled(others.map(a => fetcher<LrcHit[]>('search', { track_name: title, artist_name: a }, signal)))).forEach(r => r.status === 'fulfilled' && add(r.value));
+    best = rank();
+    maybeEmit();
+  }
   if (!best.length || best[0].score < ACCEPT + 14) {
-    add(await fetcher<LrcHit[]>('search', { q: `${title} ${artist}`.trim() }, signal)); best = rank();
-    if (!best.length || best[0].score < ACCEPT) { add(await fetcher<LrcHit[]>('search', { track_name: title }, signal)); best = rank(); }
+    const qRes = await Promise.allSettled([
+      fetcher<LrcHit[]>('search', { q: `${title} ${artist}`.trim() }, signal),
+      fetcher<LrcHit[]>('search', { track_name: title }, signal),
+    ]);
+    qRes.forEach(r => r.status === 'fulfilled' && add(r.value));
+    best = rank();
+    maybeEmit();
+  }
+  // Retry once with spaces collapsed in the artist (e.g. "Sidhu Moose Wala" vs "Moosewala") if still unmatched.
+  if ((!best.length || best[0].score < ACCEPT) && /\s/.test(artist)) {
+    const tight = await fetcher<LrcHit[]>('search', { q: `${title} ${artist.replace(/\s+/g, '')}` }, signal).catch(() => null);
+    if (tight) { add(tight); best = rank(); maybeEmit(); }
   }
   // Video apps report "Artist - Song" as the title and a channel as the artist.
   const m = cleanTitle(t.title).match(/^(.{2,}?)\s+[-–—:]\s+(.{2,})$/u);
@@ -138,7 +167,7 @@ export async function findLyrics(t: TrackInfo, pref: ScriptPref = 'auto', signal
 export async function searchCatalog(query: string, signal?: AbortSignal, limit = 16): Promise<LrcHit[]> {
   const q = query.trim();
   if (!q) return [];
-  const res = await ask<LrcHit[]>('search', { q }, signal, 10e3);
+  const res = await ask<LrcHit[]>('search', { q }, signal, 8e3);
   if (!Array.isArray(res.data)) return [];
   const byTrack = new Map<string, LrcHit>();
   for (const h of res.data) {
@@ -201,7 +230,7 @@ export async function lyricsFor(t: TrackInfo, pref: ScriptPref, signal?: AbortSi
   const mine = !!spare && !!(near!.rec.f & 3), sure = !!spare && !o.fresh && near!.trust === 3 && (mine ? near!.same : near!.exact && (near!.rec.p ?? 'auto') === pref); if (sure && (mine || near!.words)) return spare!;
   // Saved after the service last said no: that answer is out of date.
   const newer = spare && near!.trust > 1 && near!.rec.at > (saved?.none ?? 0);
-  if (saved?.none && !newer && Date.now() - saved.none < 6 * 3600e3) return { song: fallbackSong(t), offset, status: 'none' };
+  if (saved?.none && !newer && Date.now() - saved.none < 20 * 60e3) return { song: fallbackSong(t), offset, status: 'none' };
   // The right song in the other script beats no song.
   if (!spare && saved?.hit) { const s = songFromHit(saved.hit, t); if (s) spare = { song: s, offset, status: 'found', hit: saved.hit }; }
   const sound = !!spare && !o.fresh && (!near || near.trust > 1); if (sound) { signal?.throwIfAborted(); o.early?.(spare!); }
@@ -211,7 +240,14 @@ export async function lyricsFor(t: TrackInfo, pref: ScriptPref, signal?: AbortSi
     const v = at.now, offset = v?.offset ?? shift, song = !at.given ? null : v!.text ? songFromText(v!.text, t) : songFromHit(v!.hit!, t); return { offset, given: song && { song, offset, status: 'found', hit: v!.text ? undefined : v!.hit } };
   };
   try {
-    const all = await findLyrics(t, pref, signal);
+    let sentEarly = !!sound;
+    const all = await findLyrics(t, pref, signal, get, fastHits => {
+      if (sentEarly || !o.early || signal?.aborted) return;
+      for (const { hit } of fastHits.filter(x => x.score >= ACCEPT).slice(0, 3)) {
+        const s = songFromHit(hit, t);
+        if (s) { sentEarly = true; o.early({ song: s, offset, status: 'found', hit }); break; }
+      }
+    });
     for (const { hit } of all.filter(x => x.score >= ACCEPT).slice(0, 5)) { const song = songFromHit(hit, t); if (song) { signal?.throwIfAborted(); /* No better than what is on stage already: leave that there. */ const stay = sure && spare!.hit && spare!.song.sync === 'line' && song.sync !== 'word', now = stay ? spare! : { song, hit, offset: 0 }, { offset, given } = await put({ hit: now.hit, pref, at: Date.now() }, now.offset); return given ?? { song: now.song, offset, status: 'found', hit: now.hit }; } }
     if (all.some(x => x.hit.instrumental && x.score >= ACCEPT - 45)) return { song: fallbackSong(t), offset, status: 'instrumental' };
     if (sound) return spare!;
