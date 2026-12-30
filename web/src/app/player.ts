@@ -11,12 +11,15 @@ import { Gloss } from './gloss';
 import { Offline } from './offline';
 import { loadRecentThemes, planSmartTimeline, recordRecentThemes, smartSlotAt, type SmartTimeline } from './director';
 import { store, type Settings } from './settings';
-import { makeSource, type Media, type Perms, type Track } from './source';
+import { loadRecents, recordRecent, type RecentTrack } from './recents';
+import { makeSource, type Media, type Perms, type SpotifyAccountState, type SpotifyHome, type SpotifyResults, type Track } from './source';
 
 export type LyricStatus = 'idle' | 'loading' | 'found' | 'none' | 'offline' | 'instrumental';
 export class Player extends EventTarget {
   readonly source = makeSource(); media: Media | null = null; song: Song | null = null; status: LyricStatus = 'idle'; hit?: LrcHit; offset = 0; bt = false;
   perms: Perms = { listener: false, overlay: false, audio: false, library: false, notifications: false, battery: false }; battery = { level: -1, charging: false }; library: Track[] = []; img: ImageBitmap | null = null; colors: Colors = DEFAULT_COLORS;
+  spotifyState: SpotifyAccountState = { connected: false, clientId: '', redirectUri: 'afterglow-spotify://callback', displayName: '', busy: false, error: '' };
+  spotifyHome: SpotifyHome | null = null; spotifyResults: SpotifyResults | null = null; recents: RecentTrack[] = loadRecents();
   private trackId = ''; private album = ''; private triedAt = 0; private artId = ''; private ctl?: AbortController; private lookedUpWith = 0;
   /** Smart shuffle timeline for this song; null while the person's manual pick rules. */
   smartPlan: SmartTimeline | null = null; private onStage = ''; reason = ''; private prefetched = '';
@@ -37,6 +40,9 @@ export class Player extends EventTarget {
     this.source.start({
       media: m => void this.onMedia(m), spectrum: b => this.stage.beats.feed(b), perms: p => { this.perms = p; this.say(); }, battery: b => { this.battery = b; this.say(); }, library: t => { this.library = t; this.say('library'); }, notch: n => { this.stage.setNotch(n); const r = document.documentElement.style; r.setProperty('--nt', n && n.y < 4 && n.w > n.h ? n.h + 'px' : '0px'); r.setProperty('--nl', n && n.x < 4 && n.h > n.w ? n.w + 'px' : '0px'); },
       translated: t => this.gloss.answer(t), translator: t => this.gloss.tongues(t), queue: q => this.offline.queue(q.tracks), shared: s => this.offline.shared(s.text, s.name),
+      spotify: s => { const was = this.spotifyState.connected; this.spotifyState = s; this.say('spotify'); if (s.connected && !was) this.send('spotifyHome'); if (!s.connected) this.spotifyHome = null; },
+      spotifyHome: h => { this.spotifyHome = h; this.say('spotifyHome'); },
+      spotifyResults: r => { this.spotifyResults = r; this.say('spotifyResults'); },
       visible: on => { this.offline.visible(on); if (on) store.reload(); on ? this.stage.run() : this.stage.pause(); this.say(); },
     });
     this.stage.run();
@@ -66,6 +72,7 @@ export class Player extends EventTarget {
     if (!m) { this.trackId = this.album = this.artId = ''; if (this.img) { this.img = null; this.stage.setCover(null); this.recolor(); } this.ctl?.abort(); this.stage.setTrack(null); this.stage.clock.sync(0, false, 1, 0, true); this.song = null; this.smartPlan = null; this.reason = ''; this.status = 'idle'; this.gloss.follow(null); void this.stage.setSong(null); this.say(); return; }
     // The album often comes late; that is still the same song.
     const id = `${m.title}|${m.artist}`, fresh = id !== this.trackId || (!!m.album && !!this.album && m.album !== this.album); this.trackId = id; this.album = m.album || (fresh ? '' : this.album);
+    if (fresh && m.title) this.recents = recordRecent({ title: m.title, artist: m.artist, album: m.album, duration: m.duration, art: m.art });
     const force = m.snap !== undefined ? m.snap : (fresh || m.playing !== this.stage.clock.playing || Math.abs((m.speed || 1) - this.stage.clock.speed) > 0.01);
     this.stage.clock.sync(m.pos, m.playing, m.speed || 1, (m.ageMs || 0) / 1000, force);
     this.stage.setTrack({ title: m.title, artist: m.artist, album: m.album, duration: m.duration });
@@ -79,8 +86,8 @@ export class Player extends EventTarget {
     quiet &&= this.status !== 'loading'; this.ctl?.abort(); const ctl = (this.ctl = new AbortController()), t = this.track!; this.lookedUpWith = m.duration; this.triedAt = Date.now(); if (!quiet) { this.hit = undefined; this.offset = 0; }
     if (m.song) return this.setSong(m.song, 'found');
     if (!quiet) { this.status = 'loading'; this.song = null; this.smartPlan = null; this.reason = ''; this.gloss.follow(null); void this.stage.setSong(null); this.say(); }
-    // Keep the screen alive if the lookup is slow.
-    const wait = setTimeout(() => { if (this.status === 'loading' && !ctl.signal.aborted) void this.stage.setSong(fallbackSong(t)); }, 900);
+    // Keep the screen alive immediately if the lookup takes more than a moment.
+    const wait = setTimeout(() => { if (this.status === 'loading' && !ctl.signal.aborted) void this.stage.setSong(fallbackSong(t)); }, 350);
     // The same lyrics once more, from the service or for the length that is known now: leave the stage alone.
     const show = (r: Found) => { const same = r.status === 'found' && this.status === 'found' && !!r.hit && r.hit.id === this.hit?.id && r.song.sync !== 'none' && this.song?.title === r.song.title; this.hit = r.hit; this.offset = r.offset; if (same) this.stage.offset = this.offset + store.s.latency; else this.setSong(r.song, r.status); };
     try { const r = await lyricsFor(t, store.s.script, ctl.signal, { fresh, early: r => { if (!ctl.signal.aborted && !quiet) show(r); } }); if (ctl.signal.aborted || (quiet && r.status !== 'found' && this.status !== 'offline')) return; show(r); } catch { /* a newer track took over */ } finally { clearTimeout(wait); }
