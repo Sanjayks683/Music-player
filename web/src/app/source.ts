@@ -9,7 +9,18 @@ export interface Perms { listener: boolean; overlay: boolean; audio: boolean; li
 export interface Tongues { all: string[]; have: string[]; busy: string[]; /** those of `busy` that wait for a network they may use */ waiting: string[]; /** MB to download, MB on the tablet */ sizes: Record<string, [number, number]>; /** last attempt went wrong */ errors: Record<string, 'space' | 'failed'> }
 export interface Translated { id: number; from: string; to: string; lines: (string | null)[]; done: boolean; error?: 'unsupported' | 'download' | 'failed' }
 export interface Queued { title: string; artist: string; /** 0 if unknown */ duration: number }
-export interface Handlers { translated(t: Translated): void; translator(t: Tongues): void; queue(q: { key: string; tracks: Queued[] }): void; shared(s: { text: string; name: string }): void; media(m: Media | null): void; spectrum(b: Float32Array): void; perms(p: Perms): void; battery(b: { level: number; charging: boolean }): void; library(t: Track[]): void; visible(on: boolean): void; notch(r: { x: number; y: number; w: number; h: number } | null): void }
+export interface SpotifyAccountState { connected: boolean; clientId: string; redirectUri: string; displayName: string; busy: boolean; error: string }
+export interface SpotifyTrack { title: string; artist: string; album: string; duration: number; art: string; uri: string; playedAt?: string }
+export interface SpotifyArtist { name: string; art: string; uri: string }
+export interface SpotifyPlaylist { name: string; owner: string; art: string; uri: string; total: number }
+export interface SpotifyHome { ok: boolean; error?: string; recent?: SpotifyTrack[]; topTracks?: SpotifyTrack[]; topArtists?: SpotifyArtist[]; savedTracks?: SpotifyTrack[]; playlists?: SpotifyPlaylist[]; fetchedAt?: number }
+export interface SpotifyResults { ok: boolean; query: string; error?: string; tracks?: SpotifyTrack[]; playlists?: SpotifyPlaylist[] }
+export interface Handlers {
+  translated(t: Translated): void; translator(t: Tongues): void; queue(q: { key: string; tracks: Queued[] }): void; shared(s: { text: string; name: string }): void;
+  media(m: Media | null): void; spectrum(b: Float32Array): void; perms(p: Perms): void; battery(b: { level: number; charging: boolean }): void;
+  library(t: Track[]): void; visible(on: boolean): void; notch(r: { x: number; y: number; w: number; h: number } | null): void;
+  spotify(s: SpotifyAccountState): void; spotifyHome(h: SpotifyHome): void; spotifyResults(r: SpotifyResults): void;
+}
 export interface Source { readonly native: boolean; start(h: Handlers): void; send(name: string, data?: object): void; /** Players seen so far. */ apps(): { app: string; label: string }[] }
 
 interface Bridge { send(name: string, json: string): void; get(name: string): string }
@@ -21,7 +32,7 @@ class NativeSource implements Source {
     const bands = new Float32Array(32);
     window.__spec = x => { for (let i = 0; i < 32; i++) bands[i] = parseInt(x.substr(i * 2, 2), 16) / 255 || 0; h.spectrum(bands); };
     window.__native = (type, p) => { const v = typeof p === 'string' ? JSON.parse(p) : p; if (type in h) (h as unknown as Record<string, (x: unknown) => void>)[type](type === 'visible' ? (v as { on: boolean }).on : v); };
-    try { const s = JSON.parse(this.b.get('state') || '{}'); if (s.perms) h.perms(s.perms); if (s.battery) h.battery(s.battery); if (s.notch) h.notch(s.notch); h.media(s.media ?? null); } catch { h.media(null); }
+    try { const s = JSON.parse(this.b.get('state') || '{}'); if (s.perms) h.perms(s.perms); if (s.battery) h.battery(s.battery); if (s.notch) h.notch(s.notch); if (s.spotify) h.spotify(s.spotify); h.media(s.media ?? null); } catch { h.media(null); }
     this.send('ready');
   }
   apps() { try { return JSON.parse(this.b.get('apps') || '[]') ?? []; } catch { return []; } }
