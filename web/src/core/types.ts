@@ -152,6 +152,8 @@ export interface Env {
   /** How the tablet is being tilted, each -1..1, smoothed, 0 at rest (it re-centres by itself). x > 0: right edge away from the viewer.
    *  The stage already shifts whole layers with it; read it for real parallax or moving light inside a layer. */
   tilt: { x: number; y: number };
+  /** Deterministic per-song animation DNA (set automatically by Stage when a song loads). */
+  sig?: import('./signature').SongSignature;
 }
 
 export interface RimOptions {
