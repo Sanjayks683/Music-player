@@ -2,7 +2,7 @@
 import { DEMO_COVERS, FIXTURES, demoCover } from '../dev/fixtures';
 import type { Song } from '../core/types';
 
-export interface Media { key: string; title: string; artist: string; album: string; duration: number; pos: number; ageMs: number; speed: number; playing: boolean; app: string; appLabel: string; art: string; volume: number; canSkip: boolean; canSeek: boolean; /** demo only */ song?: Song; image?: () => Promise<ImageBitmap> }
+export interface Media { key: string; title: string; artist: string; album: string; duration: number; pos: number; ageMs: number; speed: number; playing: boolean; app: string; appLabel: string; art: string; volume: number; canSkip: boolean; canSeek: boolean; bt?: boolean; /** demo only */ song?: Song; image?: () => Promise<ImageBitmap> }
 export interface Track { id: number; title: string; artist: string; album: string; duration: number; art: string }
 export interface Perms { listener: boolean; overlay: boolean; audio: boolean; library: boolean; notifications: boolean; battery: boolean }
 /** Which languages the on-device translator can use now. */

@@ -72,21 +72,21 @@ function build(host: HTMLElement, env: Env): RimInstance {
       if (vis <= 0) { if (!hidden) { hidden = true; canvas.style.visibility = 'hidden'; } return; } if (hidden) { hidden = false; canvas.style.visibility = ''; dirty = true; }
       // Even the still mode creeps: one lap of colour in five minutes and a slow breath, so no pixel holds the same light for hours.
       const run = mode === 'sync' ? 0.075 + 0.20 * level : mode === 'default' ? 0.05 + 0.06 * level : mode === 'idle' ? 0.028 : 0.0022, turn = mode === 'sync' ? 0.05 + 0.09 * level : mode === 'default' ? 0.04 : mode === 'idle' ? 0.022 : 0.0034;
-      flow += dt * run * calm; rot = (rot + dt * turn * calm) % 1; bass = approach(bass, f.beat.bass, dt, f.beat.bass > bass ? 0.025 : 0.11); level = approach(level, f.beat.level, dt, 0.2);
+      flow += dt * run * calm; rot = (rot + dt * turn * calm) % 1; bass = approach(bass, f.beat.bass, dt, f.beat.bass > bass ? 0.004 : 0.085); level = approach(level, f.beat.level, dt, f.beat.level > level ? 0.02 : 0.14);
       if (f.seeked) for (const k of bumps) k.age = 9;
-      if (f.beat.onset && sync > 0.2 && f.playing) { const k = bumps[(bi = (bi + 1) % bumps.length)]; k.s = r(); k.age = 0; k.amp = (0.5 + 0.6 * f.beat.bass) * sync; }
+      if (f.beat.onset && sync > 0.2 && f.playing) { const k = bumps[(bi = (bi + 1) % bumps.length)]; k.s = r(); k.age = 0; k.amp = (0.65 + 0.65 * f.beat.bass) * sync; }
       for (const k of bumps) k.age += dt;
       const A = rgb(env.colors.rimA), B = rgb(env.colors.rimB); for (let i = 0; i < 3; i++) { const x = approach(a[i], A[i] / 255, dt, 0.28), y = approach(b[i], B[i] / 255, dt, 0.28); if (Math.abs(x - a[i]) + Math.abs(y - b[i]) > 0.002) dirty = true; a[i] = x; b[i] = y; }
       one = approach(one, o.gradient === 1 ? 1 : 0, dt, 0.2);
       wait += dt; if (!dirty && vis === was && wait < (mode === 'still' ? 1 / 12 : mode === 'idle' ? 1 / 60 - 0.004 : 0)) return; wait = 0; dirty = false;
 
-      const mean = L * (0.0010 + 0.0056 * clamp(o.thickness)), top = L * 0.02, breath = mode === 'still' || !f.playing ? 0.86 + 0.14 * Math.sin((f.now * TAU) / 47) : 1, wake = 0.35 + 0.65 * smooth(vis), glowUp = 1 + 0.35 * bass * sync + 0.18 * f.beat.pulse * sync;
+      const mean = L * (0.0010 + 0.0056 * clamp(o.thickness)), top = L * 0.02, breath = mode === 'still' || !f.playing ? 0.86 + 0.14 * Math.sin((f.now * TAU) / 47) : 1, wake = 0.35 + 0.65 * smooth(vis), glowUp = 1 + 0.42 * bass * sync + 0.34 * f.beat.pulse * sync;
       for (let i = 0; i < N; i++) {
         const s = i / N; let n = 0; for (const w of waves) n += w.amp * Math.sin(TAU * (w.k * (s - flow * w.v)) + w.ph + 0.8 * Math.sin(flow * TAU * 0.21 * w.k));
         let h = 0.10 + 1.62 * smooth(0.5 + n * 0.31) ** 1.25;
         if (!sync) h *= 1.22; else {
-          h *= 1 + 0.45 * bass * sync; const x = Math.abs(((s * 2) % 2) - 1) * 31, j = Math.floor(x), q = x - j; h += sync * 0.36 * Math.max(0, f.beat.bands[j] * (1 - q) + f.beat.bands[Math.min(31, j + 1)] * q - 0.18); // spectrum wrapped round the frame
-          for (const k of bumps) if (k.age < 1.3) { let d = Math.abs(s - k.s); d = Math.min(d, 1 - d); const z = (d - 0.16 * k.age) / (0.024 + 0.03 * k.age); h += k.amp * 1.15 * Math.exp(-z * z) * Math.exp(-k.age / 0.42) * clamp(k.age / 0.05); }
+          h *= 1 + 0.55 * bass * sync + 0.22 * f.beat.pulse * sync; const x = Math.abs(((s * 2) % 2) - 1) * 31, j = Math.floor(x), q = x - j; h += sync * 0.46 * Math.max(0, f.beat.bands[j] * (1 - q) + f.beat.bands[Math.min(31, j + 1)] * q - 0.16); // spectrum wrapped round the frame
+          for (const k of bumps) if (k.age < 1.2) { let d = Math.abs(s - k.s); d = Math.min(d, 1 - d); const z = (d - 0.18 * k.age) / (0.024 + 0.03 * k.age); h += k.amp * 1.25 * Math.exp(-z * z) * Math.exp(-k.age / 0.36) * clamp(k.age / 0.008); }
         }
         const t = Math.min(mean * h * wake, top), c = 0.5 - 0.5 * Math.cos(TAU * (s - rot + 0.035 * Math.sin(TAU * (2 * s + flow * 0.7))));
         tab[i * 4] = t; tab[i * 4 + 1] = (0.72 + 0.34 * Math.min(1.8, t / mean)) * glowUp; tab[i * 4 + 2] = smooth(c * 1.3 - 0.15) * (1 - one); tab[i * 4 + 3] = breath * (one ? 1 - one * 0.32 * (1 - smooth(c)) : 1);

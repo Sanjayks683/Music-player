@@ -5,7 +5,7 @@ import { DEFAULT_COLORS } from '../core/color';
 
 export interface NativeConfig { autoAod: boolean; aodOnlyCharging: boolean; wakeOnPlay: boolean; stopAfterPauseMin: number; beat: boolean; allowApps: string[] | null }
 export interface Settings {
-  theme: string; lyricsOn: boolean; pinned: string[]; /** off = stay with one style, song = verse/chorus/bridge get styles that fit, pinned/all = another one per song */ rotate: 'off' | 'song' | 'pinned' | 'all'; scenery: boolean;
+  theme: string; lyricsOn: boolean; pinned: string[]; /** off = stay with one style, song = smart fit per section, mix = shuffle all styles in one song, pinned/all = another one per song */ rotate: 'off' | 'song' | 'mix' | 'pinned' | 'all'; scenery: boolean;
   cover: string; microdots: string; dim: number;
   matchCover: boolean; text: string; accent: string; bright: string;
   font: string; scale: number;
@@ -13,10 +13,10 @@ export interface Settings {
   clock: 'auto' | 'always' | 'off'; hour24: boolean; shift: boolean;
   quality: Quality; fps: 0 | 60 | 30; reduceMotion: boolean;
   keepAwake: boolean; brightness: number; orientation: 'auto' | 'landscape' | 'portrait';
-  script: ScriptPref; latency: number; native: NativeConfig; welcomed: boolean; titles: boolean; pen: boolean; depth: boolean; sky: boolean; sing: boolean; /** meaning of each line under the lyrics */ gloss: boolean; /** language of that meaning */ glossTo: string; /** fetch translation languages over mobile data too */ glossCell: boolean; /** save lyrics of the songs coming up */ ahead: boolean; /** settings revision, for one-time changes after an update */ rev: number;
+  script: ScriptPref; latency: number; /** Delay live edge light when latency < 0 (Bluetooth audio delay). */ lightDelay: 'auto' | 'match' | 'off'; native: NativeConfig; welcomed: boolean; titles: boolean; pen: boolean; depth: boolean; sky: boolean; sing: boolean; /** meaning of each line under the lyrics */ gloss: boolean; /** language of that meaning */ glossTo: string; /** fetch translation languages over mobile data too */ glossCell: boolean; /** save lyrics of the songs coming up */ ahead: boolean; /** settings revision, for one-time changes after an update */ rev: number;
 }
 export const DEFAULTS: Settings = {
-  theme: 'story', lyricsOn: true, pinned: ['story', 'fisheye-visual', 'record', 'messages'], rotate: 'off', scenery: true,
+  theme: 'story', lyricsOn: true, pinned: ['story', 'fisheye-visual', 'record', 'messages'], rotate: 'song', scenery: true,
   cover: '', microdots: 'bloom', dim: 0.48,
   matchCover: true, text: DEFAULT_COLORS.text, accent: DEFAULT_COLORS.accent, bright: DEFAULT_COLORS.bright,
   font: 'pro', scale: 1,
@@ -24,7 +24,7 @@ export const DEFAULTS: Settings = {
   clock: 'auto', hour24: !/[ap]m/i.test(new Date().toLocaleTimeString()), shift: true,
   quality: 'auto', fps: 0, reduceMotion: false,
   keepAwake: true, brightness: -1, orientation: 'auto',
-  script: 'auto', latency: 0, native: { autoAod: true, aodOnlyCharging: false, wakeOnPlay: false, stopAfterPauseMin: 5, beat: true, allowApps: null }, welcomed: false, titles: true, pen: true, depth: true, sky: true, sing: false, gloss: false, glossTo: 'en', glossCell: false, ahead: true, rev: 2,
+  script: 'auto', latency: 0, lightDelay: 'auto', native: { autoAod: true, aodOnlyCharging: false, wakeOnPlay: false, stopAfterPauseMin: 5, beat: true, allowApps: null }, welcomed: false, titles: true, pen: true, depth: true, sky: true, sing: false, gloss: false, glossTo: 'en', glossCell: false, ahead: true, rev: 3,
 };
 const KEY = 'afterglow.settings';
 type Sub = (s: Settings, changed: Set<keyof Settings>) => void;
@@ -36,6 +36,8 @@ class Store {
   private saved(): Settings { let o: Partial<Settings> = {}; try { const x = JSON.parse(localStorage.getItem(KEY) ?? '{}'); if (x && typeof x === 'object') o = x; } catch { /* fresh start */ }
     // Version 1.1 brought the Story style: show it once to people who already had the app.
     if (o.theme && !o.rev) { o.theme = 'story'; o.pinned = ['story', ...(o.pinned ?? DEFAULTS.pinned).filter(x => x !== 'story')]; o.rev = 2; }
+    // Version 1.4 enables smart auto-fit by default; manual selection still overrides anytime.
+    if (o.rev && o.rev < 3) { if (!o.rotate || o.rotate === 'off') o.rotate = 'song'; o.rev = 3; }
     return { ...DEFAULTS, ...o, rim: { ...DEFAULTS.rim, ...o.rim }, native: { ...DEFAULTS.native, ...o.native } }; }
   set(p: Partial<Settings>) { const ch = new Set(Object.keys(p) as (keyof Settings)[]); this.s = { ...this.s, ...p }; try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch { /* private mode */ } this.subs.forEach(f => f(this.s, ch)); }
   rim(p: Partial<RimOptions>) { this.set({ rim: { ...this.s.rim, ...p } }); }

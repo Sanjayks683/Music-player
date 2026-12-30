@@ -9,17 +9,17 @@ import { amend } from '../core/saved';
 import type { Colors, Frame, Song } from '../core/types';
 import { Gloss } from './gloss';
 import { Offline } from './offline';
-import { castFor, styleOf, type Cast } from './director';
+import { createSongMix, mixSlotAt, smartCast, styleFromSmart, type SmartCast, type SongMix } from './director';
 import { store, type Settings } from './settings';
 import { makeSource, type Media, type Perms, type Track } from './source';
 
 export type LyricStatus = 'idle' | 'loading' | 'found' | 'none' | 'offline' | 'instrumental';
 export class Player extends EventTarget {
-  readonly source = makeSource(); media: Media | null = null; song: Song | null = null; status: LyricStatus = 'idle'; hit?: LrcHit; offset = 0;
+  readonly source = makeSource(); media: Media | null = null; song: Song | null = null; status: LyricStatus = 'idle'; hit?: LrcHit; offset = 0; bt = false;
   perms: Perms = { listener: false, overlay: false, audio: false, library: false, notifications: false, battery: false }; battery = { level: -1, charging: false }; library: Track[] = []; img: ImageBitmap | null = null; colors: Colors = DEFAULT_COLORS;
   private trackId = ''; private album = ''; private triedAt = 0; private artId = ''; private ctl?: AbortController; private lookedUpWith = 0;
-  /** Styles cast for this song when "Fits the song" is on; null while the person's own pick rules. */
-  private cast: Cast | null = null; private onStage = '';
+  /** Smart auto-cast or full-catalog mix for this song; null while the person's own pick rules. */
+  private smart: SmartCast | null = null; mix: SongMix | null = null; private onStage = ''; reason = '';
   /** What each line means, in the person's language. */
   readonly gloss = new Gloss(this);
   /** Lyrics saved ahead of time. */
@@ -46,9 +46,22 @@ export class Player extends EventTarget {
   seekTo(t: number) { this.send('seek', { pos: Math.max(0, t - this.stage.offset), key: this.media?.key }); }
   get track(): TrackInfo | null { const m = this.media; return m ? { title: m.title, artist: m.artist, album: m.album, duration: m.duration } : null; }
 
+  private syncBeatDelay() {
+    const s = store.s, use = s.lightDelay === 'match' || (s.lightDelay === 'auto' && this.bt);
+    this.stage.beats.setDelay(use && s.latency < 0 ? -s.latency : 0);
+  }
+  private plan(s: Song | null) {
+    this.smart = null; this.mix = null; this.reason = '';
+    if (!s || !s.lines.length) return;
+    const mode = store.s.rotate, pal = this.img ? this.colors : null, r = read(s);
+    if (mode === 'song') this.smart = smartCast(r, pal);
+    else if (mode === 'mix') this.mix = createSongMix(s, r, pal);
+  }
+
   private async onMedia(m: Media | null) {
     if (m && !m.title) m = m.artist ? { ...m, title: m.artist, artist: m.appLabel } : null;
-    this.media = m; if (!m) { this.trackId = this.album = this.artId = ''; if (this.img) { this.img = null; this.stage.setCover(null); this.recolor(); } this.ctl?.abort(); this.stage.setTrack(null); this.stage.clock.sync(0, false); this.song = null; this.status = 'idle'; this.gloss.follow(null); void this.stage.setSong(null); this.say(); return; }
+    this.media = m; this.bt = !!m?.bt; this.syncBeatDelay();
+    if (!m) { this.trackId = this.album = this.artId = ''; if (this.img) { this.img = null; this.stage.setCover(null); this.recolor(); } this.ctl?.abort(); this.stage.setTrack(null); this.stage.clock.sync(0, false); this.song = null; this.smart = null; this.mix = null; this.reason = ''; this.status = 'idle'; this.gloss.follow(null); void this.stage.setSong(null); this.say(); return; }
     this.stage.clock.sync(m.pos, m.playing, m.speed || 1, (m.ageMs || 0) / 1000);
     // The album often comes late; that is still the same song.
     const id = `${m.title}|${m.artist}`, fresh = id !== this.trackId || (!!m.album && !!this.album && m.album !== this.album); this.trackId = id; this.album = m.album || (fresh ? '' : this.album);
@@ -62,14 +75,14 @@ export class Player extends EventTarget {
   private async lookup(m: Media, quiet = false, fresh = false) {
     quiet &&= this.status !== 'loading'; this.ctl?.abort(); const ctl = (this.ctl = new AbortController()), t = this.track!; this.lookedUpWith = m.duration; this.triedAt = Date.now(); if (!quiet) { this.hit = undefined; this.offset = 0; }
     if (m.song) return this.setSong(m.song, 'found');
-    if (!quiet) { this.status = 'loading'; this.song = null; this.gloss.follow(null); void this.stage.setSong(null); this.say(); }
+    if (!quiet) { this.status = 'loading'; this.song = null; this.smart = null; this.mix = null; this.reason = ''; this.gloss.follow(null); void this.stage.setSong(null); this.say(); }
     // Keep the screen alive if the lookup is slow.
     const wait = setTimeout(() => { if (this.status === 'loading' && !ctl.signal.aborted) void this.stage.setSong(fallbackSong(t)); }, 900);
     // The same lyrics once more, from the service or for the length that is known now: leave the stage alone.
     const show = (r: Found) => { const same = r.status === 'found' && this.status === 'found' && !!r.hit && r.hit.id === this.hit?.id && r.song.sync !== 'none' && this.song?.title === r.song.title; this.hit = r.hit; this.offset = r.offset; if (same) this.stage.offset = this.offset + store.s.latency; else this.setSong(r.song, r.status); };
     try { const r = await lyricsFor(t, store.s.script, ctl.signal, { fresh, early: r => { if (!ctl.signal.aborted && !quiet) show(r); } }); if (ctl.signal.aborted || (quiet && r.status !== 'found' && this.status !== 'offline')) return; show(r); } catch { /* a newer track took over */ } finally { clearTimeout(wait); }
   }
-  private setSong(s: Song, st: LyricStatus) { this.song = s; this.status = st; this.cast = store.s.rotate === 'song' && s.lines.length ? castFor(read(s)) : null; this.stage.offset = this.offset + store.s.latency; this.gloss.follow(st === 'found' ? s : null); void this.stage.setSong(s); this.say(); }
+  private setSong(s: Song, st: LyricStatus) { this.song = s; this.status = st; this.plan(s); this.stage.offset = this.offset + store.s.latency; this.direct(); this.gloss.follow(st === 'found' ? s : null); void this.stage.setSong(s); this.say(); }
   /** Search again, forgetting what was found or pasted. `keepOwn` keeps lyrics chosen by hand (after a change of script). */
   retry(keepOwn = false) {
     const t = this.track, id = this.trackId; if (!t || this.media?.song) return; const k = 'lyr:' + trackKey(t);
@@ -85,9 +98,21 @@ export class Player extends EventTarget {
     try { img = m.image ? await m.image() : m.art ? await createImageBitmap(await (await fetch(m.art)).blob()) : null; } catch { img = null; }
     if (this.artId !== id || (this.media && this.media.art !== id)) return; this.img = img; this.stage.setCover(img); this.recolor(); this.say('art');
   }
-  /** Follow the song's sections, changing style a moment before a new one is sung. */
+  /** Follow the song's sections or full-catalog mix, changing style smoothly just before a new line/section starts. */
   private direct(t = this.stage.clock.get() + this.stage.offset) {
-    const s = store.s, want = this.cast ? (this.song ? styleOf(this.cast, sectionAt(read(this.song), t + 0.45)) : this.onStage || s.theme) : s.theme; this.show(s.lyricsOn ? want : '');
+    const s = store.s; let want = s.theme, reason = '';
+    if (this.mix) {
+      const slot = mixSlotAt(this.mix, t + 0.35);
+      if (slot) { want = slot.theme; reason = slot.reason; }
+    } else if (this.smart && this.song) {
+      const sec = sectionAt(read(this.song), t + 0.35);
+      want = styleFromSmart(this.smart, sec);
+      reason = this.smart.reasons[sec?.kind ?? 'intro'] ?? this.smart.summary;
+    }
+    const reasonChanged = reason !== this.reason;
+    this.reason = reason;
+    this.show(s.lyricsOn ? want : '');
+    if (reasonChanged) this.say();
   }
   private show(id: string) {
     if (this.onStage === id && this.stage.themeId === id) return; this.onStage = id; const info = THEMES.find(t => t.id === id); this.stage.env.opts.scenery = info?.fixed ? 'soft' : 'full';
@@ -100,7 +125,7 @@ export class Player extends EventTarget {
     if (s.rimOverride) c = { ...c, rimA: s.rimA, rimB: s.rimB };
     this.colors = c; this.stage.setColors(c); this.say('colors');
   }
-  private rotate() { const s = store.s; if (s.rotate === 'off' || s.rotate === 'song') return; const pool = (s.rotate === 'pinned' && s.pinned.length ? s.pinned : THEMES.map(t => t.id)).filter(x => x !== s.theme); if (pool.length) store.set({ theme: pool[Math.floor(Math.random() * pool.length)] }); }
+  private rotate() { const s = store.s; if (s.rotate === 'off' || s.rotate === 'song' || s.rotate === 'mix') return; const pool = (s.rotate === 'pinned' && s.pinned.length ? s.pinned : THEMES.map(t => t.id)).filter(x => x !== s.theme); if (pool.length) store.set({ theme: pool[Math.floor(Math.random() * pool.length)] }); }
 
   private apply(s: Settings, ch: Set<keyof Settings> | null) {
     const has = (...k: (keyof Settings)[]) => !ch || k.some(x => ch.has(x)), st = this.stage;
@@ -108,8 +133,10 @@ export class Player extends EventTarget {
     if (has('scale', 'microdots', 'reduceMotion')) st.restyle();
     if (has('font')) void st.setFont(fontById(s.font)); if (has('quality') && (ch || s.quality !== 'auto')) st.setQuality(s.quality); if (has('fps')) st.fps = s.fps;
     if (has('dim')) st.coverDim = s.dim; if (has('latency')) st.offset = this.offset + s.latency;
+    if (has('latency', 'lightDelay')) this.syncBeatDelay();
     // Picking a style by hand wins until the next song.
-    if (ch?.has('theme')) this.cast = null; if (ch?.has('rotate')) this.cast = s.rotate === 'song' && this.song?.lines.length ? castFor(read(this.song)) : null;
+    if (ch?.has('theme')) { this.smart = null; this.mix = null; this.reason = ''; }
+    if (ch?.has('rotate')) this.plan(this.song);
     if (has('theme', 'lyricsOn', 'rotate')) this.direct(); if (has('scenery')) st.setScenery(s.scenery); if (has('titles')) st.titlesOn = s.titles; if (has('pen')) st.penOn = s.pen; if (has('depth')) st.setDepth(s.depth);
     if (has('cover')) st.setCoverStyle(s.cover).catch(console.error);
     if (has('rim')) void st.setRim(s.rim); if (has('matchCover', 'text', 'accent', 'bright', 'rimOverride', 'rimA', 'rimB')) this.recolor();

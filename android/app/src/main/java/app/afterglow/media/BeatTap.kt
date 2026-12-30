@@ -177,8 +177,8 @@ class BeatTap(private val context: Context) {
 
     private companion object {
         const val WANTED_SIZE = 1024
-        const val FRAME_MS = 16L
-        const val IDLE_MS = 400L
+        const val FRAME_MS = 8L
+        const val IDLE_MS = 300L
         const val SILENCE_MS = 1_500L
         const val MEASURE_MS = 500L
     }

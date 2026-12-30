@@ -9,6 +9,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.session.MediaController
 import android.media.session.MediaSession
@@ -90,6 +92,13 @@ class MediaHub(private val context: Context) {
             },
             IntentFilter("android.media.VOLUME_CHANGED_ACTION"),
             ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        audio.registerAudioDeviceCallback(
+            object : AudioDeviceCallback() {
+                override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) = requestRefresh()
+                override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) = requestRefresh()
+            },
+            mainHandler,
         )
         context.app.config.onChange { requestRefresh() }
     }
@@ -229,6 +238,7 @@ class MediaHub(private val context: Context) {
             volume = volume(source),
             canSkip = track.canSkip,
             canSeek = track.canSeek,
+            bt = isBluetoothOutput(),
         )
         context.app.art.request(track.key, track.art, ::onCover)
         // Look again shortly after a change: the length, the cover and the first position tend to trickle in.
@@ -379,10 +389,22 @@ class MediaHub(private val context: Context) {
         false
     }
 
+    private fun isBluetoothOutput(): Boolean = try {
+        audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { d ->
+            when (d.type) {
+                AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_HEARING_AID -> true
+                else -> (Build.VERSION.SDK_INT >= 31 && (d.type == AudioDeviceInfo.TYPE_BLE_HEADSET || d.type == AudioDeviceInfo.TYPE_BLE_SPEAKER)) ||
+                    (Build.VERSION.SDK_INT >= 33 && d.type == AudioDeviceInfo.TYPE_BLE_BROADCAST)
+            }
+        }
+    } catch (_: RuntimeException) {
+        false
+    }
+
     private companion object {
-        const val DEBOUNCE_MS = 120L
-        const val SETTLE_MS = 500L
+        const val DEBOUNCE_MS = 25L
+        const val SETTLE_MS = 250L
         const val AIM_MS = 1_500L
-        const val HEARTBEAT_MS = 2_000L
+        const val HEARTBEAT_MS = 1_000L
     }
 }

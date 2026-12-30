@@ -5,6 +5,8 @@ import { parseLrc, parseLyricsfile } from '../src/core/lrc';
 import { ACCEPT, cleanTitle, firstArtist, scoreHit, similar, songFromText, type LrcHit } from '../src/core/lyrics';
 import { FIXTURES } from '../src/dev/fixtures';
 import { paletteFrom, lum, rgb } from '../src/core/color';
+import { SongClock } from '../src/core/stage';
+import { BeatTracker } from '../src/core/beat';
 const T = (s: string) => splitWords(s).map(w => w.text);
 
 describe('text in every script', () => {
@@ -52,3 +54,47 @@ describe('matching', () => {
 });
 it('palettes stay readable', () => { for (const c of [[200, 30, 40], [10, 10, 12], [240, 240, 240], [20, 60, 200], [90, 200, 120]]) { const px = new Uint8ClampedArray(64 * 64 * 4); for (let i = 0; i < px.length; i += 4) { px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; px[i + 3] = 255; } const p = paletteFrom(px); expect(lum(p.text)).toBeGreaterThan(0.2); expect(lum(p.bg)).toBeLessThan(0.02); expect(rgb(p.accent).every(v => v >= 0 && v <= 255)).toBe(true); } });
 it('picks the colour people would name', () => { const S = 64, px = new Uint8ClampedArray(S * S * 4); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = (y * S + x) * 4, sky = y < 43, p = y / 43; px[i] = sky ? 27 + 213 * p : 13; px[i + 1] = sky ? 17 + 84 * p : 26; px[i + 2] = sky ? 64 : 58; px[i + 3] = 255; } const [r, , b] = rgb(paletteFrom(px).accent); expect(r).toBeGreaterThan(b); });
+describe('tight lyric and beat sync', () => {
+  const hit = (o: Partial<LrcHit>): LrcHit => ({ id: 1, trackName: 'Snooze', artistName: 'SZA', albumName: 'SOS', duration: 201, instrumental: false, hasWordSync: false, plainLyrics: 'x', syncedLyrics: '[00:01.00]x', ...o });
+  it('prefers an exact-duration album cut over a 3s-shifted word-sync upload', () => {
+    const t = { title: 'Snooze', artist: 'SZA', album: 'SOS', duration: 201 };
+    const exactLine = hit({ albumName: 'SOS', duration: 201, hasWordSync: false });
+    const shiftedWord = hit({ albumName: 'Single Video', duration: 204, hasWordSync: true });
+    expect(scoreHit(exactLine, t)).toBeGreaterThan(scoreHit(shiftedWord, t));
+  });
+  it('snaps large clock drift immediately and slews small drift in 0.18s', () => {
+    let now = 10;
+    const c = new SongClock(() => now);
+    c.sync(50, true, 1, 0);
+    now = 10.1;
+    c.sync(50.3, true, 1, 0);
+    expect(c.get(now)).toBeCloseTo(50.3, 3);
+    now = 10.2;
+    c.sync(50.48, true, 1, 0);
+    expect(c.get(now)).toBeCloseTo(50.4, 3);
+    now = 10.38;
+    expect(c.get(now)).toBeCloseTo(50.66, 3);
+  });
+  it('catches a kick transient between frames and supports Bluetooth delay buffering', () => {
+    let now = 1;
+    const bt = new BeatTracker(() => now);
+    const cur = cursorAt(FIXTURES.en(), 1);
+    const low = new Float32Array(32).fill(0.05);
+    const kick = new Float32Array(32).fill(0.05); for (let i = 0; i < 7; i++) kick[i] = 0.9;
+    bt.feed(low); bt.step(0.016, 0.016, true, cur);
+    now = 1.008; bt.feed(kick);
+    now = 1.016; bt.feed(low);
+    const out = bt.step(0.016, 0.032, true, cur);
+    expect(out.onset).toBe(true);
+    expect(out.pulse).toBe(1);
+    expect(out.bass).toBeGreaterThan(0.5);
+
+    const delayed = new BeatTracker(() => now);
+    delayed.setDelay(0.2);
+    now = 2.0; delayed.feed(kick);
+    now = 2.05; delayed.step(0.05, 0.05, true, cur);
+    expect(delayed.live).toBe(false);
+    now = 2.21; delayed.step(0.05, 0.21, true, cur);
+    expect(delayed.live).toBe(true);
+  });
+});

@@ -53,9 +53,10 @@ export function scoreHit(h: LrcHit, t: TrackInfo, pref: ScriptPref = 'auto'): nu
     titleOk = rh && rt ? Math.max(title, similar(rh, rt)) : Math.max(title, artist > 0.7 && dd <= 1.5 ? 0.55 : 0);
   }
   let s = titleOk * 40 + artist * 28;
-  s += dd <= 1.5 ? 24 : dd <= 3 ? 20 : dd <= 6 ? 11 : dd <= 12 ? -2 : dd <= 25 ? -18 : -40;
-  if (!hasText(h)) s -= 45; else { if (h.hasWordSync) s += 9; if (h.syncedLyrics || h.lyricsfile) s += 12; else s -= 24; }
-  if (titleOk < 0.35) s -= 40; if (artist < 0.2) s -= !(t.duration > 0) ? 32 : dd > 3 ? 32 : 22;
+  s += dd <= 1.5 ? 28 : dd <= 3 ? 20 : dd <= 6 ? 8 : dd <= 12 ? -6 : dd <= 25 ? -22 : -44;
+  if (t.album && h.albumName && similar(cleanTitle(h.albumName), cleanTitle(t.album)) >= 0.72) s += 6;
+  if (!hasText(h)) s -= 45; else { if (h.hasWordSync) s += 6; if (h.syncedLyrics || h.lyricsfile) s += 12; else s -= 24; }
+  if (titleOk < 0.35) s -= 40; if (artist < 0.2) s -= !(t.duration > 0) ? 36 : dd > 3 ? 36 : 26;
   if (pref !== 'auto') { const latin = scriptOf((h.plainLyrics ?? h.syncedLyrics ?? '').replace(/\[[\d:.]+\]/g, '').slice(0, 600)) === 'latin'; s += (pref === 'latin') === latin ? 14 : 0; }
   return s;
 }

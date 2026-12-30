@@ -17,6 +17,7 @@ data class Media(
     val volume: Double,
     val canSkip: Boolean,
     val canSeek: Boolean,
+    val bt: Boolean = false,
 ) {
     val playing get() = fix.playing
 
@@ -36,6 +37,7 @@ data class Media(
         "volume" to volume,
         "canSkip" to canSkip,
         "canSeek" to canSeek,
+        "bt" to bt,
     )
 }
 

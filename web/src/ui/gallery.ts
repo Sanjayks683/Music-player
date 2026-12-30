@@ -16,13 +16,13 @@ const DEMO_FOR: Record<string, string> = { tamil: 'ta', devanagari: 'hi', telugu
 
 export class Gallery {
   readonly el = h('div', { class: 'gallery', role: 'dialog', 'aria-label': 'Styles' }); private stage: Stage | null = null; private i = 0; private t0 = 0; private off: () => void;
-  private bg = h('div', { class: 'herobg' }); private host = h('div', { class: 'herostage' }); private group = h('div', { class: 'grp' }); private name = h('h1'); private blurb = h('p'); private sel = h('button', { type: 'button', class: 'select' }); private pin = button('Pin', [icon('push-pin')], () => this.togglePin(), 'pinb'); private dots = h('div', { class: 'dots' }); private grid = h('div', { class: 'grid' });
+  private bg = h('div', { class: 'herobg' }); private host = h('div', { class: 'herostage' }); private group = h('div', { class: 'grp' }); private name = h('h1'); private blurb = h('p'); private sel = h('button', { type: 'button', class: 'select' }); private pin = button('Pin', [icon('push-pin')], () => this.togglePin(), 'pinb'); private dots = h('div', { class: 'dots' }); private grid = h('div', { class: 'grid' }); private modes = h('div', { class: 'seg gmodes', role: 'radiogroup', 'aria-label': 'Theme mode' });
   constructor(private p: Player, private onClose: () => void) {
     this.sel.addEventListener('click', () => { store.set({ theme: this.cur.id, lyricsOn: true }); this.close(); });
     const hero = h('section', { class: 'hero' }, this.bg, this.host, h('div', { class: 'herofade' }), h('div', { class: 'info' }, this.group, this.name, this.blurb, h('div', { class: 'row' }, this.sel, this.pin)), button('Previous style', [icon('caret-left')], () => this.show(this.i - 1), 'side left'), button('Next style', [icon('caret-right')], () => this.show(this.i + 1), 'side right'), this.dots, button('Close', [icon('x')], () => this.close(), 'closeb'));
     let x0 = 0; hero.addEventListener('pointerdown', e => (x0 = e.clientX)); hero.addEventListener('pointerup', e => { const d = e.clientX - x0; if (Math.abs(d) > 70) this.show(this.i + (d < 0 ? 1 : -1)); });
     const groups = [...new Set(THEMES.map(t => t.group))]; this.grid.append(...groups.map(g => h('section', {}, h('h3', {}, g), h('div', { class: 'tiles' }, THEMES.filter(t => t.group === g).map(t => this.tile(t))))));
-    this.el.append(hero, h('div', { class: 'all' }, h('h2', {}, 'All styles'), this.grid)); this.off = store.on(() => this.el.isConnected && this.mark());
+    this.el.append(hero, h('div', { class: 'all' }, h('div', { class: 'allhead' }, h('h2', {}, 'All styles'), this.modes), this.grid)); this.off = store.on(() => this.el.isConnected && this.mark());
   }
   private get cur() { return THEMES[this.i]; }
   private tile(t: ThemeInfo) { const pic = thumb(t.id); return h('button', { type: 'button', class: 'tile', 'data-id': t.id, style: `background:${tintCss(t.tint)}`, onclick: () => { this.show(THEMES.indexOf(t)); this.el.scrollTo({ top: 0, behavior: 'smooth' }); } }, pic ? h('img', { src: pic, alt: '', loading: 'lazy' }) : null, h('span', { class: 'badge pinbadge' }, icon('push-pin')), h('span', { class: 'badge selbadge' }, icon('check'), 'Selected'), h('span', { class: 'tname' }, t.name)); }
@@ -35,6 +35,11 @@ export class Gallery {
   }
   show(i: number) { this.i = (i + THEMES.length) % THEMES.length; const t = this.cur; this.bg.style.background = tintCss(t.tint); this.group.textContent = t.group; this.name.textContent = t.name; this.blurb.textContent = t.blurb; void this.stage?.setTheme(t.id).catch(console.error); this.mark(); this.el.querySelector('.info')!.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.22,1,.36,1)' }); }
   private togglePin() { const p = store.s.pinned, id = this.cur.id; store.set({ pinned: p.includes(id) ? p.filter(x => x !== id) : [...p, id] }); }
-  private mark() { const s = store.s, on = s.theme === this.cur.id; this.sel.replaceChildren(...(on ? [icon('check'), 'Selected'] : ['Select'])); this.sel.classList.toggle('done', on); this.pin.classList.toggle('sel', s.pinned.includes(this.cur.id)); this.dots.replaceChildren(...THEMES.map((_, k) => h('i', { class: k === this.i ? 'on' : '' }))); this.grid.querySelectorAll<HTMLElement>('.tile').forEach(t => { t.classList.toggle('selected', t.dataset.id === s.theme); t.classList.toggle('pinned', s.pinned.includes(t.dataset.id!)); }); }
+  private mark() {
+    const s = store.s, on = s.theme === this.cur.id;
+    const modeOpts: [typeof s.rotate, string][] = [['off', 'Manual'], ['song', 'Smart fit'], ['mix', 'All in one song']];
+    this.modes.replaceChildren(...modeOpts.map(([v, n]) => h('button', { type: 'button', role: 'radio', 'aria-checked': s.rotate === v, class: s.rotate === v ? 'opt sel' : 'opt', onclick: () => { store.set({ rotate: v, lyricsOn: true }); if (v !== 'off') this.close(); } }, n)));
+    this.sel.replaceChildren(...(on ? [icon('check'), 'Selected'] : ['Select'])); this.sel.classList.toggle('done', on); this.pin.classList.toggle('sel', s.pinned.includes(this.cur.id)); this.dots.replaceChildren(...THEMES.map((_, k) => h('i', { class: k === this.i ? 'on' : '' }))); this.grid.querySelectorAll<HTMLElement>('.tile').forEach(t => { t.classList.toggle('selected', t.dataset.id === s.theme); t.classList.toggle('pinned', s.pinned.includes(t.dataset.id!)); });
+  }
   close() { this.off(); this.el.classList.remove('on'); this.p.stage.held = false; this.p.stage.run(); setTimeout(() => { this.el.remove(); this.stage?.destroy(); this.stage = null; }, 320); this.onClose(); }
 }

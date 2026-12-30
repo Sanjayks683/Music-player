@@ -20,24 +20,35 @@ const S = () => store.s, set = (p: Partial<Settings>) => store.set(p);
 
 export class SettingsSheet {
   readonly el = h('div', { class: 'sheet settings', role: 'dialog', 'aria-label': 'Settings' }); private nav = h('nav'); private body = h('div', { class: 'page' }); private page = 'look'; private off = () => {}; private drawn = ''; private res = h('div', { class: 'hits' }); private ta = h('textarea', { rows: 5, dir: 'auto', placeholder: '[00:12.30] Timed lines (LRC) or plain text', 'aria-label': 'Lyrics text' }); private forSong = '';
-  /** What the live pages show. The player reports every few seconds; redraw only when something on the page is different. */
-  private sig() { const p = this.p, m = p.media; return JSON.stringify([m?.title, m?.artist, m?.appLabel, p.status, p.song?.id, p.song?.sync, p.offset, p.perms]); }
+  /** What the live pages show. Scoped per page so theme switches in mix mode never interrupt typing or scrolling elsewhere. */
+  private sig() {
+    const p = this.p, m = p.media;
+    if (this.page === 'look') return JSON.stringify([m?.title, p.themeNow, p.reason, store.s.rotate, p.mix?.cycleSeconds]);
+    if (this.page === 'lyrics') return JSON.stringify([m?.title, m?.artist, p.status, p.song?.id, p.song?.sync, p.offset, p.bt]);
+    return JSON.stringify([m?.title, m?.artist, m?.appLabel, p.status, p.song?.sync, p.perms]);
+  }
   private pages: [string, string, () => Kid[]][] = [
     ['look', 'Lyrics look', () => this.look()], ['cover', 'Cover', () => this.cover()], ['light', 'Edge light', () => this.light()], ['aod', 'Always-on', () => this.aod()], ['lyrics', 'Lyrics and timing', () => this.lyrics()], ['meaning', 'Translation', () => [glossPage(this.p)]], ['saved', 'Saved lyrics', () => [savedPage(this.p)]], ['extras', 'Extras', () => this.extras()], ['player', 'Player status', () => this.status()], ['screen', 'Screen and power', () => this.screen()]];
   constructor(private p: Player, private act: { gallery(): void; close(): void }) { this.el.append(h('header', {}, h('h2', {}, 'Settings'), button('Close', [icon('x')], () => this.close())), h('div', { class: 'cols' }, this.nav, this.body)); }
-  open(host: HTMLElement, page = this.page) { host.append(this.el); requestAnimationFrame(() => this.el.classList.add('on')); this.go(page); const f = () => { if ((this.page === 'player' || this.page === 'lyrics') && this.sig() !== this.drawn) this.draw(); }; this.p.addEventListener('change', f); this.off = () => this.p.removeEventListener('change', f); }
+  open(host: HTMLElement, page = this.page) { host.append(this.el); requestAnimationFrame(() => this.el.classList.add('on')); this.go(page); const f = () => { if ((this.page === 'player' || this.page === 'lyrics' || this.page === 'look') && this.sig() !== this.drawn && !(this.body.contains(document.activeElement) && document.activeElement?.matches('input,textarea'))) this.draw(); }; this.p.addEventListener('change', f); this.off = () => this.p.removeEventListener('change', f); }
   close() { this.off(); this.el.classList.remove('on'); setTimeout(() => this.el.remove(), 300); this.act.close(); }
   private go(id: string) { this.page = id; this.nav.replaceChildren(...this.pages.map(([k, n]) => h('button', { type: 'button', class: k === id ? 'on' : '', onclick: () => this.go(k) }, n))); this.draw(); this.body.scrollTop = 0; }
   private draw() { this.drawn = this.sig(); const m = this.p.media, id = `${m?.title}|${m?.artist}`; if (id !== this.forSong) { this.forSong = id; this.res.replaceChildren(); } const pg = this.pages.find(x => x[0] === this.page)!; this.body.replaceChildren(h('h2', {}, pg[1]), ...(pg[2]().filter(Boolean) as HTMLElement[])); }
 
-  private look(): Kid[] { return [
+  private look(): Kid[] {
+    const modeNote = S().rotate === 'song' && this.p.reason
+      ? `Smart fit active · ${this.p.reason}. Picking a style manually overrides it until the next song.`
+      : S().rotate === 'mix' && this.p.mix
+        ? `Shuffling all 22 styles on line & section breaks (~${Math.round(this.p.mix.cycleSeconds)} s each)${this.p.reason ? ` · ${this.p.reason}` : ''}.`
+        : 'Smart fit picks relevant styles for each section from the lyrics, mood, pace and cover. All in one song cycles through all 22 styles cleanly on line breaks.';
+    return [
     row('Style', 'Browse all of them with a live preview.', h('button', { type: 'button', class: 'btn wide', onclick: () => { this.close(); this.act.gallery(); } }, 'Open styles')),
+    choice('Theme mode', modeNote, [['off', 'Manual'], ['song', 'Smart fit'], ['mix', 'All in one song'], ['pinned', 'Pinned / song'], ['all', 'Any / song']], () => S().rotate, v => { set({ rotate: v }); this.draw(); }),
     slider('Size', '', 0.6, 1.6, 0.05, () => S().scale, v => set({ scale: v }), v => Math.round(v * 100) + '%'),
     head('Font'), h('div', { class: 'fonts' }, FONTS.map(f => h('button', { type: 'button', class: S().font === f.id ? 'on' : '', style: `font-family:${f.family.replace(/"/g, "'")};font-weight:${f.weight}`, onclick: () => { set({ font: f.id }); this.draw(); } }, h('span', {}, f.label), S().font === f.id ? icon('check') : null))),
     head('Colours'), toggle('Match the album cover', 'Colours follow whatever is playing.', () => S().matchCover, v => { set({ matchCover: v }); this.draw(); }),
     ...(S().matchCover ? [] : [color('Lyric text', () => S().text, v => set({ text: v })), color('Highlight', () => S().accent, v => set({ accent: v })), color('Word being sung', () => S().bright, v => set({ bright: v })), row('', '', h('button', { type: 'button', class: 'btn wide', onclick: () => { set({ text: DEFAULT_COLORS.text, accent: DEFAULT_COLORS.accent, bright: DEFAULT_COLORS.bright }); this.draw(); } }, 'Reset colours'))]),
     h('p', { class: 'note' }, 'Messages, Money, Map and Notifications always keep their own colours.'),
-    choice('Change style by itself', 'Fits the song gives verse, chorus and bridge a style each, chosen from what the song is about. The others pick a new one per song.', [['off', 'Off'], ['song', 'Fits the song'], ['pinned', 'Pinned'], ['all', 'Any']], () => S().rotate, v => set({ rotate: v })),
     toggle('Act out the words', 'Rain falls when they sing about rain. Works behind every style, in every language the app understands.', () => S().scenery, v => set({ scenery: v }))]; }
   private cover(): Kid[] { return [
     choice('Behind the lyrics', '', [['', 'Black'], ...COVERS.map(c => [c.id, c.name] as [string, string])], () => S().cover, v => { set({ cover: v }); this.draw(); }), h('p', { class: 'note' }, S().cover ? COVERS.find(c => c.id === S().cover)!.blurb : 'True black. Uses the least power and is kindest to the panel.'),
@@ -45,7 +56,7 @@ export class SettingsSheet {
     !!S().cover && slider('Dim behind lyrics', '', 0, 0.9, 0.02, () => S().dim, v => set({ dim: v }), v => Math.round(v * 100) + '%')]; }
   private light(): Kid[] { return [
     toggle('Edge light', 'Glows around the screen and its camera notch.', () => S().rim.on, v => { store.rim({ on: v }); this.draw(); }),
-    ...(!S().rim.on ? [] : [choice('Movement', '', [['sync', 'Music'], ['default', 'Gentle'], ['idle', 'Slow drift'], ['still', 'Still']], () => S().rim.mode, v => store.rim({ mode: v })), choice('Colours', '', [[2, 'Two'], [1, 'One']], () => S().rim.gradient, v => store.rim({ gradient: v })), slider('Thickness', '', 0, 1, 0.02, () => S().rim.thickness, v => store.rim({ thickness: v }), v => Math.round(v * 100) + '%'), slider('Glow', '', 0, 1, 0.02, () => S().rim.glow, v => store.rim({ glow: v }), v => Math.round(v * 100) + '%'),
+    ...(!S().rim.on ? [] : [choice('Movement', '', [['sync', 'Music'], ['default', 'Gentle'], ['idle', 'Slow drift'], ['still', 'Still']], () => S().rim.mode, v => store.rim({ mode: v })), choice('Bluetooth light sync', 'Holds live beat flashes to match a negative global delay slider (Bluetooth audio lag).', [['auto', 'Auto (Bluetooth)'], ['match', 'Always match shift'], ['off', 'Zero delay']], () => S().lightDelay, v => set({ lightDelay: v })), choice('Colours', '', [[2, 'Two'], [1, 'One']], () => S().rim.gradient, v => store.rim({ gradient: v })), slider('Thickness', '', 0, 1, 0.02, () => S().rim.thickness, v => store.rim({ thickness: v }), v => Math.round(v * 100) + '%'), slider('Glow', '', 0, 1, 0.02, () => S().rim.glow, v => store.rim({ glow: v }), v => Math.round(v * 100) + '%'),
       toggle('Pick my own colours', 'Otherwise they come from the album cover.', () => S().rimOverride, v => { set({ rimOverride: v }); this.draw(); }), ...(S().rimOverride ? [color('First colour', () => S().rimA, v => set({ rimA: v })), color('Second colour', () => S().rimB, v => set({ rimB: v }))] : [])])]; }
   private aod(): Kid[] { const n = () => S().native, nat = this.p.source.native; return [
     !nat && h('p', { class: 'note' }, 'These work in the tablet app.'),
@@ -57,8 +68,9 @@ export class SettingsSheet {
     const p = this.p, st = { idle: 'Nothing is playing.', loading: 'Looking for lyrics…', found: p.song?.sync === 'word' ? 'Found, timed word by word.' : p.song?.sync === 'line' ? 'Found, timed line by line. Word timing inside each line is estimated.' : 'Found without timing, so the lines are spread evenly.', none: 'No lyrics found. The title and artist stand in.', offline: 'Couldn’t reach the lyrics service. Check the internet connection, then try again.', instrumental: 'Marked as instrumental.' }[p.status], res = this.res, ta = this.ta;
     const list = async () => { res.replaceChildren(h('p', { class: 'note' }, 'Searching…')); try { const hs = (await p.candidates()).slice(0, 14); res.replaceChildren(...(hs.length ? hs.map(({ hit }) => this.hit(hit)) : [h('p', { class: 'note' }, 'No matches. You can paste lyrics below.')])); } catch { res.replaceChildren(h('p', { class: 'note' }, 'Couldn’t reach the lyrics service. Check the internet connection, then try again.')); } };
     return [row(p.media?.title ?? 'No song', st, p.media && !p.media.song && h('button', { type: 'button', class: 'btn wide', onclick: () => p.retry() }, 'Search again')),
+      p.bt && h('p', { class: 'note' }, 'Bluetooth audio detected. If sound trails behind the lyrics or edge light, slide Shift every song slightly negative (for example -0.15 s to -0.25 s).'),
       row('Shift this song', 'Plus shows words earlier, minus later.', button('Later', [icon('minus')], () => void p.nudge(-0.1)), h('output', {}, `${p.offset > 0 ? '+' : ''}${p.offset.toFixed(1)} s`), button('Earlier', [icon('plus')], () => void p.nudge(0.1))),
-      slider('Shift every song', 'For Bluetooth delay.', -2, 2, 0.05, () => S().latency, v => set({ latency: v }), v => `${v > 0 ? '+' : ''}${v.toFixed(2)} s`),
+      slider('Shift every song', 'For Bluetooth delay. Also aligns the edge light in Auto mode.', -2, 2, 0.05, () => S().latency, v => set({ latency: v }), v => `${v > 0 ? '+' : ''}${v.toFixed(2)} s`),
       choice('Preferred script', 'Many Indian, Arabic, Korean and Japanese songs exist both in their own script and in Latin letters.', [['auto', 'Best match'], ['native', 'Original script'], ['latin', 'Latin letters']], () => S().script, v => set({ script: v })),
       !!p.media && !p.media.song && h('div', {}, head('Other versions'), h('button', { type: 'button', class: 'btn wide', onclick: () => void list() }, 'Show matches'), res),
       !!p.media && h('div', {}, head('Use my own'), ta, h('button', { type: 'button', class: 'btn wide', onclick: async (e: Event) => { const ok = await p.paste(ta.value); (e.target as HTMLElement).textContent = ok ? 'Saved' : 'Nothing to use'; } }, 'Use these lyrics'))];
