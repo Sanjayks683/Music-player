@@ -385,6 +385,17 @@ class StageHost(private val context: Context, private val mode: Mode, private va
             "seek" -> if (!data.has("key") || data.optString("key") == hub.media?.key) hub.seek(data.optDouble("pos"))
             "skip" -> hub.skip(data.optDouble("by", 0.0))
             "volume" -> hub.setVolume(data.optDouble("v"))
+            "playSearch" -> {
+                val query = data.optString("query").trim()
+                if (query.isEmpty()) return
+                val title = data.optString("title").trim()
+                val artist = data.optString("artist").trim()
+                val album = data.optString("album").trim()
+                val open = data.optBoolean("open")
+                if (open || !hub.playSearchInBackground(query, title, artist, album)) {
+                    shell.openScreen { ctx -> hub.openSpotifySearch(ctx, query, title, artist, album, autoPlay = !open) }
+                }
+            }
             "openPlayer" -> shell.openScreen(hub::openPlayer)
             "keepAwake" -> screen.keepAwake = data.optBoolean("on")
             "brightness" -> screen.brightness = data.optDouble("v", -1.0).toFloat()

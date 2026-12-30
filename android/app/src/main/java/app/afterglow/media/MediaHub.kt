@@ -3,6 +3,7 @@ package app.afterglow.media
 import android.app.ActivityOptions
 import android.app.Notification
 import android.app.PendingIntent
+import android.app.SearchManager
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
@@ -15,8 +16,11 @@ import android.media.AudioManager
 import android.media.session.MediaController
 import android.media.session.MediaSession
 import android.media.session.MediaSessionManager
+import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.SystemClock
+import android.provider.MediaStore
 import android.service.notification.StatusBarNotification
 import android.util.Log
 import android.view.KeyEvent
@@ -387,16 +391,77 @@ class MediaHub(private val context: Context) {
         }
     }
 
-    /** Opens the app that plays. [from] must be visible. */
+    /** Asks the active Spotify media session to search and play in the background. Returns false if no Spotify session is active. */
+    fun playSearchInBackground(query: String, title: String = "", artist: String = "", album: String = ""): Boolean {
+        val source = current as? RemoteSource ?: return false
+        val extras = searchExtras(query, title, artist, album)
+        return try {
+            source.playFromSearch(query, extras)
+            mainHandler.removeCallbacks(settle)
+            mainHandler.postDelayed(settle, 600L)
+            mainHandler.postDelayed({ requestRefresh() }, 1_800L)
+            true
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Spotify did not accept playFromSearch", e)
+            false
+        }
+    }
+
+    /** Launches Spotify directly with a play-from-search or in-app search intent. [from] must be visible. */
+    fun openSpotifySearch(from: Context, query: String, title: String = "", artist: String = "", album: String = "", autoPlay: Boolean = true) {
+        val pkg = spotifyPackage()
+        if (autoPlay && pkg != null) {
+            val playIntent = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).apply {
+                setPackage(pkg)
+                putExtras(searchExtras(query, title, artist, album))
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (tryStart(from, playIntent)) return
+        }
+        val searchIntent = Intent(Intent.ACTION_VIEW, Uri.parse("spotify:search:${Uri.encode(query)}")).apply {
+            if (pkg != null) setPackage(pkg)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        if (tryStart(from, searchIntent)) return
+        openPlayer(from)
+    }
+
+    private fun searchExtras(query: String, title: String, artist: String, album: String) = Bundle().apply {
+        putString(SearchManager.QUERY, query)
+        putString(MediaStore.EXTRA_MEDIA_FOCUS, if (title.isNotEmpty()) "vnd.android.cursor.item/audio" else "vnd.android.cursor.item/*")
+        if (title.isNotEmpty()) putString(MediaStore.EXTRA_MEDIA_TITLE, title)
+        if (artist.isNotEmpty()) putString(MediaStore.EXTRA_MEDIA_ARTIST, artist)
+        if (album.isNotEmpty()) putString(MediaStore.EXTRA_MEDIA_ALBUM, album)
+    }
+
+    private fun spotifyPackage(): String? = SPOTIFY_PACKAGES.firstOrNull { pkg ->
+        context.packageManager.getLaunchIntentForPackage(pkg) != null
+    }
+
+    private fun tryStart(from: Context, intent: Intent): Boolean = try {
+        from.startActivity(intent)
+        true
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Could not open Spotify intent ${intent.action}", e)
+        false
+    }
+
+    /** Opens Spotify (or the active player). [from] must be visible. */
     fun openPlayer(from: Context) {
         val source = current
         if (source is RemoteSource) {
             val intents = listOfNotNull(source.controller.sessionActivity, hints[source.pkg]?.open)
             if (intents.any { send(from, it) }) return
             val launch = context.packageManager.getLaunchIntentForPackage(source.pkg) ?: return
-            from.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            tryStart(from, launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } else {
-            from.startActivity(Intent(from, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            val pkg = spotifyPackage()
+            val launch = pkg?.let { context.packageManager.getLaunchIntentForPackage(it) }
+            if (launch != null) {
+                tryStart(from, launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } else {
+                from.startActivity(Intent(from, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
         }
     }
 

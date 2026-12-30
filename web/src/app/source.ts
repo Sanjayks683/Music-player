@@ -37,8 +37,12 @@ class DemoSource implements Source {
   private mark(p = this.now()) { this.pos = Math.max(0, p); this.at = performance.now(); }
   private go(d: number) { this.i = (this.i + d + this.ids.length) % this.ids.length; this.mark(0); this.emit(true); }
   private emit(snap = true) { const s = FIXTURES[this.ids[this.i]](), kind = DEMO_COVERS[this.i % DEMO_COVERS.length]; this.h.media({ key: s.id, title: s.title, artist: s.artist, album: s.album, duration: s.duration, pos: this.now(), ageMs: 0, speed: 1, playing: this.on, app: 'demo', appLabel: 'Demo', art: kind, volume: this.vol, canSkip: true, canSeek: true, snap, song: s, image: () => demoCover(kind) }); }
-  send(n: string, d: Record<string, number> = {}) {
-    if (n === 'toggle' || n === 'play' || n === 'pause') { this.mark(); this.on = n === 'toggle' ? !this.on : n === 'play'; } else if (n === 'next') return this.go(1); else if (n === 'prev') return this.go(this.now() > 4 ? 0 : -1); else if (n === 'seek') this.mark(d.pos); else if (n === 'skip') this.mark(this.now() + d.by); else if (n === 'volume') this.vol = d.v; else return;
+  send(n: string, d: Record<string, unknown> = {}) {
+    if (n === 'toggle' || n === 'play' || n === 'pause') { this.mark(); this.on = n === 'toggle' ? !this.on : n === 'play'; } else if (n === 'next') return this.go(1); else if (n === 'prev') return this.go(this.now() > 4 ? 0 : -1); else if (n === 'seek') this.mark(Number(d.pos)); else if (n === 'skip') this.mark(this.now() + Number(d.by)); else if (n === 'volume') this.vol = Number(d.v); else if (n === 'playSearch') {
+      const q = `${d.title ?? ''} ${d.artist ?? ''} ${d.query ?? ''}`.toLowerCase();
+      const idx = this.ids.findIndex(id => { const s = FIXTURES[id](); return `${s.title} ${s.artist} ${s.album}`.toLowerCase().split(/\s+/).some(w => w.length > 2 && q.includes(w)); });
+      if (idx >= 0) { this.i = idx; this.mark(0); this.on = true; } else { this.go(1); return; }
+    } else return;
     this.emit(n !== 'volume');
   }
 }

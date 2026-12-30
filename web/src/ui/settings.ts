@@ -47,7 +47,7 @@ export class SettingsSheet {
     head('Colours'), toggle('Match the album cover', 'Colours follow whatever is playing.', () => S().matchCover, v => { set({ matchCover: v }); this.draw(); }),
     ...(S().matchCover ? [] : [color('Lyric text', () => S().text, v => set({ text: v })), color('Highlight', () => S().accent, v => set({ accent: v })), color('Word being sung', () => S().bright, v => set({ bright: v })), row('', '', h('button', { type: 'button', class: 'btn wide', onclick: () => { set({ text: DEFAULT_COLORS.text, accent: DEFAULT_COLORS.accent, bright: DEFAULT_COLORS.bright }); this.draw(); } }, 'Reset colours'))]),
     h('p', { class: 'note' }, 'Messages, Money, Map and Notifications always keep their own colours.'),
-    toggle('Act out the words', 'Rain falls when they sing about rain. Works behind every style, in every language the app understands.', () => S().scenery, v => set({ scenery: v }))]; }
+    toggle('Act out the words', 'Words act out their meaning (break splits apart, fire burns, birds fly, rain falls) across every style and language.', () => S().scenery, v => set({ scenery: v }))]; }
   private cover(): Kid[] { return [
     choice('Behind the lyrics', '', [['', 'Black'], ...COVERS.map(c => [c.id, c.name] as [string, string])], () => S().cover, v => { set({ cover: v }); this.draw(); }), h('p', { class: 'note' }, S().cover ? COVERS.find(c => c.id === S().cover)!.blurb : 'True black. Uses the least power and is kindest to the panel.'),
     S().cover === 'microdots' && choice('Dots react with', '', [['bloom', 'Bloom'], ['nodes', 'Nodes'], ['off', 'Still']], () => S().microdots, v => set({ microdots: v })),

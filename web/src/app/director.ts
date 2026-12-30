@@ -36,101 +36,110 @@ const P = (
 ): Profile => ({ id, label: THEMES.find(t => t.id === id)?.name ?? id, worlds, motifs, energy, valence, pace, roles, tone, cue });
 
 const PROFILES: Profile[] = [
-  P('story', 0.56, 0.05, 3.0, 'vivid', 'expressive lyrics',
-    { rain: 1.5, fire: 1.8, sea: 1.8, storm: 2.0, night: 1.4, dream: 1.6, battle: 1.8, heart: 1.5, sunlit: 1.5, temple: 1.6 },
-    { fly: 1.2, fall: 1.2, rise: 1.2, explode: 1.4, break: 1.1, burn: 1.2, lightning: 1.3, butterfly: 1.2, rainbow: 1.2 },
-    { chorus: 2.4, bridge: 0.9, verse: 0.4 }),
-  P('neon', 0.78, 0.12, 3.6, 'vivid', 'city nights & high energy',
-    { city: 3.4, club: 3.3, rain: 2.2, road: 1.8, night: 1.8 },
-    { party: 1.8, dance: 1.8, city: 2.0, night: 1.2, car: 1.3, beat: 1.5, loud: 1.4, drunk: 1.2, crazy: 1.3, light: 0.8 },
-    { chorus: 1.8, verse: 0.8, bridge: 0.2 }),
-  P('ink', 0.26, -0.25, 1.8, 'cool', 'rain, water & reflective mood',
-    { rain: 3.5, sea: 3.2, dream: 3.0, void: 1.8, night: 1.6, winter: 1.6 },
-    { rain: 2.0, water: 1.8, sea: 1.9, cry: 1.7, drown: 1.9, sink: 1.5, smoke: 1.3, fade: 1.6, shadow: 1.4, dream: 1.4, lonely: 1.2 },
-    { intro: 2.0, verse: 1.6, bridge: 1.8, outro: 2.1 }),
-  P('ship', 0.76, -0.1, 3.4, 'cool', 'motion, drama & wide space',
-    { sea: 2.8, storm: 3.2, battle: 3.0, fire: 2.6, road: 2.2, space: 1.6 },
-    { boat: 2.0, sea: 1.6, storm: 1.8, wind: 1.4, lightning: 1.6, fly: 1.5, run: 1.3, war: 1.7, fire: 1.4, rise: 1.2, climb: 1.2 },
-    { chorus: 1.9, bridge: 1.0, verse: 0.6 }),
-  P('fisheye', 0.8, 0.2, 4.4, 'vivid', 'fast rhythm & bold focus',
-    { club: 2.6, gold: 2.3, city: 2.0, battle: 1.6, storm: 1.2 },
-    { fast: 1.7, beat: 1.6, loud: 1.4, crazy: 1.5, spin: 1.5, jump: 1.4, dance: 1.2, eyes: 1.3, big: 1.2 },
-    { chorus: 1.5, verse: 0.8 }),
-  P('visual', 0.52, 0.42, 2.7, 'warm', 'bright imagery & clear symbols',
-    { sunlit: 3.2, garden: 2.4, heart: 1.6, road: 1.4, temple: 1.5 },
-    { sun: 1.7, morning: 1.5, rainbow: 1.8, smile: 1.4, laugh: 1.4, bird: 1.4, butterfly: 1.4, hope: 1.3, light: 1.2, sky: 1.1 },
-    { verse: 1.2, chorus: 1.2, intro: 0.9 }),
-  P('fisheye-visual', 0.78, 0.32, 4.0, 'vivid', 'punchy hooks & lively visuals',
-    { city: 2.6, club: 2.8, sunlit: 1.8, gold: 1.8, fire: 1.4 },
-    { party: 1.6, dance: 1.6, beat: 1.5, crazy: 1.4, eyes: 1.3, star: 1.0, fire: 1.1, kiss: 1.1, fast: 1.3 },
-    { chorus: 1.7, verse: 0.7 }),
-  P('wall', 0.72, -0.35, 3.8, 'mono', 'heavy punch & raw tension',
-    { battle: 3.1, storm: 2.8, void: 2.7, city: 1.4 },
-    { anger: 2.0, hit: 1.8, break: 1.8, loud: 1.6, heavy: 1.7, war: 1.8, gun: 1.6, knife: 1.5, fear: 1.2, shake: 1.3 },
-    { chorus: 1.4, verse: 1.0, bridge: 0.9 }),
-  P('butter', 0.38, 0.45, 2.2, 'gold', 'warm glow & smooth flow',
-    { sunlit: 3.0, sea: 2.2, heart: 2.5, garden: 2.1, dream: 1.6 },
-    { love: 1.3, peace: 1.6, smile: 1.4, morning: 1.5, sun: 1.4, melt: 1.7, float: 1.5, slow: 1.5, beauty: 1.4, light: 1.1 },
-    { intro: 1.4, verse: 1.5, outro: 1.6, chorus: 0.6 }),
-  P('slot', 0.84, 0.28, 3.9, 'gold', 'high energy & rapid turns',
-    { club: 3.2, gold: 3.0, fire: 2.5, battle: 2.0 },
-    { game: 2.0, spin: 1.9, party: 1.6, money: 1.6, gold: 1.5, crazy: 1.5, double: 1.6, hit: 1.3, fire: 1.3, jump: 1.4, dance: 1.4 },
-    { chorus: 1.6, verse: 0.5 }),
-  P('silk', 0.24, 0.05, 1.7, 'cool', 'soft focus & quiet atmosphere',
-    { dream: 3.2, night: 2.6, winter: 2.5, temple: 2.4, rain: 1.9, sea: 2.0 },
-    { whisper: 2.0, silence: 2.0, sleep: 1.9, peace: 1.9, slow: 1.8, fade: 1.5, pray: 1.4, soul: 1.5, cloud: 1.3, forever: 1.2 },
-    { intro: 2.2, outro: 2.3, bridge: 1.8, verse: 1.2 }),
-  P('codestyle', 0.48, -0.15, 3.5, 'mono', 'crisp minimal rhythm',
-    { void: 2.8, city: 1.9, space: 1.6, night: 1.2 },
-    { zero: 2.1, clock: 1.6, time: 1.4, mirror: 1.5, echo: 1.6, ghost: 1.3, key: 1.5, door: 1.2, close: 1.1, open: 1.1 },
-    { verse: 1.3, bridge: 1.2, intro: 1.0 }),
-  P('codestyle-visual', 0.55, 0.0, 3.4, 'cool', 'digital lines with icons',
-    { space: 2.3, city: 2.2, void: 1.8, road: 1.2 },
-    { phone: 1.6, game: 1.5, clock: 1.4, time: 1.3, star: 1.0, plane: 1.1, train: 1.1, echo: 1.3, key: 1.4, mirror: 1.2 },
-    { verse: 1.2, bridge: 1.1 }),
-  P('branches', 0.34, 0.12, 2.0, 'warm', 'organic lines & gentle build',
-    { garden: 3.1, road: 2.5, sunlit: 2.1, temple: 1.9, dream: 1.5 },
-    { tree: 2.3, flower: 1.8, grow: 2.1, wind: 1.5, mountain: 1.6, earth: 1.6, walk: 1.5, bird: 1.3, hold: 1.1, time: 1.0 },
-    { verse: 1.5, bridge: 1.7, intro: 1.3, outro: 1.5 }),
-  P('web', 0.44, -0.28, 2.7, 'mono', 'delicate threads & tension',
-    { winter: 3.2, storm: 2.3, space: 2.2, void: 1.8, night: 1.6 },
-    { snow: 2.0, ice: 2.0, cold: 1.8, freeze: 1.8, ghost: 1.9, fear: 1.6, around: 1.5, shadow: 1.6, pull: 1.4, hide: 1.4 },
-    { bridge: 2.0, verse: 1.1, intro: 1.0 }),
-  P('constellation', 0.28, 0.16, 1.9, 'cool', 'stars, night & wonder',
-    { space: 3.6, night: 3.5, temple: 2.7, dream: 2.4, winter: 1.9 },
-    { star: 2.4, moon: 2.3, sky: 2.0, night: 1.9, dream: 1.5, forever: 1.7, god: 1.7, pray: 1.5, light: 1.1, soul: 1.4 },
-    { intro: 1.9, bridge: 1.8, outro: 2.0, verse: 1.1 }),
-  P('record', 0.46, 0.08, 2.6, 'warm', 'groove, nostalgia & vinyl feel',
-    { night: 2.4, club: 2.1, heart: 1.8, dream: 1.6, sunlit: 1.2 },
-    { sing: 2.1, echo: 1.7, time: 1.6, forever: 1.4, beat: 1.5, bell: 1.2, soul: 1.5, dance: 1.1, return: 1.3, wait: 1.2 },
-    { verse: 1.6, outro: 1.4, intro: 1.2 }),
-  P('rose', 0.36, 0.05, 2.1, 'warm', 'romance & floral lyrics',
-    { heart: 3.5, garden: 3.3, fire: 1.6, temple: 1.5 },
-    { love: 2.1, kiss: 2.1, flower: 2.3, heartbreak: 2.0, bleed: 1.7, beauty: 1.8, pain: 1.4, cry: 1.2, hold: 1.3, butterfly: 1.4 },
-    { verse: 1.5, bridge: 1.6, outro: 1.4, chorus: 0.9 }),
-  P('messages', 0.46, -0.05, 3.2, 'cool', 'conversational & intimate lines',
-    { heart: 2.6, city: 2.1, rain: 1.2, night: 1.4 },
-    { phone: 2.6, call: 2.5, letter: 2.3, whisper: 1.4, wait: 1.4, leave: 1.5, lonely: 1.5, kiss: 1.0, heartbreak: 1.3, away: 1.4 },
-    { verse: 1.7, bridge: 1.1 }),
-  P('money', 0.68, 0.25, 3.8, 'gold', 'wealth, gold & swagger',
-    { gold: 3.8, club: 1.6, city: 1.5 },
-    { money: 3.0, gold: 2.8, gem: 2.6, crown: 2.5, drink: 1.2, party: 1.0, car: 1.0, big: 0.9 },
-    { chorus: 1.5, verse: 1.3 }),
-  P('map', 0.56, 0.1, 3.0, 'warm', 'journeys, roads & distance',
-    { road: 3.8, city: 2.0, sunlit: 1.2, sea: 1.2 },
-    { road: 2.8, car: 2.4, train: 2.5, plane: 2.5, walk: 1.8, run: 1.5, away: 2.0, home: 1.9, leave: 1.5, chase: 1.6, mountain: 1.4 },
-    { verse: 1.6, bridge: 1.2 }),
-  P('notifications', 0.6, 0.05, 3.4, 'vivid', 'late-night alerts & bustle',
-    { city: 2.9, club: 1.6, night: 1.4, heart: 1.1 },
-    { phone: 2.3, call: 2.2, wake: 2.0, clock: 1.8, time: 1.4, loud: 1.3, letter: 1.6, wait: 1.1, near: 1.0 },
-    { verse: 1.3, intro: 0.8 }),
+  P('story', 0.46, 0.05, 2.5, 'vivid', 'expressive lyrics',
+    { rain: 1.5, fire: 1.8, sea: 1.8, storm: 2.0, night: 1.2, dream: 1.6, battle: 1.8, heart: 1.4, sunlit: 1.4, temple: 1.6 },
+    { fly: 1.4, fall: 1.3, rise: 1.3, explode: 1.6, break: 1.2, burn: 1.4, lightning: 1.5, butterfly: 1.4, rainbow: 1.3 },
+    { chorus: 1.6, bridge: 0.9, verse: 0.4 }),
+  P('neon', 0.56, 0.12, 2.9, 'vivid', 'city nights & energy',
+    { city: 2.8, club: 2.7, rain: 1.6, road: 1.4, night: 1.4 },
+    { party: 2.0, dance: 2.0, city: 2.2, night: 1.1, beat: 1.7, loud: 1.5, drunk: 1.3, crazy: 1.4, light: 0.8 },
+    { chorus: 1.4, verse: 0.7, bridge: 0.2 }),
+  P('ink', 0.28, -0.22, 1.7, 'cool', 'rain, water & reflective mood',
+    { rain: 2.9, sea: 2.6, dream: 2.1, void: 1.6, night: 1.2, winter: 1.4 },
+    { rain: 2.3, water: 2.0, sea: 2.0, cry: 1.9, drown: 2.0, sink: 1.6, smoke: 1.5, fade: 1.6, shadow: 1.4, dream: 1.3, lonely: 1.3 },
+    { intro: 1.6, verse: 1.2, bridge: 1.4, outro: 1.6 }),
+  P('ship', 0.54, -0.08, 2.7, 'cool', 'motion, drama & wide space',
+    { sea: 2.5, storm: 2.7, battle: 2.5, fire: 2.0, road: 1.5, space: 1.5 },
+    { boat: 2.4, sea: 1.8, storm: 2.0, wind: 1.6, lightning: 1.8, fly: 1.6, war: 1.8, fire: 1.4, rise: 1.3, climb: 1.4 },
+    { chorus: 1.4, bridge: 0.9, verse: 0.6 }),
+  P('fisheye', 0.56, 0.16, 3.3, 'vivid', 'fast rhythm & bold focus',
+    { club: 2.4, gold: 2.0, city: 1.8, battle: 1.5, storm: 1.2, road: 1.0 },
+    { fast: 2.0, beat: 1.9, loud: 1.6, crazy: 1.8, spin: 1.8, jump: 1.7, dance: 1.4, eyes: 1.5, big: 1.3 },
+    { chorus: 1.3, verse: 0.8 }),
+  P('visual', 0.44, 0.34, 2.4, 'warm', 'bright imagery & clear symbols',
+    { sunlit: 2.7, garden: 2.1, heart: 1.3, temple: 1.3, dream: 1.0 },
+    { sun: 2.0, morning: 1.8, rainbow: 2.1, smile: 1.6, laugh: 1.6, bird: 1.6, butterfly: 1.6, hope: 1.5, light: 1.1, sky: 1.1 },
+    { verse: 1.1, chorus: 1.0, intro: 0.8 }),
+  P('fisheye-visual', 0.54, 0.25, 3.1, 'vivid', 'punchy hooks & lively visuals',
+    { city: 2.1, club: 2.4, sunlit: 1.6, gold: 1.6, fire: 1.3, heart: 1.0 },
+    { party: 1.9, dance: 1.9, beat: 1.7, crazy: 1.6, eyes: 1.5, star: 1.1, fire: 1.2, kiss: 1.3, fast: 1.5 },
+    { chorus: 1.4, verse: 0.7 }),
+  P('wall', 0.52, -0.26, 3.0, 'mono', 'heavy punch & raw tension',
+    { battle: 2.8, storm: 2.4, void: 2.3, city: 1.2, fire: 1.1 },
+    { anger: 2.2, hit: 2.0, break: 2.0, loud: 1.8, heavy: 1.9, war: 2.0, gun: 1.9, knife: 1.8, fear: 1.4, shake: 1.5 },
+    { chorus: 1.2, verse: 0.9, bridge: 0.9 }),
+  P('butter', 0.36, 0.36, 2.0, 'gold', 'warm glow & smooth flow',
+    { sunlit: 2.5, sea: 1.7, heart: 1.9, garden: 1.8, dream: 1.4 },
+    { love: 1.4, peace: 1.8, smile: 1.6, morning: 1.7, sun: 1.5, melt: 1.9, float: 1.7, slow: 1.6, beauty: 1.6, light: 1.0 },
+    { intro: 1.1, verse: 1.2, outro: 1.3, chorus: 0.6 }),
+  P('slot', 0.58, 0.24, 3.2, 'gold', 'high energy & rapid turns',
+    { club: 2.6, gold: 2.5, fire: 2.0, battle: 1.6, city: 1.2 },
+    { game: 2.3, spin: 2.1, party: 1.8, money: 1.7, gold: 1.6, crazy: 1.7, double: 1.8, hit: 1.4, fire: 1.4, jump: 1.5, dance: 1.5 },
+    { chorus: 1.3, verse: 0.6 }),
+  P('silk', 0.26, 0.04, 1.6, 'cool', 'soft focus & quiet atmosphere',
+    { dream: 2.6, night: 1.8, winter: 2.1, temple: 2.0, rain: 1.5, sea: 1.5 },
+    { whisper: 2.2, silence: 2.2, sleep: 2.1, peace: 2.0, slow: 1.9, fade: 1.6, pray: 1.6, soul: 1.6, cloud: 1.5, forever: 1.2 },
+    { intro: 1.7, outro: 1.7, bridge: 1.4, verse: 1.0 }),
+  P('codestyle', 0.42, -0.14, 2.8, 'mono', 'crisp minimal rhythm',
+    { void: 2.6, city: 1.7, space: 1.5, night: 1.1, winter: 1.1 },
+    { zero: 2.3, clock: 1.9, time: 1.6, mirror: 1.8, echo: 1.8, ghost: 1.5, key: 1.8, door: 1.5, close: 1.3, open: 1.3 },
+    { verse: 1.2, bridge: 1.2, intro: 0.9 }),
+  P('codestyle-visual', 0.45, 0.02, 2.8, 'cool', 'digital lines with icons',
+    { space: 2.1, city: 2.0, void: 1.6, road: 1.1, club: 1.0 },
+    { phone: 1.7, game: 1.8, clock: 1.6, time: 1.5, star: 1.1, plane: 1.4, train: 1.4, echo: 1.5, key: 1.6, mirror: 1.4 },
+    { verse: 1.1, bridge: 1.1 }),
+  P('branches', 0.34, 0.14, 2.0, 'warm', 'organic lines & gentle build',
+    { garden: 2.6, sunlit: 1.8, temple: 1.7, dream: 1.3, road: 1.1 },
+    { tree: 2.5, flower: 2.0, grow: 2.3, wind: 1.6, mountain: 1.9, earth: 1.8, walk: 1.3, bird: 1.5, hold: 1.1, time: 0.9 },
+    { verse: 1.2, bridge: 1.4, intro: 1.0, outro: 1.2 }),
+  P('web', 0.40, -0.24, 2.4, 'mono', 'delicate threads & tension',
+    { winter: 2.7, storm: 2.0, space: 1.8, void: 1.7, night: 1.2 },
+    { snow: 2.3, ice: 2.3, cold: 2.0, freeze: 2.0, ghost: 2.1, fear: 1.8, around: 1.5, shadow: 1.7, pull: 1.5, hide: 1.5 },
+    { bridge: 1.7, verse: 1.0, intro: 0.9 }),
+  P('constellation', 0.30, 0.16, 1.9, 'cool', 'stars, night & wonder',
+    { space: 3.1, night: 2.5, temple: 2.1, dream: 1.9, winter: 1.5 },
+    { star: 2.6, moon: 2.5, sky: 2.1, night: 1.8, dream: 1.4, forever: 1.6, god: 1.9, pray: 1.6, light: 1.1, soul: 1.4 },
+    { intro: 1.4, bridge: 1.4, outro: 1.5, verse: 0.9 }),
+  P('record', 0.42, 0.08, 2.4, 'warm', 'groove, nostalgia & vinyl feel',
+    { night: 1.8, club: 1.7, heart: 1.5, dream: 1.4, sunlit: 1.1, void: 1.0 },
+    { sing: 2.3, echo: 1.9, time: 1.7, forever: 1.5, beat: 1.6, bell: 1.4, soul: 1.6, dance: 1.2, return: 1.5, wait: 1.3 },
+    { verse: 1.3, outro: 1.2, intro: 1.0 }),
+  P('rose', 0.35, 0.06, 2.0, 'warm', 'romance & floral lyrics',
+    { heart: 2.6, garden: 2.5, fire: 1.2, temple: 1.2 },
+    { love: 2.1, kiss: 2.2, flower: 2.4, heartbreak: 2.1, bleed: 1.8, beauty: 1.9, pain: 1.5, cry: 1.2, hold: 1.3, butterfly: 1.5 },
+    { verse: 1.2, bridge: 1.3, outro: 1.1, chorus: 0.8 }),
+  P('messages', 0.42, -0.04, 2.6, 'cool', 'conversational & intimate lines',
+    { heart: 2.0, city: 1.7, rain: 1.1, night: 1.2, void: 1.0 },
+    { phone: 2.8, call: 2.7, letter: 2.5, whisper: 1.4, wait: 1.3, leave: 1.2, lonely: 1.5, heartbreak: 1.3, near: 1.0 },
+    { verse: 1.4, bridge: 1.1 }),
+  P('money', 0.50, 0.22, 3.0, 'gold', 'wealth, gold & swagger',
+    { gold: 3.1, club: 1.6, city: 1.4 },
+    { money: 3.0, gold: 2.8, gem: 2.7, crown: 2.6, drink: 1.5, party: 1.1, big: 1.0 },
+    { chorus: 1.3, verse: 1.1 }),
+  P('map', 0.44, 0.10, 2.5, 'warm', 'journeys & open roads',
+    { road: 2.5, sunlit: 0.9, sea: 0.9 },
+    { road: 2.6, car: 2.2, train: 2.4, plane: 2.4, mountain: 1.5, chase: 1.2, walk: 0.7, run: 0.6, away: 0.6, home: 0.6 },
+    { verse: 1.1, bridge: 0.9 }),
+  P('notifications', 0.48, 0.04, 2.8, 'vivid', 'late-night alerts & bustle',
+    { city: 2.2, club: 1.5, night: 1.2, heart: 1.0, space: 0.9 },
+    { phone: 2.5, call: 2.4, wake: 2.2, clock: 2.0, time: 1.5, loud: 1.3, letter: 1.8, wait: 1.1, near: 1.0 },
+    { verse: 1.2, intro: 0.8 }),
 ];
 
 const BY_ID = new Map(PROFILES.map(p => [p.id, p]));
 const ALL_IDS = THEMES.map(t => t.id);
 
+/** Visual families so back-to-back Smart shuffle transitions always feel fresh and distinct. */
+const FAMILY: Record<string, string> = {
+  story: 'cinematic', ship: 'cinematic', ink: 'cinematic', silk: 'cinematic',
+  neon: 'kinetic', fisheye: 'kinetic', 'fisheye-visual': 'kinetic', wall: 'kinetic', butter: 'kinetic',
+  record: 'object', rose: 'object', messages: 'object', notifications: 'object', money: 'object', slot: 'object', map: 'object',
+  visual: 'graphic', branches: 'graphic', web: 'graphic', constellation: 'graphic',
+  codestyle: 'digital', 'codestyle-visual': 'digital',
+};
+
 export interface Cast { verse: string; chorus: string; bridge: string }
-export interface ThemeScore { id: string; score: number; reason: string }
+export interface ThemeScore { id: string; score: number; reason: string; motifHit?: number }
 export interface SmartCast {
   cast: Cast;
   intro: string;
@@ -164,6 +173,12 @@ export interface ScoreOpts {
   jitterAmp?: number;
   /** How strongly narrative cue density boosts Story. */
   cueDensity?: number;
+  /** When true, rely on local line cues and dampen global world weight so one chorus word never hijacks every slot. */
+  localOnly?: boolean;
+  /** Previous visual family to softly prefer switching into a different visual style. */
+  prevFamily?: string;
+  /** Cross-song theme usage counts for fairness cooldown across the full 22-theme pool. */
+  recent?: Map<string, number>;
 }
 
 const WORLD_LABEL: Record<World, string> = {
@@ -181,15 +196,20 @@ export function scoreThemes(r: Reading, opts: ScoreOpts = {}): ThemeScore[] {
   const tone = paletteTone(opts.colors);
   const cueDensity = opts.cueDensity ?? (r.cues.filter(c => c && !c.negated && c.strength > 0.4).length / Math.max(1, r.cues.length));
   const motifSet = new Map<Act, number>();
-  const baseMotifs = opts.motifs ?? r.motifs;
-  baseMotifs.forEach((m, i) => motifSet.set(m, Math.max(motifSet.get(m) ?? 0, 1 - i * 0.1)));
+  if (!opts.localOnly) {
+    const baseMotifs = opts.motifs ?? r.motifs;
+    baseMotifs.forEach((m, i) => motifSet.set(m, Math.max(motifSet.get(m) ?? 0, 1 - i * 0.1)));
+  } else if (opts.motifs) {
+    for (const m of opts.motifs) motifSet.set(m, Math.max(motifSet.get(m) ?? 0, 1));
+  }
   if (opts.lineMoods) for (const lm of opts.lineMoods) if (lm.lead && !lm.lead.negated) motifSet.set(lm.lead.act, Math.max(motifSet.get(lm.lead.act) ?? 0, lm.lead.strength * 1.15));
 
   const out: ThemeScore[] = [];
   for (const p of PROFILES) {
     if (opts.exclude?.has(p.id)) continue;
     let s = 0;
-    const worldHit = p.worlds[r.world] ?? 0;
+    const rawWorld = p.worlds[r.world] ?? 0;
+    const worldHit = opts.localOnly ? Math.min(1.15, rawWorld * 0.35) : rawWorld;
     s += worldHit;
 
     let motifScore = 0, bestAct: Act | null = null, bestW = 0;
@@ -201,25 +221,30 @@ export function scoreThemes(r: Reading, opts: ScoreOpts = {}): ThemeScore[] {
         if (add > bestW) { bestW = add; bestAct = act; }
       }
     }
-    s += Math.min(4.8, motifScore);
+    const cappedMotif = Math.min(opts.localOnly ? 4.4 : 4.8, motifScore);
+    s += cappedMotif;
 
-    // Mood + tempo similarity (Gaussian affinity in energy/valence/pace space).
-    s += gauss(energy, p.energy, 0.34) * 2.2;
-    s += gauss(valence, p.valence, 0.65) * 1.2;
-    s += gauss(pace, p.pace, 2.0) * 0.9;
+    // Mood + tempo similarity (Gaussian affinity calibrated to real reader.ts distributions).
+    s += gauss(energy, p.energy, 0.24) * 1.9;
+    s += gauss(valence, p.valence, 0.55) * 1.1;
+    s += gauss(pace, p.pace, 1.5) * 0.85;
 
-    if (role && p.roles[role]) s += p.roles[role]!;
-    if (tone && tone === p.tone) s += 0.65;
-    if (p.id === 'story') s += clamp((cueDensity - 0.08) * 10, 0, 2.8);
+    if (role && p.roles[role]) s += p.roles[role]! * (opts.localOnly ? 0.65 : 1);
+    if (tone && tone === p.tone) s += 0.5;
+    if (p.id === 'story') s += clamp((cueDensity - 0.08) * (opts.localOnly ? 5 : 10), 0, opts.localOnly ? 1.4 : 2.8);
+    if (opts.prevFamily && FAMILY[p.id] && FAMILY[p.id] !== opts.prevFamily) s += 0.55;
+    // Cross-song cooldown: softly step back themes shown heavily in recent songs unless lyrics directly match right here.
+    const recentCount = opts.recent?.get(p.id) ?? 0;
+    if (recentCount > 0 && cappedMotif < 2.2) s -= Math.min(2.6, recentCount * 0.65);
     if (opts.jitter) s += opts.jitter() * (opts.jitterAmp ?? 0.35);
 
-    const feel = energy > 0.68 ? 'high energy' : energy < 0.34 ? 'calm' : valence > 0.25 ? 'bright' : valence < -0.25 ? 'dark' : 'balanced';
-    const why = bestAct && bestW >= 0.9
+    const feel = energy > 0.55 ? 'high energy' : energy < 0.32 ? 'calm' : valence > 0.2 ? 'bright' : valence < -0.18 ? 'dark' : 'balanced';
+    const why = bestAct && bestW >= 0.85
       ? `${WORLD_LABEL[r.world]} · “${bestAct}” · ${feel}`
-      : worldHit >= 2.0
+      : rawWorld >= 2.0
         ? `${WORLD_LABEL[r.world]} · ${feel}`
         : `${p.cue} · ${feel}`;
-    out.push({ id: p.id, score: s, reason: why });
+    out.push({ id: p.id, score: s, reason: why, motifHit: cappedMotif });
   }
   return out.sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1));
 }
@@ -232,14 +257,14 @@ export function smartCast(r: Reading, colors?: Colors | null): SmartCast {
   const pick = rng(r.seed ^ 0x51ab);
   const moodsFor = (kind: Role) => {
     const secs = r.sections.filter(s => s.kind === kind);
-    if (!secs.length) return { section: { kind, from: 0, to: 0, start: 0, end: 0, nth: 0, energy: kind === 'chorus' ? Math.min(1, r.energy + 0.16) : kind === 'intro' || kind === 'outro' ? Math.max(0.12, r.energy - 0.16) : r.energy } as Section, lineMoods: [] as LineMood[] };
+    if (!secs.length) return { section: { kind, from: 0, to: 0, start: 0, end: 0, nth: 0, energy: kind === 'chorus' ? Math.min(1, r.energy + 0.14) : kind === 'intro' || kind === 'outro' ? Math.max(0.12, r.energy - 0.14) : r.energy } as Section, lineMoods: [] as LineMood[] };
     const section = secs[0], lineMoods = r.lines.slice(section.from, section.to + 1);
     return { section, lineMoods };
   };
   const choose = (kind: Role, exclude: Set<string>, temp = 1.2): ThemeScore => {
     const ctx = moodsFor(kind);
     const ranked = scoreThemes(r, { section: ctx.section, lineMoods: ctx.lineMoods, colors, exclude });
-    const top = ranked.slice(0, 4);
+    const top = ranked.slice(0, 5);
     if (!top.length) return { id: ALL_IDS[0], score: 0, reason: 'default' };
     const maxS = top[0].score;
     const weights = top.map(x => Math.exp((x.score - maxS) / temp));
@@ -258,7 +283,7 @@ export function smartCast(r: Reading, colors?: Colors | null): SmartCast {
     intro: intro.id,
     outro: outro.id,
     reasons: { intro: intro.reason, verse: verse.reason, chorus: chorus.reason, bridge: bridge.reason, outro: outro.reason },
-    summary: `${WORLD_LABEL[r.world]} · ${r.energy > 0.68 ? 'high energy' : r.energy < 0.34 ? 'calm' : 'mid energy'}`,
+    summary: `${WORLD_LABEL[r.world]} · ${r.energy > 0.55 ? 'high energy' : r.energy < 0.32 ? 'calm' : 'mid energy'}`,
   };
 }
 
@@ -282,36 +307,69 @@ export const styleFromSmart = (sc: SmartCast, s: Section | null) => {
 export interface SmartSlot { start: number; end: number; theme: string; reason: string }
 export interface SmartTimeline { slots: SmartSlot[]; summary: string }
 
+/** Extract every non-negated lyric motif that actually appears in lines [from..to]. */
+function localMotifsOf(song: Song, r: Reading, from: number, to: number): Act[] {
+  const seen = new Set<Act>();
+  const firstGi = song.lines[from]?.words[0]?.gi;
+  const lastLine = song.lines[to];
+  const lastGi = lastLine?.words[lastLine.words.length - 1]?.gi;
+  if (firstGi !== undefined && lastGi !== undefined) {
+    for (let gi = firstGi; gi <= lastGi && gi < r.cues.length; gi++) {
+      const c = r.cues[gi];
+      if (c && !c.negated && c.strength >= 0.35) seen.add(c.act);
+    }
+  }
+  for (let i = from; i <= to && i < r.lines.length; i++) {
+    const lead = r.lines[i]?.lead;
+    if (lead && !lead.negated && lead.strength >= 0.35) seen.add(lead.act);
+  }
+  return [...seen];
+}
+
+/** Local speaking pace (words/sec) for a slice of lines. */
+function localPaceOf(song: Song, from: number, to: number, fallback: number): number {
+  let words = 0, span = 0;
+  for (let i = from; i <= to && i < song.lines.length; i++) {
+    const l = song.lines[i];
+    words += l.words.length;
+    span += Math.max(0.5, l.end - l.start);
+  }
+  return span > 0.5 ? clamp(words / span, 0.5, 6.0) : fallback;
+}
+
 /**
- * Builds a deterministic, creative style timeline for Smart shuffle.
- * Picks the best-fitting style for each stretch of lyrics — reacting to literal motifs (e.g. phone/call/letter ->
- * Messages, star/moon -> Constellation, rain/cry -> Ink, money/gold -> Money, road/car -> Map) as well as mood,
- * energy, section role and cover palette. Switches happen ONLY on line starts (section changes, instrumental gaps,
- * or sustained ~12–18 s lyric shifts), never mid-line, and avoid repeating the immediately preceding style.
+ * Builds an unbreakable, creative Smart shuffle timeline using the full 22-theme pool:
+ * - Strictly NO repeats inside a song until all 22 themes have been shown (resets keeping the last 8 excluded).
+ * - Matches each stretch strictly on its OWN local lyric cues, energy, valence, pace, section role, and cover colors
+ *   (so one chorus word like "car" can never hijack the entire song into Map).
+ * - Favors contrasting visual families between consecutive switches and applies optional cross-song recency cooldown
+ *   so every theme in the catalog gets fair, smart rotation.
+ * - Switches happen ONLY on line starts (section breaks, pauses, strong lyric shifts, or every ~14–18 s).
  */
-export function planSmartTimeline(song: Song, r: Reading, colors?: Colors | null): SmartTimeline {
+export function planSmartTimeline(song: Song, r: Reading, colors?: Colors | null, recent?: Map<string, number>): SmartTimeline {
   const L = song.lines;
   const dur = Math.max(song.duration || (L.length ? L[L.length - 1].end : 180), 30);
-  const summary = `${WORLD_LABEL[r.world]} · ${r.energy > 0.68 ? 'high energy' : r.energy < 0.34 ? 'calm' : 'mid energy'}`;
+  const summary = `${WORLD_LABEL[r.world]} · ${r.energy > 0.55 ? 'high energy' : r.energy < 0.32 ? 'calm' : 'mid energy'}`;
   const pick = rng(r.seed ^ 0x9e3779b9);
 
   if (!L.length || song.sync === 'title') {
-    const top = scoreThemes(r, { colors, jitter: pick, jitterAmp: 0.2 })[0] ?? { id: ALL_IDS[0], reason: summary };
+    const top = scoreThemes(r, { colors, recent, jitter: pick, jitterAmp: 0.45 })[0] ?? { id: ALL_IDS[0], reason: summary };
     return { slots: [{ start: 0, end: dur, theme: top.id, reason: top.reason }], summary };
   }
 
   const secIndexAt = (li: number) => r.sections.findIndex(s => li >= s.from && li <= s.to);
-  const used = new Set<string>();
   const motifTheme = (lineIdx: number) => {
     const to = Math.min(L.length - 1, lineIdx + 2);
     const lineMoods = r.lines.slice(lineIdx, to + 1);
+    const motifs = localMotifsOf(song, r, lineIdx, to);
     const section = r.sections[secIndexAt(lineIdx)] ?? null;
     const energy = lineMoods.length ? lineMoods.reduce((a, m) => a + m.energy, 0) / lineMoods.length : r.energy;
     const valence = lineMoods.length ? lineMoods.reduce((a, m) => a + m.valence, 0) / lineMoods.length : r.valence;
-    return scoreThemes(r, { section, lineMoods, energy, valence, colors })[0];
+    const pace = localPaceOf(song, lineIdx, to, r.pace);
+    return scoreThemes(r, { section, lineMoods, motifs, energy, valence, pace, colors, localOnly: true })[0];
   };
 
-  // Partition into musical scenes at section breaks, long pauses, strong lyric motif changes, or every ~14–18 s.
+  // Partition into musical scenes at section breaks, pauses, strong local lyric shifts, or every ~14–18 s.
   const cuts: number[] = [0];
   let segStart = L[0].start;
   let lastSec = secIndexAt(0);
@@ -323,8 +381,8 @@ export function planSmartTimeline(song: Song, r: Reading, colors?: Colors | null
     const secChanged = secI >= 0 && secI !== lastSec;
     const pause = cur.start - prev.end >= 2.4;
     const probe = elapsed >= 9.0 ? motifTheme(i) : null;
-    const motifShift = !!probe && probe.id !== lastBest && probe.score >= 5.2 && elapsed >= 9.5;
-    if ((secChanged && elapsed >= 8.5) || (pause && elapsed >= 8.0) || motifShift || elapsed >= 18.0) {
+    const motifShift = !!probe && probe.id !== lastBest && (probe.motifHit ?? 0) >= 2.0 && elapsed >= 9.5;
+    if ((secChanged && elapsed >= 8.5) || (pause && elapsed >= 8.0) || motifShift || elapsed >= 17.0) {
       cuts.push(i);
       segStart = cur.start;
       lastBest = probe?.id ?? motifTheme(i)?.id ?? lastBest;
@@ -332,30 +390,49 @@ export function planSmartTimeline(song: Song, r: Reading, colors?: Colors | null
     lastSec = secI;
   }
 
-  let prevTheme = '';
+  // Strict no-repeat bag across ALL 22 themes for this song.
+  const usedInSong = new Set<string>();
+  const history: string[] = [];
+  let prevFamily = '';
+
   const slots: SmartSlot[] = cuts.map((from, ci) => {
     const to = (cuts[ci + 1] ?? L.length) - 1;
     const start = ci === 0 ? 0 : L[from].start;
     const end = cuts[ci + 1] !== undefined ? L[cuts[ci + 1]].start : Math.max(dur, L[L.length - 1].end + 4);
     const secI = secIndexAt(from), section = secI >= 0 ? r.sections[secI] : null;
     const lineMoods = r.lines.slice(from, to + 1);
+    const motifs = localMotifsOf(song, r, from, to);
     const energy = lineMoods.length ? lineMoods.reduce((a, m) => a + m.energy, 0) / lineMoods.length : r.energy;
     const valence = lineMoods.length ? lineMoods.reduce((a, m) => a + m.valence, 0) / lineMoods.length : r.valence;
+    const pace = localPaceOf(song, from, to, r.pace);
 
-    const exclude = new Set<string>();
-    if (prevTheme) exclude.add(prevTheme);
-    const ranked = scoreThemes(r, { section, lineMoods, energy, valence, colors, exclude, jitter: pick, jitterAmp: 0.25 });
-    // Favor fresh themes from the top fitting candidates so one song feels varied and cinematic, yet always relevant.
-    const top = ranked.slice(0, 4);
-    const fresh = top.filter(x => !used.has(x.id) && x.score >= top[0].score - 1.6);
-    const pool = fresh.length ? fresh : top;
-    const maxS = pool[0]?.score ?? 0;
-    const weights = pool.map(x => Math.exp((x.score - maxS) / 0.85));
-    let t = pick() * weights.reduce((a, b) => a + b, 0);
-    const chosen = pool.find((_, i) => (t -= weights[i]) <= 0) ?? pool[0] ?? { id: ALL_IDS[0], score: 0, reason: summary };
+    if (usedInSong.size >= ALL_IDS.length) {
+      // Only reached on very long tracks (> 22 scenes): keep the last 8 themes on cooldown.
+      usedInSong.clear();
+      for (const id of history.slice(-8)) usedInSong.add(id);
+    }
 
-    used.add(chosen.id);
-    prevTheme = chosen.id;
+    const ranked = scoreThemes(r, {
+      section, lineMoods, motifs, energy, valence, pace, colors,
+      exclude: usedInSong, localOnly: true, prevFamily, recent, jitter: pick, jitterAmp: 0.45,
+    });
+    // Strong direct literal lyric cue takes the lead; otherwise pick cleanly with variety from top fitting unvisited styles.
+    const top = ranked[0];
+    let chosen: ThemeScore;
+    if (top && (top.motifHit ?? 0) >= 2.2) {
+      const close = ranked.filter(x => (x.motifHit ?? 0) >= 2.0 && x.score >= top.score - 0.9).slice(0, 3);
+      chosen = close.length > 1 ? close[Math.floor(pick() * close.length)] : top;
+    } else {
+      const bestScore = top?.score ?? 0;
+      const pool = ranked.filter(x => x.score >= bestScore - 2.0).slice(0, 8);
+      const weights = pool.map(x => Math.exp((x.score - bestScore) / 1.35));
+      let t = pick() * weights.reduce((a, b) => a + b, 0);
+      chosen = pool.find((_, i) => (t -= weights[i]) <= 0) ?? top ?? { id: ALL_IDS[0], score: 0, reason: summary };
+    }
+
+    usedInSong.add(chosen.id);
+    history.push(chosen.id);
+    prevFamily = FAMILY[chosen.id] ?? '';
     return { start, end, theme: chosen.id, reason: chosen.reason };
   });
 
@@ -372,4 +449,30 @@ export function smartSlotAt(plan: SmartTimeline, t: number): SmartSlot | null {
     else hi = m;
   }
   return plan.slots[Math.max(0, lo - 1)];
+}
+
+const HISTORY_KEY = 'afterglow.recentThemes';
+const HISTORY_LIMIT = 44;
+
+/** Load cross-song recency counts so Smart shuffle distributes fairly across all 22 themes over time. */
+export function loadRecentThemes(): Map<string, number> {
+  const counts = new Map<string, number>();
+  try {
+    const arr = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? '[]');
+    if (Array.isArray(arr)) {
+      for (const id of arr) if (typeof id === 'string' && BY_ID.has(id)) counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+  } catch { /* ignore storage errors */ }
+  return counts;
+}
+
+/** Persist themes chosen for a song so the next song naturally favors fresh styles from the full pool. */
+export function recordRecentThemes(themes: string[]): void {
+  if (!themes.length) return;
+  try {
+    const prev = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? '[]');
+    const list = (Array.isArray(prev) ? prev : []).filter((x): x is string => typeof x === 'string' && BY_ID.has(x));
+    const next = [...list, ...themes.filter(id => BY_ID.has(id))].slice(-HISTORY_LIMIT);
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+  } catch { /* ignore storage errors */ }
 }

@@ -36,8 +36,15 @@
         android:name="android.hardware.touchscreen"
         android:required="false" />
 
-    <!-- Names of the players and opening them. -->
+    <!-- Names of the players, opening them, and Spotify search-and-play intents. -->
     <queries>
+        <package android:name="com.spotify.music" />
+        <package android:name="com.spotify.lite" />
+        <package android:name="com.spotify.music.canary" />
+        <package android:name="com.spotify.music.debug" />
+        <intent>
+            <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

@@ -45,4 +45,37 @@ it('smart shuffle changes themes mid-song according to lyric cues cleanly on lin
     }
     expect(smartSlotAt(plan, slot.start + 0.1)?.theme).toBe(slot.theme);
   });
+  expect(new Set(plan.slots.map(s => s.theme)).size).toBe(plan.slots.length);
+});
+it('never repeats inside a song up to 22 slots and uses the entire 22-theme pool fairly without map monopoly', () => {
+  const worlds = ['night', 'rain', 'sea', 'fire', 'garden', 'road', 'city', 'winter', 'sunlit', 'storm', 'space', 'club', 'gold', 'heart', 'dream', 'battle', 'temple', 'void'] as World[];
+  const recent = new Map<string, number>();
+  const totals = new Map<string, number>();
+  let totalSlots = 0;
+
+  // Simulate 36 diverse songs including heavy "road / car" tracks.
+  for (let si = 0; si < 36; si++) {
+    const roadHeavy = si % 3 === 0;
+    const lines = Array.from({ length: 40 }, (_, i) => ({
+      text: roadHeavy ? 'Driving in my car down the road away from home tonight' : i % 4 === 0 ? 'Softly dreaming in the silence' : i % 4 === 1 ? 'Lights burning fast in the crowd' : i % 4 === 2 ? 'Shadows echo across time' : 'Hold on tight with all my soul',
+      start: i * 4.5,
+      end: i * 4.5 + 3.6,
+    }));
+    const song = buildSong({ title: `Track ${si}`, artist: `Artist ${si}`, duration: 185, sync: 'line', lines });
+    const r = { ...read(song), world: roadHeavy ? 'road' as World : worlds[si % worlds.length], energy: 0.25 + (si % 5) * 0.08, seed: (si + 1) * 7919 };
+    const plan = planSmartTimeline(song, r, null, recent);
+    const chosen = plan.slots.map(s => s.theme);
+    expect(new Set(chosen).size).toBe(Math.min(chosen.length, THEMES.length));
+    for (const id of chosen) {
+      totals.set(id, (totals.get(id) ?? 0) + 1);
+      recent.set(id, (recent.get(id) ?? 0) + 1);
+      totalSlots++;
+    }
+    // Trim simulated recent map to mimic a 44-entry ring buffer.
+    if (recent.size > 0 && si % 4 === 3) for (const [k, v] of [...recent.entries()]) { if (v <= 1) recent.delete(k); else recent.set(k, v - 1); }
+  }
+  expect(totals.size).toBe(THEMES.length);
+  const maxShare = Math.max(...totals.values()) / totalSlots;
+  expect(maxShare).toBeLessThan(0.11);
+  expect((totals.get('map') ?? 0) / totalSlots).toBeLessThan(0.10);
 });

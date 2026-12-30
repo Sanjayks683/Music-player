@@ -206,6 +206,7 @@ class RemoteSource(
     override fun next() = controller.transportControls.skipToNext()
     override fun previous() = controller.transportControls.skipToPrevious()
     override fun seekTo(ms: Long) = controller.transportControls.seekTo(ms)
+    override fun playFromSearch(query: String, extras: Bundle) = controller.transportControls.playFromSearch(query, extras)
 
     /** Set while casting to a speaker or TV. */
     private val remoteInfo

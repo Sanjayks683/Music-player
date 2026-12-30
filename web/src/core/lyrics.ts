@@ -134,6 +134,25 @@ export async function findLyrics(t: TrackInfo, pref: ScriptPref = 'auto', signal
   return best;
 }
 
+/** Quick deduplicated track catalog search over LRCLIB (already whitelisted, zero login/keys) for the Spotify search bar. */
+export async function searchCatalog(query: string, signal?: AbortSignal, limit = 16): Promise<LrcHit[]> {
+  const q = query.trim();
+  if (!q) return [];
+  const res = await ask<LrcHit[]>('search', { q }, signal, 10e3);
+  if (!Array.isArray(res.data)) return [];
+  const byTrack = new Map<string, LrcHit>();
+  for (const h of res.data) {
+    if (!h?.id || !h.trackName?.trim()) continue;
+    const key = `${fold(cleanTitle(h.trackName))}|${fold(firstArtist(h.artistName || ''))}`;
+    const prev = byTrack.get(key);
+    const rank = (x: LrcHit) => (x.hasWordSync ? 4 : 0) + (x.syncedLyrics || x.hasSyncedLyrics || x.hasLyricsfile ? 2 : 0) + (x.plainLyrics || x.hasPlainLyrics ? 1 : 0);
+    if (!prev || rank(h) > rank(prev)) byTrack.set(key, h);
+  }
+  return [...byTrack.values()]
+    .sort((a, b) => Number(!!(b.syncedLyrics || b.hasSyncedLyrics || b.hasLyricsfile)) - Number(!!(a.syncedLyrics || a.hasSyncedLyrics || a.hasLyricsfile)))
+    .slice(0, limit);
+}
+
 /** A damaged entry counts as no match, so the next best one gets its turn. */
 export function songFromHit(h: LrcHit, t: TrackInfo): Song | null { try { return songOf(h, t); } catch (e) { console.warn('unreadable lyrics', h.id, e); return null; } }
 function songOf(h: LrcHit, t: TrackInfo): Song | null {

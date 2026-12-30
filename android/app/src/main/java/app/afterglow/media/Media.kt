@@ -73,6 +73,7 @@ interface MediaSource {
     fun next()
     fun previous()
     fun seekTo(ms: Long)
+    fun playFromSearch(query: String, extras: android.os.Bundle) {}
 
     /** The songs after this one, as far as the player says. */
     fun upNext(): List<QueuedTrack> = emptyList()

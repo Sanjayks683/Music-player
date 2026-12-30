@@ -9,7 +9,7 @@ import { amend } from '../core/saved';
 import type { Colors, Frame, Song } from '../core/types';
 import { Gloss } from './gloss';
 import { Offline } from './offline';
-import { planSmartTimeline, smartSlotAt, type SmartTimeline } from './director';
+import { loadRecentThemes, planSmartTimeline, recordRecentThemes, smartSlotAt, type SmartTimeline } from './director';
 import { store, type Settings } from './settings';
 import { makeSource, type Media, type Perms, type Track } from './source';
 
@@ -54,7 +54,8 @@ export class Player extends EventTarget {
     this.smartPlan = null; this.reason = ''; this.prefetched = '';
     if (!s || !s.lines.length || store.s.rotate !== 'song') return;
     const pal = this.img ? this.colors : null;
-    this.smartPlan = planSmartTimeline(s, read(s), pal);
+    this.smartPlan = planSmartTimeline(s, read(s), pal, loadRecentThemes());
+    recordRecentThemes(this.smartPlan.slots.map(x => x.theme));
     const first = this.smartPlan.slots[0]?.theme;
     if (first) void loadTheme(first).catch(() => {});
   }

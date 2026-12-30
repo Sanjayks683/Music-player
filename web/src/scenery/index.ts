@@ -40,23 +40,23 @@ const ORDER: (Spec | 'sea' | 'ridge')[] = [
   { ch: 'ash', kind: K.mote, shape: S.disc, n: 190, a: [5, 0, 0, 0], c: [['#a5a7ad', 0.6, 0.08]] },
   { ch: 'ember', kind: K.ember, shape: S.glow, n: 300, life: 4.2, c: [['#ffe2a0', 0.2], ['#ff8a2a', 0.2], ['#b3200c', 0.25]] },
   { ch: 'gold', kind: K.gold, shape: S.star, n: 460, c: [['#ffcf6a', 0.3], ['#fff0c4', 0.3]] },
-  { ch: 'glint', kind: K.glint, shape: S.star, n: 26, c: [['#ffffff', 0.25], ['#bcd7ff', 0.25, 0.3]] },
-  { ch: 'fly', kind: K.fly, shape: S.glow, n: 36, c: [['#ffd98a', 0.2, 0.15], ['#d8ff9c', 0.2, 0.2]] },
-  { ch: 'bubble', kind: K.bubble, shape: S.bubble, n: 96, life: 5.1, a: [12, 1, 0, 0.75], c: [['#c8e8ff', 0.25, 0.15]] },
+  { ch: 'glint', kind: K.glint, shape: S.star, n: 48, c: [['#ffffff', 0.28], ['#bcd7ff', 0.28, 0.3]] },
+  { ch: 'fly', kind: K.fly, shape: S.glow, n: 58, c: [['#ffd98a', 0.24, 0.15], ['#d8ff9c', 0.24, 0.2]] },
+  { ch: 'bubble', kind: K.bubble, shape: S.bubble, n: 128, life: 5.1, a: [12, 1, 0, 0.75], c: [['#c8e8ff', 0.28, 0.15]] },
   { ch: 'fizz', kind: K.bubble, shape: S.glow, n: 190, life: 3.7, a: [11, 1.3, 17, 0.95], c: [['#ffdf9a', 0.25, 0.15]] },
-  { ch: 'motes', kind: K.mote, shape: S.glow, n: 90, a: [6, 0, 0, 0], c: [['#ffdf9c', 0.2, 0.2]] },
+  { ch: 'motes', kind: K.mote, shape: S.glow, n: 110, a: [6, 0, 0, 0], c: [['#ffdf9c', 0.22, 0.2]] },
   mote('lift', [0, 0, 0, 0], 250, ['#fff1d2', 0.25, 0.3]), mote('sink', [1, 0, 0, 0], 270, ['#cfd9ea', 0.3, 0.3]), mote('swirl', [2, 1, 0, 0], 320, ['#e8ecff', 0.3, 0.45]), mote('warp', [3, 0, 0, 0], 260, ['#ffffff', 0.3, 0.3]), mote('draw', [4, 0, 0, 0], 240, ['#dfe6f5', 0.3, 0.35]),
   { ch: 'rush', kind: K.streak, shape: S.line, n: 130, life: 1.5, a: [1, 0, 0, 0], c: [['#eef3ff', 0.3, 0.35]] }, { ch: 'back', kind: K.streak, shape: S.line, n: 130, life: 1.5, a: [-1, 0, 0, 0], c: [['#eef3ff', 0.3, 0.35]] },
-  { ch: 'petal', kind: K.petal, shape: S.petal, n: 66, a: [62, 12.5, 46, 0], c: [['#ffc4d3', 0.92, 0.1], ['#ffe6ea', 0.92, 0.1], ['#f590ad', 0.92, 0.15]] },
-  { ch: 'leaf', kind: K.petal, shape: S.leaf, n: 48, a: [78, 17, 66, 0], c: [['#d9822b', 0.95], ['#b8452a', 0.95], ['#93a34a', 0.95]] },
-  { ch: 'paper', kind: K.confetti, shape: S.rect, n: 16, life: 9, a: [105, 19, 70, 0.22], c: [['#f3efe4', 0.95, 0.06], ['#e6e2d8', 0.95, 0.1], ['#fffdf6', 0.95]] },
-  { ch: 'confetti', kind: K.confetti, shape: S.rect, n: 170, life: 8, a: [215, 7.6, 26, 1], c: [['#ff5d7a', 0.95, 0.3], ['#ffd257', 0.95, 0.15], ['#59c8ff', 0.95, 0.3]], swatch: true },
-  { ch: 'butterfly', kind: K.butterfly, shape: S.butterfly, n: 6, c: [['#ff9d3c', 0.92, 0.12], ['#6f9dff', 0.92, 0.12]] },
+  { ch: 'petal', kind: K.petal, shape: S.petal, n: 96, a: [62, 12.5, 46, 0], c: [['#ffc4d3', 0.94, 0.1], ['#ffe6ea', 0.94, 0.1], ['#f590ad', 0.94, 0.15]] },
+  { ch: 'leaf', kind: K.petal, shape: S.leaf, n: 72, a: [78, 17, 66, 0], c: [['#d9822b', 0.95], ['#b8452a', 0.95], ['#93a34a', 0.95]] },
+  { ch: 'paper', kind: K.confetti, shape: S.rect, n: 28, life: 9, a: [105, 19, 70, 0.22], c: [['#f3efe4', 0.95, 0.06], ['#e6e2d8', 0.95, 0.1], ['#fffdf6', 0.95]] },
+  { ch: 'confetti', kind: K.confetti, shape: S.rect, n: 190, life: 8, a: [215, 7.6, 26, 1], c: [['#ff5d7a', 0.95, 0.3], ['#ffd257', 0.95, 0.15], ['#59c8ff', 0.95, 0.3]], swatch: true },
+  { ch: 'butterfly', kind: K.butterfly, shape: S.butterfly, n: 16, c: [['#ff9d3c', 0.94, 0.14], ['#6f9dff', 0.94, 0.14]] },
   { ch: 'ticks', kind: K.ticks, shape: S.rect, n: 61, c: [['#7d828c', 0.5, 0.3], ['#ffffff', 0.5, 0.1]] },
 ];
 interface EvSpec { of: Ev[]; kind: number; shape: number; /** pieces per event */ n: number; life: number; c: [Dye, Dye?, Dye?]; swatch?: boolean }
 const EVENTS: EvSpec[] = [
-  { of: ['shoot'], kind: K.shoot, shape: S.line, n: 1, life: 1.4, c: [['#f3f7ff', 0.3]] }, { of: ['plane'], kind: K.plane, shape: S.line, n: 4, life: 7, c: [['#dfe8f5', 0.3, 0.15]] }, { of: ['flock'], kind: K.bird, shape: S.bird, n: 13, life: 6.6, c: [['#b9c4d6', 0.9, 0.3]] },
+  { of: ['shoot'], kind: K.shoot, shape: S.line, n: 1, life: 1.4, c: [['#f3f7ff', 0.38]] }, { of: ['plane'], kind: K.plane, shape: S.line, n: 4, life: 7, c: [['#e6eefb', 0.42, 0.18]] }, { of: ['flock'], kind: K.bird, shape: S.bird, n: 18, life: 6.8, c: [['#e2eaf6', 0.96, 0.35]] },
   { of: ['train'], kind: K.train, shape: S.rect, n: 88, life: 2.8, c: [['#ffd9a0', 0.7, 0.08], ['#ff9f5c', 0.7]] }, { of: ['car'], kind: K.car, shape: S.glow, n: 6, life: 3.4, c: [['#fff3dc', 0.3], ['#ff3a2e', 0.3]] },
   { of: ['shock', 'ripple', 'call', 'pool'], kind: K.ring, shape: S.band, n: 72, life: 2.7, c: [['#f2f5ff', 0.25, 0.35]] }, { of: ['crack'], kind: K.crack, shape: S.beam, n: 81, life: 2.7, c: [['#e6f1ff', 0.35, 0.1]] }, { of: ['shard'], kind: K.shard, shape: S.shard, n: 40, life: 3.3, c: [['#dcecff', 0.4, 0.15]] },
   { of: ['flash'], kind: K.bolt, shape: S.beam, n: 46, life: 0.75, c: [['#e9efff', 0.4]] }, { of: ['burst', 'ignite'], kind: K.burst, shape: S.glow, n: 64, life: 2.8, c: [['#fff0c4', 0.2], ['#ff9a35', 0.2], ['#a81d0b', 0.2]] },
@@ -132,7 +132,7 @@ function build(host: HTMLElement, env: Env): SceneryInstance {
       let lo = 0, hi = sc.events.length; while (lo < hi) { const m = (lo + hi) >> 1; if (sc.events[m].t <= t) lo = m + 1; else hi = m; } const last = lo - 1; let busy = false; for (let i = last; i >= 0 && !busy && t - sc.events[i].t < 40; i--) busy = tau - sc.events[i].tau < 7.1;
       if (any < 0.004 && !busy) { wipe(); return push; } if (blank) { blank = false; canvas.style.visibility = ''; }
 
-      const W = env.w, H = env.h, U = Math.sqrt(W * H) / 1170, look = sc.look, master = gain * (softly < 1 ? 0.52 : 1) * (1 - 0.42 * v[IX.hush]), still = env.reduceMotion;
+      const W = env.w, H = env.h, U = Math.sqrt(W * H) / 1170, look = sc.look, master = gain * (softly < 1 ? 0.68 : 1) * (1 - 0.42 * v[IX.hush]), still = env.reduceMotion;
       let flash = 0, flashX = 0.5, blast = 0; for (let i = last; i >= 0 && t - sc.events[i].t < 2.4; i--) { const e = sc.events[i], g = t - e.t; if (e.type === 'blast') { blast = Math.max(blast, e.k * Math.exp(-g * (still ? 1.6 : 4.2)) * Math.min(1, g * (still ? 4 : 60) + 0.2)); continue; } if (e.type !== 'flash') continue; const far = e.k < 0.45, x = still ? 0.35 * Math.exp(-g * 2.2) * Math.min(1, g * 6) : (far ? 0.8 * Math.exp(-Math.abs(g - 0.07) * 9) : Math.exp(-g * 15) + (g > 0.1 ? 0.8 * Math.exp(-Math.abs(g - 0.13) * 28) : 0)) + 0.3 * Math.exp(-g * 2.4); if (x * e.k > flash) { flash = x * e.k; flashX = 0.5 + e.side * (0.3 + 0.14 * e.seed); } }
       g0.set([W, H, U, tau]); g1.set([sc.rate, 1 / sc.n, 1 / sc.rows, sample(sc.drift, p)]); g2.set([0.36, v[IX.dark], master, flash]); g3.set([look.size, v[IX.lids], sample(sc.wind, p), canvas.width / W]);
       // The moon travels a little way across the sky in the course of the song.
