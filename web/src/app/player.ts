@@ -2,24 +2,42 @@
 import { Stage } from '../core/stage';
 import { DEFAULT_COLORS, fromHsl, hex, paletteOf } from '../core/color';
 import { fontById } from '../core/fonts';
-import { loadTheme, THEMES } from '../core/catalog';
+import { preloadTheme, THEMES, warmThemePool } from '../core/catalog';
 import { fallbackSong, findLyrics, hydrateHit, load, lyricsFor, save, songFromHit, songFromText, trackKey, type Found, type LrcHit, type Saved, type TrackInfo } from '../core/lyrics';
 import { read } from '../core/meaning';
 import { amend } from '../core/saved';
+import { signatureOf } from '../core/signature';
 import type { Colors, Frame, Song } from '../core/types';
 import { Gloss } from './gloss';
 import { Offline } from './offline';
 import { loadRecentThemes, planSmartTimeline, recordRecentThemes, smartSlotAt, type SmartTimeline } from './director';
 import { store, type Settings } from './settings';
-import { loadRecents, recordRecent, type RecentTrack } from './recents';
-import { makeSource, type Media, type Perms, type SpotifyAccountState, type SpotifyHome, type SpotifyResults, type Track } from './source';
+import { loadRecents, recordRecent, updateRecentArt, type RecentTrack } from './recents';
+import {
+  makeSource,
+  type Media,
+  type Perms,
+  type SpotifyAccountState,
+  type SpotifyCollection,
+  type SpotifyDevice,
+  type SpotifyHome,
+  type SpotifyPlaybackState,
+  type SpotifyQueueState,
+  type SpotifyResults,
+  type Track,
+} from './source';
 
 export type LyricStatus = 'idle' | 'loading' | 'found' | 'none' | 'offline' | 'instrumental';
 export class Player extends EventTarget {
   readonly source = makeSource(); media: Media | null = null; song: Song | null = null; status: LyricStatus = 'idle'; hit?: LrcHit; offset = 0; bt = false;
   perms: Perms = { listener: false, overlay: false, audio: false, library: false, notifications: false, battery: false }; battery = { level: -1, charging: false }; library: Track[] = []; img: ImageBitmap | null = null; colors: Colors = DEFAULT_COLORS;
   spotifyState: SpotifyAccountState = { connected: false, clientId: '', redirectUri: 'afterglow-spotify://callback', displayName: '', busy: false, error: '' };
-  spotifyHome: SpotifyHome | null = null; spotifyResults: SpotifyResults | null = null; recents: RecentTrack[] = loadRecents();
+  spotifyHome: SpotifyHome | null = null; spotifyHomeAt = 0; spotifyResults: SpotifyResults | null = null;
+  spotifyPlayback: SpotifyPlaybackState = { shuffle: false, repeat: 'off', liked: false, trackId: '', deviceId: '', deviceName: '', volume: -1 };
+  spotifyQueue: SpotifyQueueState | null = null;
+  spotifyDevices: SpotifyDevice[] = [];
+  spotifyCollection: SpotifyCollection | null = null;
+  recents: RecentTrack[] = loadRecents();
   private trackId = ''; private album = ''; private triedAt = 0; private artId = ''; private ctl?: AbortController; private lookedUpWith = 0;
   /** Smart shuffle timeline for this song; null while the person's manual pick rules. */
   smartPlan: SmartTimeline | null = null; private onStage = ''; reason = ''; private prefetched = '';
@@ -40,12 +58,18 @@ export class Player extends EventTarget {
     this.source.start({
       media: m => void this.onMedia(m), spectrum: b => this.stage.beats.feed(b), perms: p => { this.perms = p; this.say(); }, battery: b => { this.battery = b; this.say(); }, library: t => { this.library = t; this.say('library'); }, notch: n => { this.stage.setNotch(n); const r = document.documentElement.style; r.setProperty('--nt', n && n.y < 4 && n.w > n.h ? n.h + 'px' : '0px'); r.setProperty('--nl', n && n.x < 4 && n.h > n.w ? n.w + 'px' : '0px'); },
       translated: t => this.gloss.answer(t), translator: t => this.gloss.tongues(t), queue: q => this.offline.queue(q.tracks), shared: s => this.offline.shared(s.text, s.name),
-      spotify: s => { const was = this.spotifyState.connected; this.spotifyState = s; this.say('spotify'); if (s.connected && !was) this.send('spotifyHome'); if (!s.connected) this.spotifyHome = null; },
-      spotifyHome: h => { this.spotifyHome = h; this.say('spotifyHome'); },
+      spotify: s => { const was = this.spotifyState.connected; this.spotifyState = s; this.say('spotify'); if (s.connected && !was) { this.send('spotifyHome'); this.send('spotifyPlayback'); } if (!s.connected) { this.spotifyHome = null; this.spotifyHomeAt = 0; this.spotifyQueue = null; this.spotifyDevices = []; this.spotifyCollection = null; } },
+      spotifyHome: h => { this.spotifyHome = h; if (h.ok) this.spotifyHomeAt = Date.now(); this.say('spotifyHome'); },
       spotifyResults: r => { this.spotifyResults = r; this.say('spotifyResults'); },
+      spotifyPlayback: pb => { this.spotifyPlayback = { ...this.spotifyPlayback, ...pb }; this.say('spotifyPlayback'); },
+      spotifyQueue: q => { this.spotifyQueue = q; this.say('spotifyQueue'); },
+      spotifyDevices: d => { this.spotifyDevices = d.devices ?? []; this.say('spotifyDevices'); },
+      spotifyCollection: col => { this.spotifyCollection = col; this.say('spotifyCollection'); },
       visible: on => { this.offline.visible(on); if (on) store.reload(); on ? this.stage.run() : this.stage.pause(); this.say(); },
     });
     this.stage.run();
+    // Silently pre-download pinned & popular themes during idle frames so switching never stalls.
+    warmThemePool([...store.s.pinned, 'story', 'neon', 'ink', 'constellation', 'silk', 'butter', 'wall', 'codestyle', 'record', 'rose', 'messages', 'map', 'fisheye-visual', 'slot', ...THEMES.map(t => t.id)]);
   }
   send(name: string, data?: object) { this.source.send(name, data); }
   /** Go to a moment of the lyrics. `t` is song time as the lines have it. */
@@ -63,7 +87,9 @@ export class Player extends EventTarget {
     this.smartPlan = planSmartTimeline(s, read(s), pal, loadRecentThemes());
     recordRecentThemes(this.smartPlan.slots.map(x => x.theme));
     const first = this.smartPlan.slots[0]?.theme;
-    if (first) void loadTheme(first).catch(() => {});
+    const second = this.smartPlan.slots[1]?.theme;
+    if (first) preloadTheme(first);
+    if (second) preloadTheme(second);
   }
 
   private async onMedia(m: Media | null) {
@@ -72,7 +98,13 @@ export class Player extends EventTarget {
     if (!m) { this.trackId = this.album = this.artId = ''; if (this.img) { this.img = null; this.stage.setCover(null); this.recolor(); } this.ctl?.abort(); this.stage.setTrack(null); this.stage.clock.sync(0, false, 1, 0, true); this.song = null; this.smartPlan = null; this.reason = ''; this.status = 'idle'; this.gloss.follow(null); void this.stage.setSong(null); this.say(); return; }
     // The album often comes late; that is still the same song.
     const id = `${m.title}|${m.artist}`, fresh = id !== this.trackId || (!!m.album && !!this.album && m.album !== this.album); this.trackId = id; this.album = m.album || (fresh ? '' : this.album);
-    if (fresh && m.title) this.recents = recordRecent({ title: m.title, artist: m.artist, album: m.album, duration: m.duration, art: m.art });
+    if (fresh && m.title) {
+      this.recents = recordRecent({ title: m.title, artist: m.artist, album: m.album, duration: m.duration, art: m.art });
+      if (this.source.native && this.spotifyState.connected) {
+        this.send('spotifyPlayback');
+        this.send('spotifyQueue');
+      }
+    }
     const force = m.snap !== undefined ? m.snap : (fresh || m.playing !== this.stage.clock.playing || Math.abs((m.speed || 1) - this.stage.clock.speed) > 0.01);
     this.stage.clock.sync(m.pos, m.playing, m.speed || 1, (m.ageMs || 0) / 1000, force);
     this.stage.setTrack({ title: m.title, artist: m.artist, album: m.album, duration: m.duration });
@@ -106,16 +138,29 @@ export class Player extends EventTarget {
   private async loadArt(m: Media) {
     const id = (this.artId = m.art); let img: ImageBitmap | null = null;
     try { img = m.image ? await m.image() : m.art ? await createImageBitmap(await (await fetch(m.art)).blob()) : null; } catch { img = null; }
-    if (this.artId !== id || (this.media && this.media.art !== id)) return; this.img = img; this.stage.setCover(img); this.recolor(); this.say('art');
+    if (this.artId !== id || (this.media && this.media.art !== id)) return; this.img = img; this.stage.setCover(img); this.recolor();
+    if (img && m.title) {
+      try {
+        const cv = document.createElement('canvas'); cv.width = cv.height = 96;
+        cv.getContext('2d')!.drawImage(img, 0, 0, 96, 96);
+        const thumb = cv.toDataURL('image/jpeg', 0.72);
+        this.recents = updateRecentArt(m.title, m.artist, thumb);
+      } catch { /* tainted canvas */ }
+    }
+    this.say('art');
   }
   /** Follow Smart shuffle's lyric-matched style timeline, switching smoothly just before a line/section starts. */
   private direct(t = this.stage.clock.get() + this.stage.offset) {
     const s = store.s; let want = s.theme, reason = '';
     if (this.smartPlan) {
       const slot = smartSlotAt(this.smartPlan, t + 0.35);
-      if (slot) { want = slot.theme; reason = slot.reason; }
-      const ahead = smartSlotAt(this.smartPlan, t + 3.5);
-      if (ahead && ahead.theme !== want && ahead.theme !== this.prefetched) { this.prefetched = ahead.theme; void loadTheme(ahead.theme).catch(() => {}); }
+      if (slot) {
+        want = slot.theme;
+        const sig = signatureOf(this.song);
+        reason = sig ? `${sig.label} · ${slot.reason}` : slot.reason;
+      }
+      const ahead = smartSlotAt(this.smartPlan, t + 5.5);
+      if (ahead && ahead.theme !== want && ahead.theme !== this.prefetched) { this.prefetched = ahead.theme; preloadTheme(ahead.theme); }
     }
     const reasonChanged = reason !== this.reason;
     this.reason = reason;
@@ -131,7 +176,11 @@ export class Player extends EventTarget {
     if (this.img) c = paletteOf(this.img); else if (this.media) { let h = 0; for (const ch of this.media.title + this.media.artist) h = (h * 31 + ch.codePointAt(0)!) % 360; c = { text: hex(fromHsl([h, 0.4, 0.72])), accent: hex(fromHsl([h, 0.5, 0.5])), bright: '#ffffff', bg: '#07080b', rimA: hex(fromHsl([h, 0.9, 0.6])), rimB: hex(fromHsl([h + 55, 0.9, 0.62])), swatches: [] }; } else c = { ...DEFAULT_COLORS };
     if (!s.matchCover) c = { ...c, text: s.text, accent: s.accent, bright: s.bright };
     if (s.rimOverride) c = { ...c, rimA: s.rimA, rimB: s.rimB };
-    this.colors = c; this.stage.setColors(c); this.say('colors');
+    this.colors = c; this.stage.setColors(c);
+    const root = document.documentElement.style;
+    root.setProperty('--accent', c.accent || '#8db4ff');
+    root.setProperty('--accent-soft', c.accent?.startsWith('#') && c.accent.length === 7 ? `${c.accent}38` : 'rgba(141,180,255,0.22)');
+    this.say('colors');
   }
 
   private apply(s: Settings, ch: Set<keyof Settings> | null) {

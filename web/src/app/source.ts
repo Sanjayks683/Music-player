@@ -10,16 +10,23 @@ export interface Tongues { all: string[]; have: string[]; busy: string[]; /** th
 export interface Translated { id: number; from: string; to: string; lines: (string | null)[]; done: boolean; error?: 'unsupported' | 'download' | 'failed' }
 export interface Queued { title: string; artist: string; /** 0 if unknown */ duration: number }
 export interface SpotifyAccountState { connected: boolean; clientId: string; redirectUri: string; displayName: string; busy: boolean; error: string }
-export interface SpotifyTrack { title: string; artist: string; album: string; duration: number; art: string; uri: string; playedAt?: string }
-export interface SpotifyArtist { name: string; art: string; uri: string }
-export interface SpotifyPlaylist { name: string; owner: string; art: string; uri: string; total: number }
+export interface SpotifyTrack { id?: string; title: string; artist: string; album: string; duration: number; art: string; uri: string; playedAt?: string }
+export interface SpotifyArtist { id?: string; name: string; art: string; uri: string }
+export interface SpotifyAlbum { id?: string; name: string; artist: string; art: string; uri: string; year?: string; total?: number }
+export interface SpotifyPlaylist { id?: string; name: string; owner: string; art: string; uri: string; total: number }
+export interface SpotifyDevice { id: string; name: string; type: string; active: boolean; volume: number }
+export interface SpotifyPlaybackState { shuffle: boolean; repeat: 'off' | 'context' | 'track'; liked: boolean; trackId: string; deviceId: string; deviceName: string; volume: number }
+export interface SpotifyQueueState { ok: boolean; error?: string; current?: SpotifyTrack | null; queue?: SpotifyTrack[] }
+export interface SpotifyCollection { ok: boolean; kind: 'playlist' | 'album' | 'artist'; uri: string; name: string; subtitle: string; art: string; total: number; tracks: SpotifyTrack[]; error?: string }
 export interface SpotifyHome { ok: boolean; error?: string; recent?: SpotifyTrack[]; topTracks?: SpotifyTrack[]; topArtists?: SpotifyArtist[]; savedTracks?: SpotifyTrack[]; playlists?: SpotifyPlaylist[]; fetchedAt?: number }
-export interface SpotifyResults { ok: boolean; query: string; error?: string; tracks?: SpotifyTrack[]; playlists?: SpotifyPlaylist[] }
+export interface SpotifyResults { ok: boolean; query: string; error?: string; tracks?: SpotifyTrack[]; artists?: SpotifyArtist[]; albums?: SpotifyAlbum[]; playlists?: SpotifyPlaylist[] }
 export interface Handlers {
   translated(t: Translated): void; translator(t: Tongues): void; queue(q: { key: string; tracks: Queued[] }): void; shared(s: { text: string; name: string }): void;
   media(m: Media | null): void; spectrum(b: Float32Array): void; perms(p: Perms): void; battery(b: { level: number; charging: boolean }): void;
   library(t: Track[]): void; visible(on: boolean): void; notch(r: { x: number; y: number; w: number; h: number } | null): void;
   spotify(s: SpotifyAccountState): void; spotifyHome(h: SpotifyHome): void; spotifyResults(r: SpotifyResults): void;
+  spotifyPlayback(pb: Partial<SpotifyPlaybackState>): void; spotifyQueue(q: SpotifyQueueState): void;
+  spotifyDevices(d: { ok: boolean; devices: SpotifyDevice[] }): void; spotifyCollection(col: SpotifyCollection): void;
 }
 export interface Source { readonly native: boolean; start(h: Handlers): void; send(name: string, data?: object): void; /** Players seen so far. */ apps(): { app: string; label: string }[] }
 
