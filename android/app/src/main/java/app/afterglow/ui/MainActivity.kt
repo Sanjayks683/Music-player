@@ -12,6 +12,7 @@ import app.afterglow.SharedText
 import app.afterglow.TAG
 import app.afterglow.app
 import app.afterglow.media.MediaListenerService
+import app.afterglow.media.SpotifyAccount
 import app.afterglow.stage.Mode
 
 /** The app itself. */
@@ -43,6 +44,13 @@ class MainActivity : StageActivity(Mode.APP) {
     }
 
     private fun follow(intent: Intent?) {
+        intent?.data?.let { uri ->
+            if (uri.scheme == SpotifyAccount.REDIRECT_SCHEME) {
+                app.spotify.handleCallback(uri)
+                intent.data = null
+                return
+            }
+        }
         intent?.getStringExtra(EXTRA_SETTING)?.let { id ->
             intent.removeExtra(EXTRA_SETTING)
             openSetting(id)

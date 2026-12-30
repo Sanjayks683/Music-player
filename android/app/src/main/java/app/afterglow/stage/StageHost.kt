@@ -78,6 +78,7 @@ class StageHost(private val context: Context, private val mode: Mode, private va
     private val onLibrary = { json: String -> pushRaw("library", json) }
     private val onTongues = { state: Map<String, Any?> -> push("translator", state) }
     private val onQueue = { q: UpNext -> push("queue", q.toMap()) }
+    private val onSpotify = { state: Map<String, Any?> -> push("spotify", state) }
 
     private val specBusy = AtomicBoolean()
     private val onSpectrum: (String) -> Unit = { hex ->
@@ -116,6 +117,7 @@ class StageHost(private val context: Context, private val mode: Mode, private va
         app.power.onChange(onBattery)
         app.library.onChange(onLibrary)
         app.translator.onChange(onTongues)
+        app.spotify.onChange(onSpotify)
         createWeb()
     }
 
@@ -155,6 +157,7 @@ class StageHost(private val context: Context, private val mode: Mode, private va
         app.power.offChange(onBattery)
         app.library.offChange(onLibrary)
         app.translator.offChange(onTongues)
+        app.spotify.offChange(onSpotify)
         dropWeb()
     }
 
@@ -173,6 +176,7 @@ class StageHost(private val context: Context, private val mode: Mode, private va
         push("battery", app.power.battery.toMap())
         push("media", app.hub.media?.toMap())
         push("queue", app.hub.queue.toMap())
+        push("spotify", app.spotify.stateMap())
     }
 
     /** A list another app shared. Only the app itself takes it, once its page is up. */
@@ -274,16 +278,18 @@ class StageHost(private val context: Context, private val mode: Mode, private va
         /** Nothing leads away from our page. */
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = !isOurs(request.url)
 
-        /** Runs on a thread of the web view. Our files come from the APK, lyrics from their one server, the rest is refused. */
+        /** Runs on a thread of the web view. Our files come from the APK, lyrics and Spotify album art from their HTTPS hosts, the rest is refused. */
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
             val url = request.url
             val page = request.isForMainFrame || request.requestHeaders["Accept"]?.contains("text/html") == true
+            val host = url.host.orEmpty()
             return when {
                 isOurs(url) -> loader.shouldInterceptRequest(url)?.takeIf { it.data != null } ?: ArtStore.missing()
-                url.scheme == "https" && url.host == LYRICS_HOST && !page -> null
+                url.scheme == "https" && host == LYRICS_HOST && !page -> null
+                url.scheme == "https" && host in SPOTIFY_IMG_HOSTS && !page -> null
                 url.scheme == "data" || url.scheme == "blob" -> null
                 else -> {
-                    Log.w(TAG, "Refused a request to ${url.scheme}://${url.host}")
+                    Log.w(TAG, "Refused a request to ${url.scheme}://$host")
                     WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", emptyMap(), ByteArrayInputStream(ByteArray(0)))
                 }
             }
@@ -354,6 +360,7 @@ class StageHost(private val context: Context, private val mode: Mode, private va
                 "mode" to mode.id,
                 "config" to app.config.value.toMap(),
                 "notch" to notch,
+                "spotify" to app.spotify.stateMap(),
             ),
         )
         "library" -> {
@@ -394,6 +401,46 @@ class StageHost(private val context: Context, private val mode: Mode, private va
                 val open = data.optBoolean("open")
                 if (open || !hub.playSearchInBackground(query, title, artist, album)) {
                     shell.openScreen { ctx -> hub.openSpotifySearch(ctx, query, title, artist, album, autoPlay = !open) }
+                }
+            }
+            "spotifyConnect" -> {
+                val cid = data.optString("clientId").trim()
+                shell.openScreen { ctx -> app.spotify.connect(ctx, cid) }
+            }
+            "spotifyDisconnect" -> app.spotify.disconnect()
+            "spotifyHome" -> app.spotify.fetchHome { push("spotifyHome", it) }
+            "spotifySearch" -> app.spotify.search(data.optString("query")) { push("spotifyResults", it) }
+            "spotifyPlay" -> {
+                val uri = data.optString("uri").trim()
+                val query = data.optString("query").trim()
+                val title = data.optString("title").trim()
+                val artist = data.optString("artist").trim()
+                val album = data.optString("album").trim()
+                val open = data.optBoolean("open")
+                if (open && uri.startsWith("spotify:")) {
+                    shell.openScreen { ctx ->
+                        try {
+                            ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri.toUri()).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                        } catch (_: RuntimeException) {
+                            hub.openSpotifySearch(ctx, query.ifBlank { title }, title, artist, album, autoPlay = false)
+                        }
+                    }
+                } else {
+                    app.spotify.playUri(uri, query.ifBlank { "$title $artist".trim() }, title, artist, album, hub::openPlayer) { ok, modeUsed ->
+                        if (!ok) {
+                            shell.openScreen { ctx ->
+                                if (modeUsed == "fallback_uri" && uri.startsWith("spotify:")) {
+                                    try {
+                                        ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri.toUri()).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                                    } catch (_: RuntimeException) {
+                                        hub.openSpotifySearch(ctx, query.ifBlank { "$title $artist".trim() }, title, artist, album, autoPlay = true)
+                                    }
+                                } else {
+                                    hub.openSpotifySearch(ctx, query.ifBlank { "$title $artist".trim() }, title, artist, album, autoPlay = true)
+                                }
+                            }
+                        }
+                    }
                 }
             }
             "openPlayer" -> shell.openScreen(hub::openPlayer)
@@ -490,5 +537,6 @@ class StageHost(private val context: Context, private val mode: Mode, private va
     private companion object {
         const val PAGE = "https://${WebViewAssetLoader.DEFAULT_DOMAIN}/assets/web/index.html"
         const val LYRICS_HOST = "lrclib.net"
+        val SPOTIFY_IMG_HOSTS = setOf("i.scdn.co", "mosaic.scdn.co", "image-cdn-ak.spotifycdn.com", "image-cdn-fa.spotifycdn.com")
     }
 }
