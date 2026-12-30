@@ -410,8 +410,46 @@ class StageHost(private val context: Context, private val mode: Mode, private va
             "spotifyDisconnect" -> app.spotify.disconnect()
             "spotifyHome" -> app.spotify.fetchHome { push("spotifyHome", it) }
             "spotifySearch" -> app.spotify.search(data.optString("query")) { push("spotifyResults", it) }
+            "spotifyPlayback" -> app.spotify.fetchPlaybackState { push("spotifyPlayback", it) }
+            "spotifyShuffle" -> {
+                val st = data.optBoolean("state")
+                app.spotify.setShuffle(st) { ok -> if (ok) push("spotifyPlayback", mapOf("shuffle" to st)) }
+            }
+            "spotifyRepeat" -> {
+                val mode = data.optString("state", "off")
+                app.spotify.setRepeat(mode) { ok -> if (ok) push("spotifyPlayback", mapOf("repeat" to mode)) }
+            }
+            "spotifyVolume" -> app.spotify.setVolume(data.optInt("percent", 50)) { ok ->
+                if (ok) push("spotifyPlayback", mapOf("volume" to data.optInt("percent", 50)))
+            }
+            "spotifyDevices" -> app.spotify.fetchDevices { push("spotifyDevices", it) }
+            "spotifyTransfer" -> app.spotify.transferPlayback(data.optString("deviceId"), data.optBoolean("play", true)) {
+                app.spotify.fetchPlaybackState { push("spotifyPlayback", it) }
+                app.spotify.fetchDevices { push("spotifyDevices", it) }
+            }
+            "spotifyQueue" -> app.spotify.fetchQueue { push("spotifyQueue", it) }
+            "spotifyAddQueue" -> app.spotify.addToQueue(data.optString("uri")) { ok ->
+                if (ok) app.spotify.fetchQueue { push("spotifyQueue", it) }
+            }
+            "spotifyLike" -> {
+                val id = data.optString("id")
+                val like = data.optBoolean("like")
+                app.spotify.setTrackLiked(id, like) { ok ->
+                    if (ok) push("spotifyPlayback", mapOf("liked" to like, "trackId" to id))
+                }
+            }
+            "spotifyCollection" -> app.spotify.fetchCollection(
+                kind = data.optString("kind", "playlist"),
+                uri = data.optString("uri"),
+                name = data.optString("name"),
+                subtitle = data.optString("subtitle"),
+                art = data.optString("art"),
+            ) { push("spotifyCollection", it) }
             "spotifyPlay" -> {
                 val uri = data.optString("uri").trim()
+                val contextUri = data.optString("contextUri").trim()
+                val urisArr = data.optJSONArray("uris").strings().filter { it.startsWith("spotify:track:") }
+                val shuffle = if (data.has("shuffle")) data.optBoolean("shuffle") else null
                 val query = data.optString("query").trim()
                 val title = data.optString("title").trim()
                 val artist = data.optString("artist").trim()
@@ -426,8 +464,10 @@ class StageHost(private val context: Context, private val mode: Mode, private va
                         }
                     }
                 } else {
-                    app.spotify.playUri(uri, query.ifBlank { "$title $artist".trim() }, title, artist, album, hub::openPlayer) { ok, modeUsed ->
-                        if (!ok) {
+                    app.spotify.playUri(uri, query.ifBlank { "$title $artist".trim() }, title, artist, album, contextUri, urisArr, shuffle) { ok, modeUsed ->
+                        if (ok) {
+                            app.spotify.fetchPlaybackState { push("spotifyPlayback", it) }
+                        } else {
                             shell.openScreen { ctx ->
                                 if (modeUsed == "fallback_uri" && uri.startsWith("spotify:")) {
                                     try {

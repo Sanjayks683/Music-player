@@ -134,7 +134,7 @@ class MediaHub(private val context: Context) {
 
     /** While somebody watches, positions are read again now and then, in case a player forgot to report a change. */
     fun watch(on: Boolean) {
-        watchers += if (on) 1 else -1
+        watchers = (watchers + if (on) 1 else -1).coerceAtLeast(0)
         if (on && watchers == 1) mainHandler.postDelayed(heartbeat, HEARTBEAT_MS)
         if (watchers == 0) mainHandler.removeCallbacks(heartbeat)
         if (on) requestRefresh()
@@ -273,9 +273,9 @@ class MediaHub(private val context: Context) {
         )
         context.app.art.request(track.key, track.art, ::onCover)
         // Look again shortly after a change: the length, the cover and the first position tend to trickle in.
-        if (before?.key != track.key || track.durationMs == 0L && before?.playing != playing) {
+        if (before?.key != track.key || (track.durationMs == 0L && (before?.playing != playing || before?.durationMs != 0L))) {
             mainHandler.removeCallbacks(settle)
-            mainHandler.postDelayed(settle, SETTLE_MS)
+            mainHandler.postDelayed(settle, if (before?.key != track.key) SETTLE_MS else 900L)
         }
         tell()
         follow(UpNext(track.key, source.upNext()))

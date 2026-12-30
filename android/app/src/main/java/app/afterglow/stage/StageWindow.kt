@@ -57,6 +57,7 @@ class StageWindow(
     /** Once per window, before it is shown. */
     fun setUp() {
         val w = shell.stageWindow ?: return
+        w.addFlags(LayoutParams.FLAG_HARDWARE_ACCELERATED)
         WindowCompat.setDecorFitsSystemWindows(w, false)
         w.attributes = w.attributes.apply {
             // On the Tab S9 Ultra the camera sits in a long edge. SHORT_EDGES would leave a black bar there in
@@ -115,18 +116,21 @@ class StageWindow(
         }
         val now = SystemClock.uptimeMillis()
         val paused = if (playing) 0 else now - pausedAt
+        val touched = now - touchedAt
         val quiet = if (playing) 0 else now - maxOf(pausedAt, touchedAt)
         val limit = pauseLimitMs()
         val fades = mode != Mode.APP
 
-        // The engine needs a few seconds to come to rest after a pause.
-        apply(fast = playing || paused < REST_MS, factor = if (fades) Dimmer.factor(quiet) else 1f)
+        // Stay at max native Hz while playing, just after pause, or just after touch (smooth sheet scrolling).
+        val active = playing || paused < REST_MS || touched < REST_MS
+        apply(fast = active, factor = if (fades) Dimmer.factor(quiet) else 1f)
         // Over the lock screen the AOD logic ends the show itself.
         hold(keepAwake && (mode == Mode.LOCK || quiet < limit))
 
         if (playing) return
         val next = listOfNotNull(
             (REST_MS - paused).takeIf { it > 0 },
+            (REST_MS - touched).takeIf { it > 0 },
             (Dimmer.DELAY_MS - quiet).takeIf { fades && it > 0 },
             FADE_STEP_MS.takeIf { fades && quiet >= Dimmer.DELAY_MS && !Dimmer.done(quiet) },
             (limit - quiet).takeIf { mode != Mode.LOCK && it > 0 },
