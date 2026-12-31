@@ -124,13 +124,17 @@ export class Stage {
     this.auraL.style.background = `radial-gradient(56% 52% at ${x1}% ${y1}%, ${sig.auraA}cc, transparent 74%), radial-gradient(50% 48% at ${x2}% ${y2}%, ${sig.auraB}aa, transparent 74%)`;
   }
   private sceneMask = ''; want: Song | null = null; /** Something opaque lies on top: don't draw. */ held = false; private ftok = 0;
-  /** The song and the style's copy of it always change together, once its fonts are ready. null clears at once. */
+  /** Give the active and incoming styles the new song before waiting for its fonts. */
   async setSong(s: Song | null) {
-    this.want = s; if (s) { await loadFontsFor(s, this.env.font); if (this.want !== s) return; clearShapes(); }
+    this.want = s;
     if (!s || s.id !== this.song?.id) this.aligner.reset(true);
     this.song = s; this.env.sig = signatureOf(s); this.applyPalette(); this.auraKey = ''; this.updateAura();
     this.pen.setSong(s ? `${s.title}|${s.artist}` : '');
-    this.lyricL.lang = s?.lang || ''; this.theme?.setSong(s); this.scene?.setSong(s); this.wordFx.setSong(s); this.titles.setSong(s); this.jumped = true;
+    this.lyricL.lang = s?.lang || ''; this.theme?.setSong(s); this.pendingTheme?.i.setSong(s); this.scene?.setSong(s); this.wordFx.setSong(s); this.titles.setSong(s); this.jumped = true;
+    if (s) {
+      await loadFontsFor(s, this.env.font);
+      if (this.want === s) this.restyle();
+    }
   }
   async setFont(f: Env['font']) { const k = ++this.ftok; await loadFontsFor(this.song, f); if (k !== this.ftok) return; this.env.font = f; this.restyle(); }
 

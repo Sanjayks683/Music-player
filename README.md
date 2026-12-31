@@ -3,12 +3,12 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-1ed760.svg)](./LICENSE)
 [![CI](https://github.com/Sanjayks683/Music-player/actions/workflows/ci.yml/badge.svg)](https://github.com/Sanjayks683/Music-player/actions/workflows/ci.yml)
 [![Web Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0a0b10.svg?logo=github)](https://sanjayks.com/Music-player/)
-[![Android build](https://img.shields.io/badge/APK-v1.4.12-blue.svg)](./release/Afterglow.apk)
+[![Android build](https://img.shields.io/badge/APK-v1.4.13-blue.svg)](./release/Afterglow.apk)
 [![Android](https://img.shields.io/badge/Android-10%2B%20(API%2029)-3ddc84.svg)](#install-on-android)
 
 An open-source, live word-by-word lyric display and Spotify companion built for **every screen** — Android tablets, phones, foldables, laptops, desktops, and ultrawide monitors. It runs in the app, over the lock screen when the display turns off, and as an always-on screensaver on a charger.
 
-**[Try the Live Web Demo](https://sanjayks.com/Music-player/)** · **[Download APK (v1.4.12)](https://github.com/Sanjayks683/Music-player/raw/main/release/Afterglow.apk)** · **[Discussions](https://github.com/Sanjayks683/Music-player/discussions)** · **[Report a Bug](https://github.com/Sanjayks683/Music-player/issues/new/choose)**
+**[Try the Live Web Demo](https://sanjayks.com/Music-player/)** · **[Download APK (v1.4.13)](https://github.com/Sanjayks683/Music-player/raw/main/release/Afterglow.apk)** · **[Discussions](https://github.com/Sanjayks683/Music-player/discussions)** · **[Report a Bug](https://github.com/Sanjayks683/Music-player/issues/new/choose)**
 
 ## Style Gallery
 

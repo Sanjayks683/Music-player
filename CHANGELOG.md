@@ -2,6 +2,13 @@
 
 All notable changes to Afterglow are documented in this file.
 
+## [1.4.13] - 2026-12-31
+
+### Fixed
+
+- Show the next track’s lyrics immediately, without toggling subtitles, even when its fonts are still loading or the visual style is mid-transition.
+- Keep the incoming visual layer’s lyrics synchronized with the current track during a style change.
+
 ## [1.4.12] - 2026-12-31
 
 ### Changed
