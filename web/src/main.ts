@@ -69,4 +69,7 @@ document.addEventListener('visibilitychange', () => { document.hidden ? stage.pa
 if (mode === 'app') player.offline.addEventListener('brought', () => { if (!document.querySelector('.saved')) open(new SettingsSheet(player, { gallery: () => open(new Gallery(player, closed)), close: closed }), 'saved'); });
 player.start();
 if (mode === 'app' && !store.s.welcomed) { store.set({ welcomed: true }); setTimeout(() => { if (player.source.native && !player.perms.listener) open(new SettingsSheet(player, { gallery: () => open(new Gallery(player, closed)), close: closed }), 'player'); else chrome.poke(); }, 900); }
+if ('serviceWorker' in navigator && !window.AfterglowNative && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') && location.hostname !== 'appassets.androidplatform.net') {
+  addEventListener('load', () => { void navigator.serviceWorker.register('./sw.js').catch(() => {}); }, { once: true });
+}
 Object.assign(window, { __app: { player, store, chrome, open } });
