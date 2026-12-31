@@ -9,6 +9,7 @@ import app.afterglow.media.ArtStore
 import app.afterglow.media.BeatTap
 import app.afterglow.media.MediaHub
 import app.afterglow.media.SpotifyAccount
+import app.afterglow.remote.RemoteServer
 import app.afterglow.translate.Translator
 import app.afterglow.ui.AodController
 
@@ -23,6 +24,7 @@ class App : Application() {
     lateinit var library: Library private set
     lateinit var hub: MediaHub private set
     lateinit var spotify: SpotifyAccount private set
+    lateinit var remote: RemoteServer private set
     lateinit var beat: BeatTap private set
     lateinit var aod: AodController private set
     lateinit var translator: Translator private set
@@ -36,6 +38,7 @@ class App : Application() {
         library = Library(this)
         hub = MediaHub(this)
         spotify = SpotifyAccount(this)
+        remote = RemoteServer(hub)
         beat = BeatTap(this)
         aod = AodController(this)
         translator = Translator(this)
