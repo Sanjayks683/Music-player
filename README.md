@@ -3,12 +3,12 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-1ed760.svg)](./LICENSE)
 [![CI](https://github.com/Sanjayks683/Music-player/actions/workflows/ci.yml/badge.svg)](https://github.com/Sanjayks683/Music-player/actions/workflows/ci.yml)
 [![Web Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0a0b10.svg?logo=github)](https://sanjayks.com/Music-player/)
-[![Release](https://img.shields.io/badge/Release-v1.4.9-blue.svg)](https://github.com/Sanjayks683/Music-player/releases/tag/v1.4.9)
+[![Release](https://img.shields.io/badge/Release-v1.4.10-blue.svg)](https://github.com/Sanjayks683/Music-player/releases/tag/v1.4.10)
 [![Android](https://img.shields.io/badge/Android-10%2B%20(API%2029)-3ddc84.svg)](#install-on-android)
 
 An open-source, live word-by-word lyric display and Spotify companion built for **every screen** — Android tablets, phones, foldables, laptops, desktops, and ultrawide monitors. It runs in the app, over the lock screen when the display turns off, and as an always-on screensaver on a charger.
 
-**[Try the Live Web Demo](https://sanjayks.com/Music-player/)** · **[Download APK (v1.4.9)](https://github.com/Sanjayks683/Music-player/releases/latest)** · **[Discussions](https://github.com/Sanjayks683/Music-player/discussions)** · **[Report a Bug](https://github.com/Sanjayks683/Music-player/issues/new/choose)**
+**[Try the Live Web Demo](https://sanjayks.com/Music-player/)** · **[Download APK (v1.4.10)](https://github.com/Sanjayks683/Music-player/releases/latest)** · **[Discussions](https://github.com/Sanjayks683/Music-player/discussions)** · **[Report a Bug](https://github.com/Sanjayks683/Music-player/issues/new/choose)**
 
 ## Style Gallery
 
@@ -40,7 +40,7 @@ An open-source, live word-by-word lyric display and Spotify companion built for 
 
 ## Install on Android
 
-1. Download `Afterglow-v1.4.9.apk` from **[GitHub Releases](https://github.com/Sanjayks683/Music-player/releases/latest)** (or directly from [`release/Afterglow.apk`](./release/Afterglow.apk)) and allow installing from your browser when prompted.
+1. Download `Afterglow-v1.4.10.apk` from **[GitHub Releases](https://github.com/Sanjayks683/Music-player/releases/latest)** (or directly from [`release/Afterglow.apk`](./release/Afterglow.apk)) and allow installing from your browser when prompted.
 2. Open Afterglow and grant the permissions shown under **Player status**:
 
 | Permission | Why | Notes |

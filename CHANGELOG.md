@@ -2,6 +2,16 @@
 
 All notable changes to Afterglow are documented in this file.
 
+## [1.4.10] - 2026-12-31
+
+### Fixed
+- Cleared stale vocal-band detection after `220 ms` of digital silence in `BeatTracker` so `vocal.active` cannot stick for `1.5 s` when `BeatTap` pauses during silent breaks.
+- Included learned per-song bias in `VocalAligner`'s `nextSoon` relaxation check and kept `lastOutT` synchronized while paused so resume never hiccups.
+- Clamped trailing word `end` times to the clamped line `end` in `buildSong` so words never overhang into the next line.
+
+### Changed
+- Removed the extra floating `.effects` bar above the time player (Cover style and Edge light controls remain neatly in **Settings**), removed the `.storyboard` strip and `.pins` clutter, removed the idle `.persona-pill`, and placed a clean **Smart / Manual + Styles** pill centered in the top bar for maximum unobstructed lyric space and a tighter, cleaner glass player dock.
+
 ## [1.4.9] - 2026-12-31
 
 ### Added
