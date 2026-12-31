@@ -42,9 +42,13 @@ export class Player extends EventTarget {
   spotifyQueue: SpotifyQueueState | null = null;
   spotifyDevices: SpotifyDevice[] = [];
   spotifyCollection: SpotifyCollection | null = null;
+  spotifySavedIds = new Set<string>();
   lastMutation: SpotifyMutation | null = null;
   remoteState: RemoteState = { running: false, url: '', pin: '' };
   recents: RecentTrack[] = loadRecents();
+  sleepUntil = 0;
+  sleepEndTrack = false;
+  private sleepTimer = 0;
   private trackId = ''; private album = ''; private triedAt = 0; private artId = ''; private ctl?: AbortController; private lookedUpWith = 0;
   private selection = 0;
   private artwork = 0;
@@ -60,6 +64,26 @@ export class Player extends EventTarget {
   get themeNow() { return this.onStage || store.s.theme; }
   constructor(readonly stage: Stage) { super(); store.on((s, ch) => this.apply(s, ch)); }
   private say(n = 'change') { this.dispatchEvent(new Event(n)); }
+
+  /** Sets a bedside sleep timer (`minutes > 0`), `'track'` (pause when current track ends), or `0` to cancel. */
+  setSleepTimer(mode: number | 'track') {
+    clearTimeout(this.sleepTimer);
+    this.sleepTimer = 0;
+    this.sleepUntil = 0;
+    this.sleepEndTrack = false;
+    if (mode === 'track') {
+      this.sleepEndTrack = true;
+    } else if (mode > 0) {
+      this.sleepUntil = Date.now() + mode * 60_000;
+      this.sleepTimer = window.setTimeout(() => {
+        this.sleepUntil = 0;
+        this.sleepTimer = 0;
+        this.send('pause');
+        this.say('sleepTimer');
+      }, mode * 60_000);
+    }
+    this.say('sleepTimer');
+  }
 
   start() {
     this.apply(store.s, null);
@@ -87,6 +111,7 @@ export class Player extends EventTarget {
           this.spotifyHome = this.spotifyQueue = this.spotifyCollection = this.spotifyResults = null;
           this.spotifyHomeAt = 0;
           this.spotifyDevices = [];
+          this.spotifySavedIds.clear();
           this.spotifyPlayback = emptyPlayback();
         }
         this.say('spotify');
@@ -95,9 +120,38 @@ export class Player extends EventTarget {
           this.send('spotifyPlayback');
         }
       },
-      spotifyHome: h => { if (!this.spotifyState.connected) return; this.spotifyHome = h; if (h.ok) this.spotifyHomeAt = Date.now(); this.say('spotifyHome'); },
+      spotifyHome: h => {
+        if (!this.spotifyState.connected) return;
+        this.spotifyHome = h;
+        if (h.ok) {
+          this.spotifyHomeAt = Date.now();
+          for (const t of h.savedTracks ?? []) if (t.id) this.spotifySavedIds.add(t.id);
+        }
+        this.say('spotifyHome');
+      },
+      spotifyTop: top => {
+        if (!this.spotifyState.connected || !top.ok) return;
+        this.spotifyHome = { ...(this.spotifyHome ?? { ok: true }), timeRange: top.timeRange, topTracks: top.topTracks, topArtists: top.topArtists };
+        this.say('spotifyTop');
+      },
+      spotifySavedMap: ({ map }) => {
+        if (!this.spotifyState.connected || !map) return;
+        for (const [id, liked] of Object.entries(map)) {
+          if (liked) this.spotifySavedIds.add(id);
+          else this.spotifySavedIds.delete(id);
+        }
+        this.say('spotifySavedMap');
+      },
       spotifyResults: r => { if (!this.spotifyState.connected) return; this.spotifyResults = r; this.say('spotifyResults'); },
-      spotifyPlayback: pb => { if (!this.spotifyState.connected) return; this.spotifyPlayback = { ...this.spotifyPlayback, ...pb }; this.say('spotifyPlayback'); },
+      spotifyPlayback: pb => {
+        if (!this.spotifyState.connected) return;
+        this.spotifyPlayback = { ...this.spotifyPlayback, ...pb };
+        if (pb.trackId && pb.liked !== undefined) {
+          if (pb.liked) this.spotifySavedIds.add(pb.trackId);
+          else this.spotifySavedIds.delete(pb.trackId);
+        }
+        this.say('spotifyPlayback');
+      },
       spotifyQueue: q => { if (!this.spotifyState.connected) return; this.spotifyQueue = q; this.say('spotifyQueue'); },
       spotifyDevices: d => { if (!this.spotifyState.connected) return; this.spotifyDevices = d.devices ?? []; this.say('spotifyDevices'); },
       spotifyCollection: col => { if (!this.spotifyState.connected) return; this.spotifyCollection = col; this.say('spotifyCollection'); },
@@ -160,7 +214,13 @@ export class Player extends EventTarget {
     }
     // The album often comes late; that is still the same song.
     const id = JSON.stringify([m.key, m.title, m.artist]);
+    const hadTrack = !!this.trackId;
     const fresh = id !== this.trackId || (!!m.album && !!this.album && m.album !== this.album);
+    if (fresh && hadTrack && this.sleepEndTrack) {
+      this.sleepEndTrack = false;
+      this.send('pause');
+      this.say('sleepTimer');
+    }
     this.trackId = id;
     this.album = m.album || (fresh ? '' : this.album);
     if (fresh) {

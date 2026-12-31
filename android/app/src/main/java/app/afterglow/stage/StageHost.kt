@@ -409,7 +409,11 @@ class StageHost(private val context: Context, private val mode: Mode, private va
                 shell.openScreen { ctx -> app.spotify.connect(ctx, cid) }
             }
             "spotifyDisconnect" -> app.spotify.disconnect()
-            "spotifyHome" -> app.spotify.fetchHome { push("spotifyHome", it) }
+            "spotifyHome" -> app.spotify.fetchHome(data.optString("timeRange", "short_term")) { push("spotifyHome", it) }
+            "spotifyTop" -> app.spotify.fetchTop(data.optString("timeRange", "short_term")) { push("spotifyTop", it) }
+            "spotifyCheckSaved" -> app.spotify.checkSavedTracks(data.optJSONArray("ids").strings()) { map ->
+                push("spotifySavedMap", mapOf("map" to map))
+            }
             "spotifySearch" -> app.spotify.search(data.optString("query")) { push("spotifyResults", it) }
             "spotifyPlayback" -> app.spotify.fetchPlaybackState { push("spotifyPlayback", it) }
             "spotifyShuffle" -> {
@@ -436,15 +440,45 @@ class StageHost(private val context: Context, private val mode: Mode, private va
                 val id = data.optString("id")
                 val like = data.optBoolean("like")
                 app.spotify.setTrackLiked(id, like) { ok ->
-                    if (ok) push("spotifyPlayback", mapOf("liked" to like, "trackId" to id))
+                    if (ok) {
+                        push("spotifySavedMap", mapOf("map" to mapOf(id to like)))
+                        push("spotifyPlayback", mapOf("liked" to like, "trackId" to id))
+                    }
                 }
             }
             "spotifyCreatePlaylist" -> {
                 val name = data.optString("name").trim()
                 val desc = data.optString("description").trim()
                 val isPub = data.optBoolean("public", false)
-                app.spotify.createPlaylist(name, desc, isPub) { ok, _ ->
-                    push("spotifyMutated", mapOf("kind" to "createPlaylist", "ok" to ok, "name" to name))
+                val addUri = data.optString("addUri").trim()
+                app.spotify.createPlaylist(name, desc, isPub) { ok, pl ->
+                    val newId = pl?.get("id") as? String
+                    if (ok && addUri.startsWith("spotify:track:") && !newId.isNullOrBlank()) {
+                        app.spotify.addToPlaylist(newId, addUri) { added ->
+                            push("spotifyMutated", mapOf("kind" to "createPlaylist", "ok" to true, "name" to name, "playlist" to pl, "added" to added))
+                            app.spotify.fetchHome { push("spotifyHome", it) }
+                        }
+                    } else {
+                        push("spotifyMutated", mapOf("kind" to "createPlaylist", "ok" to ok, "name" to name, "playlist" to pl))
+                        if (ok) app.spotify.fetchHome { push("spotifyHome", it) }
+                    }
+                }
+            }
+            "spotifyUpdatePlaylist" -> {
+                val pid = data.optString("playlistId").trim()
+                val name = data.optString("name").trim()
+                val desc = data.optString("description").trim()
+                val isPub = if (data.has("public")) data.optBoolean("public") else null
+                app.spotify.updatePlaylist(pid, name, desc, isPub) { ok ->
+                    push("spotifyMutated", mapOf("kind" to "updatePlaylist", "ok" to ok, "id" to pid, "name" to name, "description" to desc, "isPublic" to isPub))
+                    if (ok) app.spotify.fetchHome { push("spotifyHome", it) }
+                }
+            }
+            "spotifyFollowPlaylist" -> {
+                val pid = data.optString("playlistId").trim()
+                val follow = data.optBoolean("follow", true)
+                app.spotify.setPlaylistFollowed(pid, follow) { ok ->
+                    push("spotifyMutated", mapOf("kind" to "followPlaylist", "ok" to ok, "id" to pid, "follow" to follow))
                     if (ok) app.spotify.fetchHome { push("spotifyHome", it) }
                 }
             }
@@ -452,7 +486,7 @@ class StageHost(private val context: Context, private val mode: Mode, private va
                 val pid = data.optString("playlistId").trim()
                 val uri = data.optString("uri").trim()
                 app.spotify.addToPlaylist(pid, uri) { ok ->
-                    push("spotifyMutated", mapOf("kind" to "addToPlaylist", "ok" to ok))
+                    push("spotifyMutated", mapOf("kind" to "addToPlaylist", "ok" to ok, "id" to pid))
                 }
             }
             "spotifyRemoveFromPlaylist" -> {
