@@ -28,6 +28,7 @@ class RemoteSource(
     private val hint: (pkg: String) -> NotificationHint?,
     private val onChange: () -> Unit,
     private val onGone: (RemoteSource) -> Unit,
+    private val onTrack: () -> Unit = onChange,
 ) : MediaController.Callback(), MediaSource {
     override val pkg: String = controller.packageName
     override val own = false
@@ -66,7 +67,18 @@ class RemoteSource(
     override fun onMetadataChanged(metadata: MediaMetadata?) {
         metadataAt = SystemClock.elapsedRealtime()
         touchedAt = metadataAt
-        onChange()
+        val title = metadata.text(MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
+        val artist = metadata.text(
+            MediaMetadata.METADATA_KEY_ARTIST,
+            MediaMetadata.METADATA_KEY_ALBUM_ARTIST,
+            MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE,
+            MediaMetadata.METADATA_KEY_AUTHOR,
+        )
+        if ((title.isNotEmpty() || artist.isNotEmpty()) && (title to artist) != playing) {
+            onTrack()
+        } else {
+            onChange()
+        }
     }
 
     override fun onQueueChanged(queue: MutableList<MediaSession.QueueItem>?) {

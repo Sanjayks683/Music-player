@@ -107,6 +107,23 @@ describe('tight lyric and beat sync', () => {
     expect(calls).toContain('get/42');
     expect(res[0].hit.lyricsfile).toContain('start_ms: 1000');
   });
+  it('hydrates v2 stubs during the first wave and skips fallback searches on a strong synced hit', async () => {
+    const calls: string[] = [];
+    const exactSynced: LrcHit = { id: 7, trackName: 'Snooze', artistName: 'SZA', albumName: 'SOS', duration: 201, instrumental: false, hasWordSync: false, plainLyrics: 'one', syncedLyrics: '[00:01.00]one' };
+    const stub: LrcHit = { id: 9, trackName: 'Snooze', artistName: 'SZA', albumName: 'SOS', duration: 201, instrumental: false, hasWordSync: true, hasLyricsfile: true, hasSyncedLyrics: true, plainLyrics: null, syncedLyrics: null };
+    const full: LrcHit = { ...stub, lyricsfile: "version: '1.0'\nlines:\n- text: one\n  start_ms: 1000\n  words:\n  - text: one\n    start_ms: 1000\n" };
+    const res = await findLyrics({ title: 'Snooze', artist: 'SZA, Feature', album: 'SOS', duration: 201 }, 'auto', undefined, async (path, q) => {
+      calls.push(`${path}:${q.artist_name ?? q.q ?? ''}`);
+      if (path === 'v2/search') return [stub] as never;
+      if (path === 'get/9') return full as never;
+      if (path === 'get') return exactSynced as never;
+      return [] as never;
+    });
+    expect(res[0].hit.id).toBe(9);
+    expect(res[0].hit.lyricsfile).toContain('start_ms: 1000');
+    expect(calls.filter(c => c.startsWith('search:Feature'))).toHaveLength(0);
+    expect(calls.filter(c => c === 'search:')).toHaveLength(0);
+  });
   it('keeps playback smooth under IPC jitter, ignores single late packets, and snaps on real seeks', () => {
     let now = 10;
     const c = new SongClock(() => now);

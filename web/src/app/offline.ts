@@ -49,7 +49,7 @@ export class Offline extends EventTarget {
   coming: { s: Listed; as?: Outcome }[] = []; /** the player has said something about what comes next */ told = false;
   /** Kept here so that closing the settings loses nothing. */
   draft = ''; brought: { text: string; name: string } | null = null; /** the browser promised not to clear it */ safe: boolean | null = null;
-  private lists = new Map<string, Listed[]>(); private shown: boolean; private stop: AbortController | null = null; private wake: (() => void) | null = null; private line: Promise<unknown> = Promise.resolve(); private lastAsk = 0; private said = 0; private sayT = 0; private ready: Promise<void> | null = null; private wrote = 0;
+  private lists = new Map<string, Listed[]>(); private shown: boolean; private stop: AbortController | null = null; private wake: (() => void) | null = null; private line: Promise<unknown> = Promise.resolve(); private lastAsk = 0; private said = 0; private sayT = 0; private ready: Promise<void> | null = null; private wrote = 0; private comingFromSpotify = false;
   constructor(protected p: Player) {
     super(); this.shown = !(globalThis as { AfterglowNative?: unknown }).AfterglowNative; if (typeof document === 'undefined') return;
     document.addEventListener('visibilitychange', () => this.visible(this.shown)); addEventListener('online', () => { if (this.doing === 'offline') this.wake?.(); }); setTimeout(() => void this.look(), 1500);
@@ -58,10 +58,14 @@ export class Offline extends EventTarget {
 
   /* ---------- what comes in ---------- */
   /** The player told us what comes next. */
-  queue(tracks: Queued[]) {
+  queue(tracks: Queued[], fromSpotify = false) {
+    if (!fromSpotify && !tracks.length && this.comingFromSpotify) return;
+    if (fromSpotify) this.comingFromSpotify = tracks.length > 0;
     this.told = tracks.length > 0; const was = new Map(this.coming.map(c => [trackKey(c.s), c]));
     // A name without an artist is a radio station or a talk, unless the name holds both.
-    this.coming = tracks.filter(t => t.title?.trim() && (t.artist?.trim() || /\S\s+[-–—]\s+\S/.test(t.title)) && !(t.duration > 1200)).slice(0, 30).map(t => { const s = { title: t.title, artist: t.artist ?? '', duration: t.duration > 0 ? t.duration : 0 }; return was.get(trackKey(s)) ?? { s }; }); this.say(); void this.look();
+    const next = tracks.filter(t => t.title?.trim() && (t.artist?.trim() || /\S\s+[-–—]\s+\S/.test(t.title)) && !(t.duration > 1200)).slice(0, 30).map(t => { const s = { title: t.title, artist: t.artist ?? '', duration: t.duration > 0 ? t.duration : 0 }; return was.get(trackKey(s)) ?? { s }; });
+    if (next.length === this.coming.length && next.every((c, i) => trackKey(c.s) === trackKey(this.coming[i].s))) return;
+    this.coming = next; this.say(); void this.look();
   }
   /** Text or a list file shared from another app: shown for the person to confirm, never started by itself. */
   shared(text: string, name: string) { this.brought = { text, name }; this.dispatchEvent(new Event('brought')); this.say(true); }
@@ -126,7 +130,7 @@ export class Offline extends EventTarget {
   /** Sleeps until time is up, the page is hidden, the network is back or the person changed something. */
   private wait(ms: number, stop: AbortSignal) { return new Promise<void>(res => { const end = () => { clearTimeout(t); stop.removeEventListener('abort', end); if (this.wake === end) this.wake = null; res(); }, t = setTimeout(end, ms); stop.addEventListener('abort', end); if (ms > PAUSE) this.wake = end; if (stop.aborted) end(); }); }
   /** The song that is playing goes first. */
-  private async calm(stop?: AbortSignal) { for (let i = 0; i < 200 && this.p.status === 'loading' && !stop?.aborted; i++) await new Promise(r => setTimeout(r, 150)); }
+  private async calm(stop?: AbortSignal) { for (let i = 0; i < 200 && (this.p.status === 'loading' || this.p.isLookingUp) && !stop?.aborted; i++) await new Promise(r => setTimeout(r, 150)); }
   /** One question at a time, with a breath between them. LRCLIB is free and shared. */
   private fetcher: Fetcher = <T,>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T | null> => {
     const turn = this.line.then(async () => {

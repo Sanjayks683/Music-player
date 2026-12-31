@@ -122,4 +122,24 @@ describe('saving ahead', () => {
     await forget();
     expect([...data.keys()].filter(k => k.startsWith('lyr:') || k.startsWith('ix:'))).toEqual([]);
   });
+  it('serves repeated lookups from RAM cache, invalidates on edit, and preserves Spotify queue', async () => {
+    const t = track('Salt', 'Night Ferry', 201), k = 'lyr:' + trackKey(t);
+    await save(k, { hit: hit('Salt', 'Night Ferry', 201), pref: 'auto' });
+    const first = await lyricsFor(t, 'auto');
+    expect(first.status).toBe('found');
+    // Removing raw IDB record directly verifies second read comes from RAM cache without touching IDB.
+    data.delete(k);
+    expect((await lyricsFor(t, 'auto')).hit?.id).toBe(first.hit?.id);
+    // Saving updated lyrics invalidates RAM cache immediately.
+    await save(k, { text: '[00:01.00]edited lyric' });
+    expect((await lyricsFor(t, 'auto')).song.lines[0].text).toBe('edited lyric');
+    // Empty MediaSession queue must not wipe an active Spotify queue.
+    const o = new Offline(Object.assign(new EventTarget(), { status: 'found', library: [], isLookingUp: false }) as unknown as Player);
+    o.visible(false);
+    o.queue([{ title: 'Next Song', artist: 'Night Ferry', duration: 190 }], true);
+    o.queue([]);
+    expect(o.coming.map(c => c.s.title)).toEqual(['Next Song']);
+    o.queue([], true);
+    expect(o.coming).toHaveLength(0);
+  });
 });

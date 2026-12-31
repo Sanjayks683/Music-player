@@ -3,7 +3,7 @@
  * player names the film, the singer instead of the composer, or a length one second off. This keeps a small record next
  * to every saved song (`ix:` beside `lyr:`), so that thousands can be searched without reading any lyrics.
  */
-import { cleanTitle, db, fold, hasText, load, similar, songFromHit, songFromText, type LrcHit, type Saved, type ScriptPref, type TrackInfo } from './lyrics';
+import { cleanTitle, db, fold, hasText, invalidateLyricsCache, load, similar, songFromHit, songFromText, type LrcHit, type Saved, type ScriptPref, type TrackInfo } from './lyrics';
 import { canRomanize, romanize } from './romanize';
 import { scriptOf } from './text';
 import type { Song } from './types';
@@ -125,7 +125,7 @@ const sorted = (all: Map<string, Rec>) => (sorting ??= (async () => { const to =
 
 /** Called by `save` inside its own transaction, so a song and its record never part. */
 export function note(os: IDBObjectStore, key: string, v: Saved | undefined) {
-  const k = key.slice(4), r = describe(k, v); v === undefined ? os.delete('ix:' + k) : os.put(r ?? 0, 'ix:' + k); if (recs) { r ? recs.set(k, r) : recs.delete(k); if (r && heads) enlist(heads, k, r); }
+  const k = key.slice(4), r = describe(k, v); v === undefined ? os.delete('ix:' + k) : os.put(r ?? 0, 'ix:' + k); invalidateLyricsCache(key); if (recs) { r ? recs.set(k, r) : recs.delete(k); if (r && heads) enlist(heads, k, r); }
 }
 const range = (p: string) => IDBKeyRange.bound(p, p + '\uffff');
 const done = <T,>(r: IDBRequest<T>) => new Promise<T>((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -141,7 +141,7 @@ export function shelf(): Promise<Map<string, Rec>> {
   })());
 }
 /** The other page (app, lock screen) may have saved something: read again when next needed. */
-export const refreshShelf = () => { turn++; recs = null; reading = null; heads = sorting = null; };
+export const refreshShelf = () => { turn++; recs = null; reading = null; heads = sorting = null; invalidateLyricsCache(); };
 
 /** Changes one entry without losing what somebody else writes at the same time. Return undefined to leave it as it is. */
 export async function amend(key: string, f: (v: Saved | undefined) => Saved | undefined): Promise<boolean> {

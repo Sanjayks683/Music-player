@@ -158,13 +158,15 @@ class MediaHub(private val context: Context) {
         follow(emptyList())
     }
 
+    private var refreshing = false
+
     private fun follow(controllers: List<MediaController>) {
         // Connect only to Spotify so no other app can hijack playback position or lyrics.
         val theirs = controllers.filter { it.packageName in SPOTIFY_PACKAGES }
         val tokens = theirs.mapTo(HashSet()) { it.sessionToken }
         remote.entries.removeAll { (token, source) -> (token !in tokens).also { if (it) source.close() } }
         theirs.forEachIndexed { i, c ->
-            remote.getOrPut(c.sessionToken) { RemoteSource(c, i, hints::get, ::requestRefresh, ::drop) }
+            remote.getOrPut(c.sessionToken) { RemoteSource(c, i, hints::get, ::requestRefresh, ::drop, ::requestRefreshNow) }
         }
         val seen = theirs.map { it.packageName }.distinct().filter { p -> knownApps.none { it["app"] == p } }
         if (seen.isNotEmpty()) knownApps = knownApps + seen.map { mapOf("app" to it, "label" to label(it)) }
@@ -207,7 +209,22 @@ class MediaHub(private val context: Context) {
         if (!mainHandler.hasCallbacks(refresh)) mainHandler.postDelayed(refresh, DEBOUNCE_MS)
     }
 
+    /** New tracks bypass debounce so lyrics start fetching immediately on midway song switches. */
+    private fun requestRefreshNow() {
+        mainHandler.removeCallbacks(refresh)
+        if (!refreshing) refresh()
+    }
+
     private fun refresh() {
+        refreshing = true
+        try {
+            refreshInner()
+        } finally {
+            refreshing = false
+        }
+    }
+
+    private fun refreshInner() {
         val now = SystemClock.elapsedRealtime()
         val all: List<MediaSource> = listOfNotNull(local) + remote.values
         val tracks = all.associateWith {
@@ -496,7 +513,7 @@ class MediaHub(private val context: Context) {
     }
 
     private companion object {
-        const val DEBOUNCE_MS = 80L
+        const val DEBOUNCE_MS = 60L
         const val SETTLE_MS = 350L
         const val AIM_MS = 1_500L
         const val HEARTBEAT_MS = 1_500L

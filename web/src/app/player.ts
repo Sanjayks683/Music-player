@@ -52,6 +52,8 @@ export class Player extends EventTarget {
   private trackId = ''; private album = ''; private triedAt = 0; private artId = ''; private ctl?: AbortController; private lookedUpWith = 0;
   private selection = 0;
   private artwork = 0;
+  private activeLookups = 0;
+  get isLookingUp() { return this.activeLookups > 0; }
   /** Smart shuffle timeline for this song; null while the person's manual pick rules. */
   smartPlan: SmartTimeline | null = null; private onStage = ''; reason = ''; private prefetched = ''; private lastRemoteLine = '';
   /** What each line means, in the person's language. */
@@ -102,7 +104,7 @@ export class Player extends EventTarget {
       }
     };
     this.source.start({
-      media: m => void this.onMedia(m), spectrum: b => this.stage.beats.feed(b), perms: p => { this.perms = p; this.say(); }, battery: b => { this.battery = b; this.say(); }, library: t => { this.library = t; this.say('library'); }, notch: n => { this.stage.setNotch(n); const r = document.documentElement.style; r.setProperty('--nt', n && n.y < 4 && n.w > n.h ? n.h + 'px' : '0px'); r.setProperty('--nl', n && n.x < 4 && n.h > n.w ? n.w + 'px' : '0px'); },
+      media: m => void this.onMedia(m), spectrum: b => this.stage.beats.feed(b), perms: p => { this.perms = p; this.say(); }, battery: b => { this.battery = b; this.say(); }, library: t => { this.library = t; this.say('library'); }, notch: n => { this.stage.setNotch(n); const r = document.documentElement.style; r.setProperty('--nt', n && n.y < 4 && n.w > n.h ? n.h + 'px' : '0px'); r.setProperty('--nl', n && n.x < 4 && n.h > n.w ? n.w + 'px' : '0px'); r.setProperty('--nr', n && n.x >= 4 && n.h > n.w ? n.w + 'px' : '0px'); r.setProperty('--nb', n && n.y >= 4 && n.w > n.h ? n.h + 'px' : '0px'); },
       translated: t => this.gloss.answer(t), translator: t => this.gloss.tongues(t), queue: q => this.offline.queue(q.tracks), shared: s => this.offline.shared(s.text, s.name),
       spotify: s => {
         const wasConnected = this.spotifyState.connected;
@@ -113,11 +115,13 @@ export class Player extends EventTarget {
           this.spotifyDevices = [];
           this.spotifySavedIds.clear();
           this.spotifyPlayback = emptyPlayback();
+          this.offline.queue([], true);
         }
         this.say('spotify');
         if (s.connected && !wasConnected) {
           this.send('spotifyHome');
           this.send('spotifyPlayback');
+          this.send('spotifyQueue');
         }
       },
       spotifyHome: h => {
@@ -152,7 +156,12 @@ export class Player extends EventTarget {
         }
         this.say('spotifyPlayback');
       },
-      spotifyQueue: q => { if (!this.spotifyState.connected) return; this.spotifyQueue = q; this.say('spotifyQueue'); },
+      spotifyQueue: q => {
+        if (!this.spotifyState.connected) return;
+        this.spotifyQueue = q;
+        if (q.ok && q.queue?.length) this.offline.queue(q.queue.map(t => ({ title: t.title, artist: t.artist, duration: t.duration })), true);
+        this.say('spotifyQueue');
+      },
       spotifyDevices: d => { if (!this.spotifyState.connected) return; this.spotifyDevices = d.devices ?? []; this.say('spotifyDevices'); },
       spotifyCollection: col => { if (!this.spotifyState.connected) return; this.spotifyCollection = col; this.say('spotifyCollection'); },
       spotifyMutated: m => { if (!this.spotifyState.connected) return; this.lastMutation = m; this.say('spotifyMutated'); },
@@ -261,7 +270,8 @@ export class Player extends EventTarget {
       if (same) this.stage.offset = this.offset + store.s.latency;
       else this.setSong(r.song, r.status);
     };
-    try { const r = await lyricsFor(t, store.s.script, ctl.signal, { fresh, early: r => { if (!ctl.signal.aborted && !quiet) show(r); } }); if (ctl.signal.aborted || (quiet && r.status !== 'found' && this.status !== 'offline')) return; show(r); } catch { /* a newer track took over */ } finally { clearTimeout(wait); }
+    this.activeLookups++;
+    try { const r = await lyricsFor(t, store.s.script, ctl.signal, { fresh, early: r => { if (!ctl.signal.aborted && !quiet) show(r); } }); if (ctl.signal.aborted || (quiet && r.status !== 'found' && this.status !== 'offline')) return; show(r); } catch { /* a newer track took over */ } finally { this.activeLookups--; clearTimeout(wait); }
   }
   private setSong(s: Song, st: LyricStatus) { this.song = s; this.status = st; this.plan(s); this.stage.offset = this.offset + store.s.latency; this.direct(); this.gloss.follow(st === 'found' ? s : null); void this.stage.setSong(s); this.say(); }
   /** Search again, forgetting what was found or pasted. `keepOwn` keeps lyrics chosen by hand (after a change of script). */
