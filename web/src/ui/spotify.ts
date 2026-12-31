@@ -1,8 +1,8 @@
-/** Authentic zero-lag Spotify tablet hub: Home, Recents, Search, Library, Collections, Queue, Devices, Shuffle/Repeat/Like. */
+/** Seamless 120 FPS Spotify tablet hub: Home, Recents, Moods, Search, Library, Liked, Playlists/Albums/Artists, Queue, Devices, Sleep Timer, CRUD. */
 import './spotify.css';
 import { searchCatalog, type LrcHit } from '../core/lyrics';
 import { mostPlayedRecents, type RecentTrack } from '../app/recents';
-import type { SpotifyAlbum, SpotifyArtist, SpotifyCollection, SpotifyPlaylist, SpotifyTrack } from '../app/source';
+import type { SpotifyAlbum, SpotifyArtist, SpotifyCollection, SpotifyPlaylist, SpotifyResults, SpotifyTrack } from '../app/source';
 import type { Player } from '../app/player';
 import { button, h, icon } from './dom';
 
@@ -11,11 +11,42 @@ const MAX_RECENT = 8;
 
 type Tab = 'home' | 'recents' | 'library' | 'queue' | 'devices' | 'collection';
 type SearchFilter = 'all' | 'tracks' | 'artists' | 'albums' | 'playlists';
+type RailFilter = 'all' | 'playlists' | 'albums' | 'artists';
+type SortMode = 'default' | 'title' | 'artist' | 'duration' | 'added';
+type TimeRange = 'short_term' | 'medium_term' | 'long_term';
+
+const MOODS: [string, string, string][] = [
+  ['Chill', 'chill', 'linear-gradient(135deg,#1e3a5f,#2c7a7b)'],
+  ['Focus', 'focus instrumental', 'linear-gradient(135deg,#2b2d42,#5c6bc0)'],
+  ['Workout', 'workout gym hits', 'linear-gradient(135deg,#8b1e3f,#e76f51)'],
+  ['Late Night', 'late night vibes', 'linear-gradient(135deg,#1a1423,#5e2b97)'],
+  ['Bollywood', 'bollywood hits', 'linear-gradient(135deg,#a4243b,#d8973c)'],
+  ['Punjabi', 'punjabi hits', 'linear-gradient(135deg,#0f4c5c,#e36414)'],
+  ['Tamil', 'tamil hits', 'linear-gradient(135deg,#3d405b,#e07a5f)'],
+  ['Lo-Fi', 'lofi beats', 'linear-gradient(135deg,#283618,#606c38)'],
+  ['Indie', 'indie mix', 'linear-gradient(135deg,#3a506b,#5bc0be)'],
+  ['Hip-Hop', 'hip hop hits', 'linear-gradient(135deg,#2d1b2e,#b5179e)'],
+  ['Pop', 'top pop', 'linear-gradient(135deg,#006d77,#83c5be)'],
+  ['Rock', 'rock classics', 'linear-gradient(135deg,#370617,#dc2f02)'],
+];
 
 const fmt = (s: number) => {
   s = Math.max(0, Math.floor(s || 0));
   const m = Math.floor(s / 60), x = String(s % 60).padStart(2, '0');
   return `${m}:${x}`;
+};
+
+const fmtTotal = (tracks: SpotifyTrack[]) => {
+  const sec = tracks.reduce((a, t) => a + (t.duration || 0), 0);
+  if (!sec) return '';
+  const hr = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+  return hr ? `${hr} hr ${m} min` : `${m} min`;
+};
+
+const fmtNum = (n: number) => {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, '')}K`;
+  return String(n);
 };
 
 const greeting = () => {
@@ -43,7 +74,10 @@ const ICONS = {
   plus: () => svgIcon('<path d="M12 5v14M5 12h14"/>', '0 0 24 24', 'none', 'currentColor'),
   devices: () => svgIcon('<rect x="3" y="4" width="12" height="9" rx="1.5"/><path d="M6 17h6M17 8h4v12h-4z"/>', '0 0 24 24', 'none', 'currentColor'),
   back: () => svgIcon('<path d="M15 18l-6-6 6-6"/>', '0 0 24 24', 'none', 'currentColor'),
-  vol: () => svgIcon('<path d="M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>', '0 0 24 24', 'none', 'currentColor'),
+  vol: (muted = false) => svgIcon(muted ? '<path d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>' : '<path d="M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>', '0 0 24 24', 'none', 'currentColor'),
+  moon: () => svgIcon('<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>', '0 0 24 24', 'none', 'currentColor'),
+  edit: () => svgIcon('<path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>', '0 0 24 24', 'none', 'currentColor'),
+  radio: () => svgIcon('<circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14"/>', '0 0 24 24', 'none', 'currentColor'),
 };
 
 export function spotifyMark() {
@@ -71,34 +105,53 @@ export function saveRecentSearch(q: string) {
   } catch { /* storage blocked */ }
 }
 
+const removeRecentSearch = (q: string) => {
+  try {
+    const next = loadRecentSearches().filter(x => x.toLowerCase() !== q.toLowerCase());
+    localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+  } catch { /* storage blocked */ }
+};
+
+const clearRecentSearches = () => {
+  try { localStorage.removeItem(RECENT_KEY); } catch { /* storage blocked */ }
+};
+
 const thumbEl = (art: string, cls: string) =>
-  h('span', { class: cls }, art && (/^https:/.test(art) || /^data:image\//.test(art)) ? h('img', { src: art, alt: '', loading: 'lazy' }) : icon('music-notes'));
+  h('span', { class: cls }, art && (/^https:/.test(art) || /^data:image\//.test(art))
+    ? h('img', { src: art, alt: '', loading: 'lazy', decoding: 'async' })
+    : icon('music-notes'));
 
 const playFab = () => h('span', { class: 'sp-fab', 'aria-hidden': 'true' }, icon('play'));
-
 const eqBars = () => h('span', { class: 'sp-eq', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
+const skelRows = (n = 5) => h('div', { class: 'sp-skel-list' }, ...Array.from({ length: n }, () => h('div', { class: 'sp-skel-row' })));
+const skelGrid = (n = 8) => h('div', { class: 'sp-grid' }, ...Array.from({ length: n }, () => h('div', { class: 'sp-skel-card' })));
 
 export class SpotifySheet {
   readonly el = h('div', { class: 'sheet sp-sheet', role: 'dialog', 'aria-label': 'Spotify Home, Recents, Search, and Library' });
   private ambient = h('div', { class: 'sp-ambient' });
-  private backB = h('button', { type: 'button', class: 'sp-back', 'aria-label': 'Back', onclick: () => { this.tab = this.prevTab; this.renderNav(); this.renderPills(); this.renderBody(); } }, ICONS.back());
+  private backB = h('button', { type: 'button', class: 'sp-back', 'aria-label': 'Back', onclick: () => this.goBack() }, ICONS.back());
   private input = h('input', { type: 'search', placeholder: 'What do you want to play?', 'aria-label': 'Search Spotify', autocomplete: 'off', enterkeyhint: 'play' });
-  private clearB = h('button', { type: 'button', class: 'sp-clear', 'aria-label': 'Clear search', onclick: () => { this.input.value = ''; this.clearB.hidden = true; this.playB.disabled = true; this.results = []; this.spTracks = []; this.spArtists = []; this.spAlbums = []; this.spPlaylists = []; this.state = 'idle'; this.renderPills(); this.renderBody(); this.input.focus(); } }, icon('x'));
+  private clearB = h('button', { type: 'button', class: 'sp-clear', 'aria-label': 'Clear search', onclick: () => this.clearSearch(true) }, icon('x'));
   private playB = h('button', { type: 'button', class: 'sp-playbtn', onclick: () => this.submit() }, icon('play'), h('span', { class: 'lbl' }, 'Play'));
   private acctWrap = h('div', { class: 'sp-head-right' });
   private navBox = h('div', { class: 'sp-nav' });
+  private railPills = h('div', { class: 'sp-rail-pills' });
   private railLib = h('div', { class: 'sp-rail-list' });
   private pills = h('div', { class: 'sp-pills' });
   private body = h('div', { class: 'sp-body' });
 
   private artBox = h('div', { class: 'sp-art' }, icon('music-notes'));
   private nowTitle = h('div', { class: 'tt', dir: 'auto' });
-  private nowArtist = h('div', { class: 'ta', dir: 'auto' });
+  private nowArtist = h('button', { type: 'button', class: 'ta sp-link', dir: 'auto', onclick: () => this.openCurrentArtist() });
   private likeB = h('button', { type: 'button', class: 'sp-ico-b', 'aria-label': 'Save to Liked Songs', title: 'Save to Liked Songs', onclick: () => this.toggleLike() }, ICONS.heart(false));
+  private addNowB = h('button', { type: 'button', class: 'sp-ico-b', 'aria-label': 'Save current song to playlist', title: 'Save to playlist', onclick: () => this.pickCurrentPlaylist() }, ICONS.plus());
   private shuffleB = h('button', { type: 'button', class: 'sp-ico-b', 'aria-label': 'Shuffle', title: 'Shuffle', onclick: () => this.toggleShuffle() }, ICONS.shuffle());
   private repeatB = h('button', { type: 'button', class: 'sp-ico-b', 'aria-label': 'Repeat', title: 'Repeat', onclick: () => this.cycleRepeat() }, ICONS.repeat(false));
+  private sleepB = h('button', { type: 'button', class: 'sp-ico-b sp-sleep-b', 'aria-label': 'Sleep timer', title: 'Sleep timer', onclick: () => this.openSleepModal() }, ICONS.moon());
   private queueB = h('button', { type: 'button', class: 'sp-ico-b', 'aria-label': 'Queue', title: 'Queue', onclick: () => this.go('queue') }, ICONS.queue());
   private devB = h('button', { type: 'button', class: 'sp-ico-b', 'aria-label': 'Connect to a device', title: 'Devices', onclick: () => this.go('devices') }, ICONS.devices());
+  private devTag = h('span', { class: 'sp-dev-tag', hidden: true });
+  private muteB = h('button', { type: 'button', class: 'sp-mute', 'aria-label': 'Mute or unmute', title: 'Mute', onclick: () => this.toggleMute() }, ICONS.vol(false));
   private volBar = h('input', { type: 'range', min: 0, max: 100, step: 1, value: 60, 'aria-label': 'Volume' });
   private bar = h('input', { type: 'range', min: 0, max: 1, step: 0.001, value: 0, 'aria-label': 'Song position' });
   private tA = h('span', {}, '0:00');
@@ -108,59 +161,140 @@ export class SpotifySheet {
   private tab: Tab = 'home';
   private prevTab: Tab = 'home';
   private searchFilter: SearchFilter = 'all';
+  private railFilter: RailFilter = 'all';
+  private timeRange: TimeRange = 'short_term';
+  private colFilter = '';
+  private colSort: SortMode = 'default';
   private results: LrcHit[] = [];
   private spTracks: SpotifyTrack[] = [];
   private spArtists: SpotifyArtist[] = [];
   private spAlbums: SpotifyAlbum[] = [];
   private spPlaylists: SpotifyPlaylist[] = [];
   private colLoading = false;
-  private colTarget: { kind: 'playlist' | 'album' | 'artist'; uri: string; name: string; subtitle: string; art: string } | null = null;
+  private colTarget: { kind: 'playlist' | 'album' | 'artist' | 'liked'; uri: string; name: string; subtitle: string; art: string } | null = null;
+  private colCache = new Map<string, SpotifyCollection>();
+  private searchCache = new Map<string, SpotifyResults>();
+  private scrollMemo = new Map<string, number>();
+  private checkedIds = new Set<string>();
   private state: 'idle' | 'loading' | 'done' | 'error' = 'idle';
   private showSetup = false;
   private showNewPl = false;
   private draftClientId = '';
   private clientInput: HTMLInputElement | null = null;
   private deb = 0;
+  private volDeb = 0;
+  private volDragging = false;
+  private lastNonZeroVol = 60;
   private ctl?: AbortController;
   private timer = 0;
+  private pollTimer = 0;
   private seeking = false;
   private trackKey?: string;
+  private lastPosText = '';
+  private lastPct = '';
   private held = 0;
   private drawnArt = -1;
   private loadingHome = false;
   private wasHeld = false;
 
+  private onKey = (e: KeyboardEvent) => {
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    const typing = tag === 'INPUT' || tag === 'TEXTAREA';
+    if (e.key === 'Escape') {
+      const m = this.el.querySelector('.sp-modal-bg');
+      if (m) { e.stopPropagation(); e.preventDefault(); m.remove(); return; }
+      this.close();
+    } else if (e.key === '/' && !typing) {
+      e.preventDefault();
+      this.input.focus();
+    }
+  };
   private onChange = () => this.syncNow();
   private onArt = () => { this.drawnArt = -1; this.syncNow(); };
   private onColors = () => this.syncWash();
+  private onSleep = () => this.syncSleepBadge();
   private onSpotify = () => {
     if (this.p.spotifyState.connected) {
       this.showSetup = false;
-      if (!this.p.spotifyHome) { this.loadingHome = true; this.p.send('spotifyHome'); }
+      if (!this.p.spotifyHome) { this.loadingHome = true; this.p.send('spotifyHome', { timeRange: this.timeRange }); }
       this.p.send('spotifyPlayback');
+    } else {
+      this.colCache.clear();
+      this.searchCache.clear();
+      this.checkedIds.clear();
     }
     this.renderAcct();
     this.renderRailLib();
     this.renderPills();
     this.renderBody();
   };
-  private onHome = () => { this.loadingHome = false; this.renderRailLib(); this.renderBody(); };
+  private onHome = () => {
+    this.loadingHome = false;
+    if (this.p.spotifyHome?.timeRange) this.timeRange = this.p.spotifyHome.timeRange;
+    this.renderRailLib();
+    // Avoid disrupting active search, queue, devices, or collection scrolling.
+    if (!this.input.value.trim() && (this.tab === 'home' || this.tab === 'recents' || this.tab === 'library')) {
+      this.renderBody(true);
+    } else if (this.tab === 'collection') {
+      this.syncCollectionMetaButtons();
+    }
+  };
+  private onTop = () => {
+    if (!this.input.value.trim() && this.tab === 'home') this.renderBody(true);
+  };
+  private onSavedMap = () => {
+    // Update visible heart buttons in place — zero DOM thrashing, zero scroll jump.
+    const saved = this.p.spotifySavedIds;
+    this.body.querySelectorAll<HTMLButtonElement>('button[data-like-id]').forEach(btn => {
+      const id = btn.dataset.likeId!;
+      const liked = saved.has(id);
+      btn.classList.toggle('on', liked);
+      btn.setAttribute('aria-pressed', String(liked));
+      btn.title = liked ? 'Remove from Liked Songs' : 'Save to Liked Songs';
+      btn.replaceChildren(ICONS.heart(liked));
+    });
+  };
   private onPlayback = () => this.syncPlaybackControls();
-  private onQueue = () => { if (this.tab === 'queue') this.renderBody(); };
-  private onDevices = () => { if (this.tab === 'devices') this.renderBody(); };
-  private onCollection = () => { this.colLoading = false; if (this.tab === 'collection') this.renderBody(); };
+  private onQueue = () => { if (this.tab === 'queue' || (this.tab === 'home' && !this.input.value.trim())) this.renderBody(true); };
+  private onDevices = () => { if (this.tab === 'devices') this.renderBody(true); };
+  private onCollection = () => {
+    this.colLoading = false;
+    const col = this.p.spotifyCollection;
+    if (col?.ok && col.uri) {
+      this.colCache.set(col.kind === 'liked' ? 'liked' : col.uri, col);
+      this.batchCheckTracks(col.tracks);
+    }
+    if (this.tab === 'collection') this.renderBody(true);
+  };
   private onMutated = () => {
     const m = this.p.lastMutation;
     if (!m) return;
     if (!m.ok) return this.notify('Spotify rejected that change — try logging out & signing in once to grant playlist permissions.');
-    if (m.kind === 'createPlaylist') { this.showNewPl = false; this.notify(`Created playlist “${m.name || 'New playlist'}”`); this.renderBody(); }
-    else if (m.kind === 'addToPlaylist') this.notify('Added to playlist');
-    else if (m.kind === 'removeFromPlaylist') {
+    if (m.kind === 'createPlaylist') {
+      this.showNewPl = false;
+      this.notify(m.added ? `Created “${m.name}” & added song` : `Created playlist “${m.name || 'New playlist'}”`);
+      if (this.tab === 'library') this.renderBody(true);
+    } else if (m.kind === 'updatePlaylist') {
+      if (this.colTarget && m.id && this.colTarget.uri.endsWith(m.id)) {
+        this.colTarget = { ...this.colTarget, name: m.name || this.colTarget.name };
+        const cached = this.colCache.get(this.colTarget.uri);
+        if (cached) this.colCache.set(this.colTarget.uri, { ...cached, name: m.name || cached.name, description: m.description ?? cached.description, isPublic: m.isPublic ?? cached.isPublic });
+      }
+      this.notify('Updated playlist details');
+      if (this.tab === 'collection') this.renderBody(true);
+    } else if (m.kind === 'followPlaylist') {
+      this.notify(m.follow ? 'Added playlist to Your Library' : 'Removed playlist from Your Library');
+    } else if (m.kind === 'addToPlaylist') {
+      if (m.id) this.colCache.delete(`spotify:playlist:${m.id}`);
+      this.notify('Added to playlist');
+    } else if (m.kind === 'removeFromPlaylist') {
       if (this.p.spotifyCollection?.ok && m.uri) {
-        this.p.spotifyCollection = { ...this.p.spotifyCollection, tracks: this.p.spotifyCollection.tracks.filter(x => x.uri !== m.uri) };
+        const next = { ...this.p.spotifyCollection, tracks: this.p.spotifyCollection.tracks.filter(x => x.uri !== m.uri) };
+        this.p.spotifyCollection = next;
+        this.colCache.set(next.uri, next);
       }
       this.notify('Removed from playlist');
-      this.renderBody();
+      if (this.tab === 'collection') this.renderBody(true);
     } else if (m.kind === 'saveAlbum') this.notify(m.save ? 'Saved album to Your Library' : 'Removed album from Your Library');
     else if (m.kind === 'followArtist') this.notify(m.follow ? 'Following artist' : 'Unfollowed artist');
   };
@@ -169,11 +303,14 @@ export class SpotifySheet {
     const q = this.input.value.trim();
     if (!r || r.query.trim().toLowerCase() !== q.toLowerCase()) return;
     if (r.ok) {
+      this.searchCache.set(q.toLowerCase(), r);
       this.spTracks = r.tracks ?? [];
       this.spArtists = r.artists ?? [];
       this.spAlbums = r.albums ?? [];
       this.spPlaylists = r.playlists ?? [];
       this.state = 'done';
+      this.batchCheckTracks(this.spTracks);
+      this.renderPills();
       this.renderBody();
     } else {
       void this.runLrcSearch(q);
@@ -194,9 +331,10 @@ export class SpotifySheet {
         h('div', { class: 'sp-rail-head' }, h('span', {}, 'Your Library'),
           h('div', { style: 'display:flex;gap:2px' },
             h('button', { type: 'button', class: 'sp-ico-b', title: 'Create new playlist', 'aria-label': 'Create playlist', onclick: () => { if (!this.p.spotifyState.connected) return this.notify('Connect Spotify to create playlists'); this.showNewPl = !this.showNewPl; this.tab = 'library'; this.renderNav(); this.renderPills(); this.renderBody(); } }, ICONS.plus()),
-            h('button', { type: 'button', class: 'sp-ico-b', title: 'Refresh library', onclick: () => { if (this.p.spotifyState.connected) { this.loadingHome = true; this.p.send('spotifyHome'); this.renderBody(); } else { this.notify('Connect Spotify to sync your library'); } } }, icon('arrows-clockwise')),
+            h('button', { type: 'button', class: 'sp-ico-b', title: 'Refresh library', 'aria-label': 'Refresh library', onclick: () => { if (this.p.spotifyState.connected) { this.loadingHome = true; this.p.send('spotifyHome', { timeRange: this.timeRange }); this.renderBody(true); } else { this.notify('Connect Spotify to sync your library'); } } }, icon('arrows-clockwise')),
           ),
         ),
+        this.railPills,
         this.railLib,
       ),
     );
@@ -212,7 +350,7 @@ export class SpotifySheet {
     const frame = h('div', { class: 'sp-frame' }, rail, mainPane);
 
     const footer = h('div', { class: 'sp-player' },
-      h('div', { class: 'sp-p-left' }, this.artBox, h('div', { class: 'sp-now' }, this.nowTitle, this.nowArtist), this.likeB),
+      h('div', { class: 'sp-p-left' }, this.artBox, h('div', { class: 'sp-now' }, this.nowTitle, this.nowArtist), this.likeB, this.addNowB),
       h('div', { class: 'sp-p-mid' },
         h('div', { class: 'sp-ctl' },
           this.shuffleB,
@@ -224,9 +362,11 @@ export class SpotifySheet {
         h('div', { class: 'sp-prog' }, this.tA, this.bar, this.tB),
       ),
       h('div', { class: 'sp-p-right' },
+        this.sleepB,
         this.queueB,
+        this.devTag,
         this.devB,
-        h('div', { class: 'sp-vol' }, ICONS.vol(), this.volBar),
+        h('div', { class: 'sp-vol' }, this.muteB, this.volBar),
         h('button', { type: 'button', class: 'sp-open', title: 'Open Spotify app', onclick: () => this.p.send('openPlayer') }, icon('arrow-square-out'), h('span', {}, 'Open')),
       ),
     );
@@ -241,7 +381,7 @@ export class SpotifySheet {
     });
     this.input.addEventListener('keydown', e => {
       if (e.key === 'Enter') { e.preventDefault(); this.submit(); }
-      else if (e.key === 'Escape') { e.preventDefault(); this.close(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (this.input.value) this.clearSearch(false); else this.close(); }
     });
     this.bar.addEventListener('input', () => {
       this.seeking = true;
@@ -256,31 +396,57 @@ export class SpotifySheet {
     });
     this.bar.addEventListener('pointercancel', () => { this.seeking = false; });
     this.volBar.addEventListener('input', () => {
-      this.volBar.style.setProperty('--p', `${this.volBar.value}%`);
+      this.volDragging = true;
+      const v = +this.volBar.value;
+      if (v > 0) this.lastNonZeroVol = v;
+      this.volBar.style.setProperty('--p', `${v}%`);
+      this.muteB.replaceChildren(ICONS.vol(v === 0));
+      clearTimeout(this.volDeb);
+      this.volDeb = window.setTimeout(() => this.pushVolume(v), 120);
     });
     this.volBar.addEventListener('change', () => {
-      const v = +this.volBar.value;
-      if (this.p.source.native && this.p.spotifyState.connected && this.p.spotifyPlayback.deviceId) {
-        this.p.send('spotifyVolume', { percent: v });
-      } else {
-        this.p.send('volume', { v: v / 100 });
-      }
+      this.volDragging = false;
+      clearTimeout(this.volDeb);
+      this.pushVolume(+this.volBar.value);
     });
+    this.volBar.addEventListener('pointercancel', () => { this.volDragging = false; });
+  }
+
+  private pushVolume(v: number) {
+    if (this.p.source.native && this.p.spotifyState.connected && this.p.spotifyPlayback.deviceId) {
+      this.p.send('spotifyVolume', { percent: v });
+    } else {
+      this.p.send('volume', { v: v / 100 });
+    }
+  }
+
+  private toggleMute() {
+    const cur = +this.volBar.value;
+    const next = cur > 0 ? 0 : Math.max(20, this.lastNonZeroVol || 60);
+    if (cur > 0) this.lastNonZeroVol = cur;
+    this.volBar.value = String(next);
+    this.volBar.style.setProperty('--p', `${next}%`);
+    this.muteB.replaceChildren(ICONS.vol(next === 0));
+    this.pushVolume(next);
   }
 
   open(host: HTMLElement) {
-    // Pause the hidden 4K stage while the opaque Spotify app is open so scrolling runs at locked 120 FPS!
+    // Pause the hidden 4K stage so Spotify scrolling stays locked at 120 FPS.
     this.wasHeld = this.p.stage.held;
     this.p.stage.held = true;
     this.p.stage.pause();
 
     host.append(this.el);
     requestAnimationFrame(() => { this.el.classList.add('on'); });
+    window.addEventListener('keydown', this.onKey);
     this.p.addEventListener('change', this.onChange);
     this.p.addEventListener('art', this.onArt);
     this.p.addEventListener('colors', this.onColors);
+    this.p.addEventListener('sleepTimer', this.onSleep);
     this.p.addEventListener('spotify', this.onSpotify);
     this.p.addEventListener('spotifyHome', this.onHome);
+    this.p.addEventListener('spotifyTop', this.onTop);
+    this.p.addEventListener('spotifySavedMap', this.onSavedMap);
     this.p.addEventListener('spotifyPlayback', this.onPlayback);
     this.p.addEventListener('spotifyQueue', this.onQueue);
     this.p.addEventListener('spotifyDevices', this.onDevices);
@@ -289,17 +455,20 @@ export class SpotifySheet {
     this.p.addEventListener('spotifyResults', this.onResults);
 
     if (this.p.source.native && this.p.spotifyState.connected) {
-      // Cache Home for 60s so opening the Spotify hub feels instantaneous without API lag.
       if (!this.p.spotifyHome?.ok || Date.now() - this.p.spotifyHomeAt > 60_000) {
         this.loadingHome = true;
-        this.p.send('spotifyHome');
+        this.p.send('spotifyHome', { timeRange: this.timeRange });
       }
       this.p.send('spotifyPlayback');
+      this.pollTimer = window.setInterval(() => {
+        if (this.p.spotifyState.connected) this.p.send('spotifyPlayback');
+      }, 4500);
     }
 
     this.syncWash();
     this.syncNow();
     this.syncPlaybackControls();
+    this.syncSleepBadge();
     this.renderAcct();
     this.renderNav();
     this.renderRailLib();
@@ -310,13 +479,19 @@ export class SpotifySheet {
 
   close() {
     clearTimeout(this.deb);
+    clearTimeout(this.volDeb);
     clearInterval(this.timer);
+    clearInterval(this.pollTimer);
     this.ctl?.abort();
+    window.removeEventListener('keydown', this.onKey);
     this.p.removeEventListener('change', this.onChange);
     this.p.removeEventListener('art', this.onArt);
     this.p.removeEventListener('colors', this.onColors);
+    this.p.removeEventListener('sleepTimer', this.onSleep);
     this.p.removeEventListener('spotify', this.onSpotify);
     this.p.removeEventListener('spotifyHome', this.onHome);
+    this.p.removeEventListener('spotifyTop', this.onTop);
+    this.p.removeEventListener('spotifySavedMap', this.onSavedMap);
     this.p.removeEventListener('spotifyPlayback', this.onPlayback);
     this.p.removeEventListener('spotifyQueue', this.onQueue);
     this.p.removeEventListener('spotifyDevices', this.onDevices);
@@ -332,7 +507,30 @@ export class SpotifySheet {
     this.onClose();
   }
 
+  private clearSearch(focus = false) {
+    this.input.value = '';
+    this.clearB.hidden = true;
+    this.playB.disabled = true;
+    this.results = [];
+    this.spTracks = []; this.spArtists = []; this.spAlbums = []; this.spPlaylists = [];
+    this.state = 'idle';
+    this.renderNav();
+    this.renderPills();
+    this.renderBody();
+    if (focus) this.input.focus();
+  }
+
+  private goBack() {
+    this.tab = this.prevTab;
+    this.colFilter = '';
+    this.colSort = 'default';
+    this.renderNav();
+    this.renderPills();
+    this.renderBody(true);
+  }
+
   private go(tab: Tab) {
+    if (this.tab !== tab && this.tab !== 'collection') this.scrollMemo.set(this.tab, this.body.scrollTop);
     if (tab !== 'collection') this.prevTab = this.tab === 'collection' ? this.prevTab : this.tab;
     this.tab = tab;
     if (this.input.value.trim()) {
@@ -340,10 +538,7 @@ export class SpotifySheet {
       this.clearB.hidden = true;
       this.playB.disabled = true;
       this.results = [];
-      this.spTracks = [];
-      this.spArtists = [];
-      this.spAlbums = [];
-      this.spPlaylists = [];
+      this.spTracks = []; this.spArtists = []; this.spAlbums = []; this.spPlaylists = [];
       this.state = 'idle';
     }
     if (tab === 'queue' && this.p.source.native && this.p.spotifyState.connected) this.p.send('spotifyQueue');
@@ -351,22 +546,76 @@ export class SpotifySheet {
     this.renderNav();
     this.renderRailLib();
     this.renderPills();
-    this.renderBody();
+    this.renderBody(true);
   }
 
-  private openCollection(kind: 'playlist' | 'album' | 'artist', uri: string, name: string, subtitle: string, art: string) {
+  private openCollection(kind: 'playlist' | 'album' | 'artist' | 'liked', uri: string, name: string, subtitle: string, art: string) {
     if (!this.p.source.native || !this.p.spotifyState.connected) {
+      if (kind === 'liked') return this.notify('Connect Spotify to open Liked Songs');
       this.playSpotify(uri, name, '', subtitle, '');
       return;
     }
+    if (this.tab !== 'collection') this.scrollMemo.set(this.tab, this.body.scrollTop);
     this.prevTab = this.tab === 'collection' ? this.prevTab : this.tab;
     this.tab = 'collection';
+    this.colFilter = '';
+    this.colSort = 'default';
     this.colTarget = { kind, uri, name, subtitle, art };
-    this.colLoading = true;
+    const cacheKey = kind === 'liked' ? 'liked' : uri;
+    const hit = this.colCache.get(cacheKey);
+    if (hit) {
+      // Stale-while-revalidate: instant 0 ms render from cache while refreshing silently.
+      this.p.spotifyCollection = hit;
+      this.colLoading = false;
+    } else {
+      this.colLoading = true;
+    }
     this.p.send('spotifyCollection', { kind, uri, name, subtitle, art });
     this.renderNav();
+    this.renderRailLib();
     this.renderPills();
     this.renderBody();
+  }
+
+  private openCurrentArtist() {
+    const m = this.p.media;
+    if (!m || !this.p.spotifyState.connected) return;
+    const q = this.p.spotifyQueue?.current;
+    const artistId = q?.artistId || this.p.spotifyHome?.recent?.find(t => t.id === this.p.spotifyPlayback.trackId)?.artistId;
+    if (artistId) {
+      this.openCollection('artist', `spotify:artist:${artistId}`, m.artist.split(',')[0].trim(), 'Artist', '');
+    } else if (m.artist) {
+      this.input.value = m.artist.split(',')[0].trim();
+      this.clearB.hidden = false;
+      this.playB.disabled = false;
+      this.schedule(this.input.value);
+    }
+  }
+
+  private batchCheckTracks(tracks: SpotifyTrack[]) {
+    if (!this.p.source.native || !this.p.spotifyState.connected) return;
+    const ids = tracks.map(t => t.id || '').filter(id => id && !this.checkedIds.has(id)).slice(0, 50);
+    if (!ids.length) return;
+    for (const id of ids) this.checkedIds.add(id);
+    this.p.send('spotifyCheckSaved', { ids });
+  }
+
+  private toggleRowLike(t: SpotifyTrack, btn: HTMLButtonElement) {
+    if (!this.p.source.native || !this.p.spotifyState.connected || !t.id) {
+      return this.notify('Connect Spotify to save songs to Liked Songs');
+    }
+    const next = !this.p.spotifySavedIds.has(t.id);
+    if (next) this.p.spotifySavedIds.add(t.id);
+    else this.p.spotifySavedIds.delete(t.id);
+    btn.classList.toggle('on', next);
+    btn.replaceChildren(ICONS.heart(next));
+    btn.title = next ? 'Remove from Liked Songs' : 'Save to Liked Songs';
+    if (this.p.spotifyPlayback.trackId === t.id) {
+      this.p.spotifyPlayback = { ...this.p.spotifyPlayback, liked: next };
+      this.syncPlaybackControls();
+    }
+    this.p.send('spotifyLike', { id: t.id, like: next });
+    this.notify(next ? `Saved “${t.title}”` : `Removed “${t.title}” from Liked`);
   }
 
   private toggleLike() {
@@ -376,9 +625,21 @@ export class SpotifySheet {
     }
     const next = !pb.liked;
     this.p.spotifyPlayback = { ...pb, liked: next };
+    if (next) this.p.spotifySavedIds.add(pb.trackId);
+    else this.p.spotifySavedIds.delete(pb.trackId);
     this.syncPlaybackControls();
+    this.onSavedMap();
     this.p.send('spotifyLike', { id: pb.trackId, like: next });
     this.notify(next ? 'Added to Liked Songs' : 'Removed from Liked Songs');
+  }
+
+  private pickCurrentPlaylist() {
+    const m = this.p.media;
+    const tid = this.p.spotifyPlayback.trackId;
+    if (!m || !tid || !this.p.spotifyState.connected) {
+      return this.notify('Play a Spotify song while connected to add it to a playlist');
+    }
+    this.pickPlaylistFor({ id: tid, title: m.title, artist: m.artist, album: m.album, duration: m.duration, art: '', uri: `spotify:track:${tid}` });
   }
 
   private toggleShuffle() {
@@ -411,8 +672,18 @@ export class SpotifySheet {
 
   private syncWash() {
     const c = this.p.colors?.accent || '#1ed760';
-    const wash = c.startsWith('#') && c.length === 7 ? `${c}3c` : 'rgba(30,215,96,0.22)';
+    const wash = c.startsWith('#') && c.length === 7 ? `${c}38` : 'rgba(30,215,96,0.22)';
     this.el.style.setProperty('--sp-wash', wash);
+  }
+
+  private syncSleepBadge() {
+    const active = this.p.sleepEndTrack || this.p.sleepUntil > Date.now();
+    this.sleepB.classList.toggle('on', active);
+    if (this.p.sleepEndTrack) this.sleepB.title = 'Sleep timer: end of track';
+    else if (this.p.sleepUntil > Date.now()) {
+      const mins = Math.max(1, Math.ceil((this.p.sleepUntil - Date.now()) / 60_000));
+      this.sleepB.title = `Sleep timer: ${mins} min left`;
+    } else this.sleepB.title = 'Sleep timer';
   }
 
   private syncPlaybackControls() {
@@ -425,9 +696,29 @@ export class SpotifySheet {
     this.queueB.classList.toggle('on', this.tab === 'queue');
     this.devB.classList.toggle('on', this.tab === 'devices' || !!pb.deviceName);
     this.devB.title = pb.deviceName ? `Playing on ${pb.deviceName}` : 'Connect to a device';
-    if (pb.volume >= 0) {
+    this.devTag.hidden = !pb.deviceName;
+    if (pb.deviceName) this.devTag.textContent = pb.deviceName;
+    if (pb.volume >= 0 && !this.volDragging) {
       this.volBar.value = String(pb.volume);
       this.volBar.style.setProperty('--p', `${pb.volume}%`);
+      this.muteB.replaceChildren(ICONS.vol(pb.volume === 0));
+      if (pb.volume > 0) this.lastNonZeroVol = pb.volume;
+    }
+  }
+
+  private syncCollectionMetaButtons() {
+    const saveBtn = this.body.querySelector<HTMLButtonElement>('[data-col-save]');
+    const folBtn = this.body.querySelector<HTMLButtonElement>('[data-col-follow]');
+    const rawId = this.colTarget?.uri.split(':').pop() || '';
+    if (saveBtn && rawId) {
+      const saved = !!(this.p.spotifyHome?.savedAlbums?.some(a => a.uri === this.colTarget?.uri || a.id === rawId));
+      saveBtn.classList.toggle('on', saved);
+      saveBtn.replaceChildren(ICONS.heart(saved), saved ? 'Saved' : 'Save');
+    }
+    if (folBtn && rawId) {
+      const fol = !!(this.p.spotifyHome?.followedArtists?.some(a => a.uri === this.colTarget?.uri || a.id === rawId));
+      folBtn.classList.toggle('on', fol);
+      folBtn.textContent = fol ? 'Following' : 'Follow';
     }
   }
 
@@ -435,7 +726,7 @@ export class SpotifySheet {
     const st = this.p.spotifyState;
     const btns = st.connected
       ? [
-          h('button', { type: 'button', class: 'sp-acct-pill', onclick: () => { this.loadingHome = true; this.p.send('spotifyHome'); this.p.send('spotifyPlayback'); this.renderBody(); } }, h('span', { class: 'sp-dot' }), st.displayName || 'Connected'),
+          h('button', { type: 'button', class: 'sp-acct-pill', onclick: () => { this.loadingHome = true; this.p.send('spotifyHome', { timeRange: this.timeRange }); this.p.send('spotifyPlayback'); this.renderBody(true); } }, h('span', { class: 'sp-dot' }), st.displayName || 'Connected'),
           h('button', { type: 'button', class: 'sp-acct-pill', onclick: () => this.p.send('spotifyDisconnect') }, 'Log out'),
         ]
       : [
@@ -462,18 +753,45 @@ export class SpotifySheet {
   }
 
   private renderRailLib() {
+    const mkPill = (id: RailFilter, label: string) => h('button', {
+      type: 'button', class: this.railFilter === id ? 'sp-rpill on' : 'sp-rpill',
+      onclick: () => { this.railFilter = id; this.renderRailLib(); },
+    }, label);
+    this.railPills.replaceChildren(mkPill('all', 'All'), mkPill('playlists', 'Playlists'), mkPill('albums', 'Albums'), mkPill('artists', 'Artists'));
+
     const rows: HTMLElement[] = [];
-    const likedCount = this.p.spotifyHome?.savedTracks?.length ?? 0;
-    rows.push(h('button', { type: 'button', class: this.tab === 'library' ? 'sp-lib-item on' : 'sp-lib-item', onclick: () => this.go('library') },
-      h('span', { class: 'sp-lib-art liked' }, ICONS.heart(true)),
-      h('span', { class: 'sp-lib-meta' }, h('div', { class: 'tt' }, 'Liked Songs'), h('div', { class: 'ta' }, likedCount ? `${likedCount} songs` : 'Playlist')),
-    ));
-    for (const pl of this.p.spotifyHome?.playlists ?? []) {
-      const on = this.tab === 'collection' && this.colTarget?.uri === pl.uri;
-      rows.push(h('button', { type: 'button', class: on ? 'sp-lib-item on' : 'sp-lib-item', onclick: () => this.openCollection('playlist', pl.uri, pl.name, pl.owner || 'Playlist', pl.art) },
-        thumbEl(pl.art, 'sp-lib-art'),
-        h('span', { class: 'sp-lib-meta' }, h('div', { class: 'tt', dir: 'auto' }, pl.name), h('div', { class: 'ta', dir: 'auto' }, pl.total ? `Playlist · ${pl.total}` : 'Playlist')),
+    const likedCount = this.p.spotifyHome?.savedTracksTotal || this.p.spotifyHome?.savedTracks?.length || 0;
+    if (this.railFilter === 'all' || this.railFilter === 'playlists') {
+      const onLiked = this.tab === 'collection' && this.colTarget?.kind === 'liked';
+      rows.push(h('button', { type: 'button', class: onLiked ? 'sp-lib-item on' : 'sp-lib-item', onclick: () => this.openCollection('liked', 'liked', 'Liked Songs', this.p.spotifyState.displayName || 'Your Library', '') },
+        h('span', { class: 'sp-lib-art liked' }, ICONS.heart(true)),
+        h('span', { class: 'sp-lib-meta' }, h('div', { class: 'tt' }, 'Liked Songs'), h('div', { class: 'ta' }, likedCount ? `Playlist · ${likedCount}` : 'Playlist')),
       ));
+      for (const pl of this.p.spotifyHome?.playlists ?? []) {
+        const on = this.tab === 'collection' && this.colTarget?.uri === pl.uri;
+        rows.push(h('button', { type: 'button', class: on ? 'sp-lib-item on' : 'sp-lib-item', onclick: () => this.openCollection('playlist', pl.uri, pl.name, pl.owner || 'Playlist', pl.art) },
+          thumbEl(pl.art, 'sp-lib-art'),
+          h('span', { class: 'sp-lib-meta' }, h('div', { class: 'tt', dir: 'auto' }, pl.name), h('div', { class: 'ta', dir: 'auto' }, pl.total ? `Playlist · ${pl.total}` : 'Playlist')),
+        ));
+      }
+    }
+    if (this.railFilter === 'albums') {
+      for (const al of this.p.spotifyHome?.savedAlbums ?? []) {
+        const on = this.tab === 'collection' && this.colTarget?.uri === al.uri;
+        rows.push(h('button', { type: 'button', class: on ? 'sp-lib-item on' : 'sp-lib-item', onclick: () => this.openCollection('album', al.uri, al.name, `${al.artist}${al.year ? ` · ${al.year}` : ''}`, al.art) },
+          thumbEl(al.art, 'sp-lib-art'),
+          h('span', { class: 'sp-lib-meta' }, h('div', { class: 'tt', dir: 'auto' }, al.name), h('div', { class: 'ta', dir: 'auto' }, `Album · ${al.artist}`)),
+        ));
+      }
+    }
+    if (this.railFilter === 'artists') {
+      for (const ar of this.p.spotifyHome?.followedArtists ?? []) {
+        const on = this.tab === 'collection' && this.colTarget?.uri === ar.uri;
+        rows.push(h('button', { type: 'button', class: on ? 'sp-lib-item on' : 'sp-lib-item', onclick: () => this.openCollection('artist', ar.uri, ar.name, 'Artist', ar.art) },
+          thumbEl(ar.art, 'sp-lib-art round'),
+          h('span', { class: 'sp-lib-meta' }, h('div', { class: 'tt', dir: 'auto' }, ar.name), h('div', { class: 'ta' }, 'Artist')),
+        ));
+      }
     }
     this.railLib.replaceChildren(...rows);
   }
@@ -481,11 +799,18 @@ export class SpotifySheet {
   private renderPills() {
     const q = this.input.value.trim();
     if (q) {
+      const cnt = (n: number) => n ? ` · ${n}` : '';
       const mk = (id: SearchFilter, label: string) => h('button', {
         type: 'button', class: this.searchFilter === id ? 'sp-pill on' : 'sp-pill',
         onclick: () => { this.searchFilter = id; this.renderPills(); this.renderBody(); },
       }, label);
-      this.pills.replaceChildren(mk('all', 'All'), mk('tracks', 'Songs'), mk('artists', 'Artists'), mk('albums', 'Albums'), mk('playlists', 'Playlists'));
+      this.pills.replaceChildren(
+        mk('all', 'All'),
+        mk('tracks', `Songs${cnt(this.spTracks.length)}`),
+        mk('artists', `Artists${cnt(this.spArtists.length)}`),
+        mk('albums', `Albums${cnt(this.spAlbums.length)}`),
+        mk('playlists', `Playlists${cnt(this.spPlaylists.length)}`),
+      );
       return;
     }
     const mk = (id: Tab, label: string) => h('button', {
@@ -499,12 +824,16 @@ export class SpotifySheet {
     clearTimeout(this.deb);
     this.ctl?.abort();
     if (!q) {
-      this.results = [];
-      this.spTracks = [];
-      this.spArtists = [];
-      this.spAlbums = [];
-      this.spPlaylists = [];
-      this.state = 'idle';
+      this.clearSearch(false);
+      return;
+    }
+    const cached = this.searchCache.get(q.toLowerCase());
+    if (cached && this.p.spotifyState.connected) {
+      this.spTracks = cached.tracks ?? [];
+      this.spArtists = cached.artists ?? [];
+      this.spAlbums = cached.albums ?? [];
+      this.spPlaylists = cached.playlists ?? [];
+      this.state = 'done';
       this.renderNav();
       this.renderPills();
       this.renderBody();
@@ -520,7 +849,7 @@ export class SpotifySheet {
       } else {
         void this.runLrcSearch(q);
       }
-    }, 260);
+    }, 210);
   }
 
   private async runLrcSearch(q: string) {
@@ -547,6 +876,15 @@ export class SpotifySheet {
     this.p.send('playSearch', { query: q });
     this.notify(`Playing “${q}” on Spotify`);
     this.close();
+  }
+
+  private launchMood(query: string) {
+    saveRecentSearch(query);
+    this.input.value = query;
+    this.clearB.hidden = false;
+    this.playB.disabled = false;
+    this.searchFilter = 'all';
+    this.schedule(query);
   }
 
   private playSpotify(uri: string, label: string, title = '', artist = '', album = '', open = false, contextUri = '', shuffle?: boolean, uris?: string[]) {
@@ -592,10 +930,11 @@ export class SpotifySheet {
       this.seeking = false;
       this.held = 0;
     }
-    if (m && this.p.spotifyPlayback.volume < 0) {
+    if (m && this.p.spotifyPlayback.volume < 0 && !this.volDragging) {
       const pct = Math.round((m.volume ?? 0.6) * 100);
       this.volBar.value = String(pct);
       this.volBar.style.setProperty('--p', `${pct}%`);
+      this.muteB.replaceChildren(ICONS.vol(pct === 0));
     }
     const artTag = m && this.p.img ? 1 : 0;
     if (artTag !== this.drawnArt || (artTag === 1 && !this.artBox.querySelector('canvas'))) {
@@ -613,14 +952,23 @@ export class SpotifySheet {
 
   private tick() {
     const m = this.p.media;
-    if (!m) { this.bar.value = '0'; this.tA.textContent = '0:00'; this.tB.textContent = ''; this.bar.style.setProperty('--p', '0%'); return; }
+    if (!m) {
+      if (this.lastPosText !== '0:00') { this.bar.value = '0'; this.tA.textContent = this.lastPosText = '0:00'; this.tB.textContent = ''; this.bar.style.setProperty('--p', '0%'); this.lastPct = '0%'; }
+      return;
+    }
     if (!this.seeking && Date.now() > this.held) {
       const pos = Math.min(m.duration || Infinity, this.p.stage.clock.get());
-      this.bar.value = String(m.duration ? pos / m.duration : 0);
-      this.tA.textContent = fmt(pos);
-      this.tB.textContent = m.duration ? fmt(m.duration) : '';
-      this.bar.style.setProperty('--p', `${m.duration ? (pos / m.duration) * 100 : 0}%`);
+      const txt = fmt(pos), durTxt = m.duration ? fmt(m.duration) : '';
+      const pct = `${(m.duration ? (pos / m.duration) * 100 : 0).toFixed(2)}%`;
+      if (txt !== this.lastPosText) { this.tA.textContent = this.lastPosText = txt; }
+      if (this.tB.textContent !== durTxt) { this.tB.textContent = durTxt; }
+      if (pct !== this.lastPct) {
+        this.lastPct = pct;
+        this.bar.value = String(m.duration ? pos / m.duration : 0);
+        this.bar.style.setProperty('--p', pct);
+      }
     }
+    this.syncSleepBadge();
   }
 
   private setupBox(): HTMLElement {
@@ -630,7 +978,7 @@ export class SpotifySheet {
     const uri = st.redirectUri || 'afterglow-spotify://callback';
     return h('div', { class: 'sp-setup' },
       h('h4', {}, 'Connect your Spotify account'),
-      h('p', {}, 'Uses official Spotify OAuth PKCE (no secret stored, tokens stay privately on your tablet). Create an app at developer.spotify.com/dashboard (Premium required for new dev-mode apps since Feb 2026) and add Redirect URI: ', h('code', {}, uri)),
+      h('p', {}, 'Uses official Spotify OAuth PKCE (no secret stored, tokens stay privately on your tablet). Create an app at developer.spotify.com/dashboard and add Redirect URI: ', h('code', {}, uri)),
       this.clientInput,
       st.error ? h('p', { class: 'sp-err' }, st.error) : null,
       h('div', { class: 'acts' },
@@ -646,7 +994,18 @@ export class SpotifySheet {
     );
   }
 
-  private renderBody() {
+  private filteredCollectionTracks(tracks: SpotifyTrack[]): SpotifyTrack[] {
+    const q = this.colFilter.trim().toLowerCase();
+    let list = q ? tracks.filter(t => `${t.title} ${t.artist} ${t.album}`.toLowerCase().includes(q)) : [...tracks];
+    if (this.colSort === 'title') list.sort((a, b) => a.title.localeCompare(b.title));
+    else if (this.colSort === 'artist') list.sort((a, b) => a.artist.localeCompare(b.artist));
+    else if (this.colSort === 'duration') list.sort((a, b) => (b.duration || 0) - (a.duration || 0));
+    else if (this.colSort === 'added') list.sort((a, b) => (b.playedAt || '').localeCompare(a.playedAt || ''));
+    return list;
+  }
+
+  private renderBody(keepScroll = false) {
+    const prevTop = keepScroll ? this.body.scrollTop : (this.scrollMemo.get(this.tab) ?? 0);
     const q = this.input.value.trim();
     const parts: HTMLElement[] = [];
 
@@ -656,7 +1015,7 @@ export class SpotifySheet {
         h('button', { type: 'button', class: 'sp-btn-s', onclick: () => { saveRecentSearch(q); this.p.send('playSearch', { query: q, open: true }); this.close(); } }, icon('arrow-square-out'), 'Open in Spotify app'),
       ));
       if (this.state === 'loading') {
-        parts.push(h('p', { class: 'sp-note' }, 'Searching Spotify…'));
+        parts.push(skelRows(6));
       } else if (this.spTracks.length || this.spArtists.length || this.spAlbums.length || this.spPlaylists.length) {
         const f = this.searchFilter;
         if (f === 'all' && this.spTracks.length) {
@@ -702,6 +1061,7 @@ export class SpotifySheet {
         parts.push(h('p', { class: 'sp-note' }, 'No matches found — tap Play above to search directly inside Spotify.'));
       }
       this.body.replaceChildren(...parts);
+      this.body.scrollTop = 0;
       return;
     }
 
@@ -715,38 +1075,87 @@ export class SpotifySheet {
       const col: SpotifyCollection | null = this.p.spotifyCollection;
       const meta = this.colTarget ?? col;
       if (meta) {
+        const isLiked = meta.kind === 'liked';
+        const rawId = meta.uri.split(':').pop() || '';
+        const plEntry = meta.kind === 'playlist' ? this.p.spotifyHome?.playlists?.find(p => p.uri === meta.uri || (rawId && p.id === rawId)) : undefined;
+        const ownerId = col?.ownerId || plEntry?.ownerId || '';
+        const myId = this.p.spotifyState.userId || '';
+        const isOwnedPl = meta.kind === 'playlist' && !!(plEntry?.owned || (myId && ownerId && myId === ownerId));
+        const isFollowedPl = meta.kind === 'playlist' && !!plEntry;
+        const isSavedAlbum = meta.kind === 'album' && !!(this.p.spotifyHome?.savedAlbums?.some(a => a.uri === meta.uri || (rawId && a.id === rawId)));
+        const isFollowedArtist = meta.kind === 'artist' && !!(this.p.spotifyHome?.followedArtists?.some(a => a.uri === meta.uri || (rawId && a.id === rawId)));
+        const totalTxt = col?.tracks?.length ? ` · ${col.tracks.length} songs${fmtTotal(col.tracks) ? ` · ${fmtTotal(col.tracks)}` : ''}` : '';
+        const followersTxt = meta.kind === 'artist' && col?.followers && col.followers > 0 ? ` · ${fmtNum(col.followers)} followers` : '';
+
         parts.push(h('div', { class: 'sp-col-head' },
-          h('span', { class: meta.kind === 'artist' ? 'sp-col-art round' : 'sp-col-art' },
-            meta.art && /^https:/.test(meta.art) ? h('img', { src: meta.art, alt: '' }) : icon('music-notes')),
+          h('span', { class: meta.kind === 'artist' ? 'sp-col-art round' : isLiked ? 'sp-col-art liked' : 'sp-col-art' },
+            isLiked ? ICONS.heart(true) : (meta.art && /^https:/.test(meta.art) ? h('img', { src: meta.art, alt: '', decoding: 'async' }) : icon('music-notes'))),
           h('div', { class: 'sp-col-info' },
-            h('div', { class: 'sp-col-kicker' }, meta.kind),
+            h('div', { class: 'sp-col-kicker' }, isLiked ? 'Playlist' : meta.kind),
             h('div', { class: 'sp-col-title', dir: 'auto' }, meta.name),
-            h('div', { class: 'sp-col-sub' }, `${meta.subtitle || 'Spotify'}${col?.tracks?.length ? ` · ${col.tracks.length} tracks` : ''}`),
+            col?.description ? h('div', { class: 'sp-col-desc', dir: 'auto' }, col.description) : null,
+            h('div', { class: 'sp-col-sub' }, `${meta.subtitle || 'Spotify'}${followersTxt}${totalTxt}`),
+            meta.kind === 'artist' && col?.genres?.length ? h('div', { class: 'sp-chips', style: 'margin-top:8px' }, ...col.genres.map(g => h('span', { class: 'sp-genre' }, g))) : null,
           ),
         ));
-        const rawId = meta.uri.split(':').pop() || '';
-        const isSavedAlbum = meta.kind === 'album' && !!(this.p.spotifyHome?.savedAlbums?.some(a => a.uri === meta.uri || (rawId && a.id === rawId)));
-        const isFollowed = meta.kind === 'artist' && !!(this.p.spotifyHome?.followedArtists?.some(a => a.uri === meta.uri || (rawId && a.id === rawId)));
+
+        const playAllUris = col?.ok && col.tracks.length ? col.tracks.map(t => t.uri) : undefined;
         parts.push(h('div', { class: 'sp-col-acts' },
-          h('button', { type: 'button', class: 'sp-big-play', 'aria-label': 'Play all', onclick: () => this.playSpotify(meta.uri, meta.name, '', meta.subtitle, '') }, icon('play')),
-          h('button', { type: 'button', class: 'sp-btn-s', onclick: () => this.playSpotify(meta.uri, meta.name, '', meta.subtitle, '', false, '', true) }, ICONS.shuffle(), 'Shuffle'),
-          meta.kind === 'album' && rawId ? h('button', { type: 'button', class: isSavedAlbum ? 'sp-btn-s on' : 'sp-btn-s', onclick: () => { this.p.send('spotifySaveAlbum', { id: rawId, save: !isSavedAlbum }); this.notify(isSavedAlbum ? 'Removing album…' : 'Saving album…'); } }, ICONS.heart(isSavedAlbum), isSavedAlbum ? 'Saved' : 'Save') : null,
-          meta.kind === 'artist' && rawId ? h('button', { type: 'button', class: isFollowed ? 'sp-btn-s on' : 'sp-btn-s', onclick: () => { this.p.send('spotifyFollowArtist', { id: rawId, follow: !isFollowed }); this.notify(isFollowed ? 'Unfollowing…' : 'Following…'); } }, isFollowed ? 'Following' : 'Follow') : null,
-          h('button', { type: 'button', class: 'sp-btn-s', onclick: () => this.playSpotify(meta.uri, meta.name, '', meta.subtitle, '', true) }, icon('arrow-square-out'), 'Open'),
+          h('button', { type: 'button', class: 'sp-big-play', 'aria-label': 'Play all', onclick: () => {
+            if (isLiked && playAllUris?.length) this.playSpotify(playAllUris[0], 'Liked Songs', col!.tracks[0].title, col!.tracks[0].artist, col!.tracks[0].album, false, '', false, playAllUris);
+            else this.playSpotify(meta.uri, meta.name, '', meta.subtitle, '');
+          } }, icon('play')),
+          h('button', { type: 'button', class: 'sp-btn-s', onclick: () => {
+            if (isLiked && playAllUris?.length) this.playSpotify(playAllUris[0], 'Liked Songs', col!.tracks[0].title, col!.tracks[0].artist, col!.tracks[0].album, false, '', true, playAllUris);
+            else this.playSpotify(meta.uri, meta.name, '', meta.subtitle, '', false, '', true);
+          } }, ICONS.shuffle(), 'Shuffle'),
+          meta.kind === 'album' && rawId ? h('button', { type: 'button', 'data-col-save': '1', class: isSavedAlbum ? 'sp-btn-s on' : 'sp-btn-s', onclick: () => { this.p.send('spotifySaveAlbum', { id: rawId, save: !isSavedAlbum }); this.notify(isSavedAlbum ? 'Removing album…' : 'Saving album…'); } }, ICONS.heart(isSavedAlbum), isSavedAlbum ? 'Saved' : 'Save') : null,
+          meta.kind === 'artist' && rawId ? h('button', { type: 'button', 'data-col-follow': '1', class: isFollowedArtist ? 'sp-btn-s on' : 'sp-btn-s', onclick: () => { this.p.send('spotifyFollowArtist', { id: rawId, follow: !isFollowedArtist }); this.notify(isFollowedArtist ? 'Unfollowing…' : 'Following…'); } }, isFollowedArtist ? 'Following' : 'Follow') : null,
+          isOwnedPl && rawId ? h('button', { type: 'button', class: 'sp-btn-s', onclick: () => this.openEditPlaylist(rawId, meta.name, col?.description || plEntry?.description || '', col?.isPublic ?? plEntry?.isPublic ?? false) }, ICONS.edit(), 'Edit') : null,
+          meta.kind === 'playlist' && !isOwnedPl && rawId ? h('button', { type: 'button', class: isFollowedPl ? 'sp-btn-s on' : 'sp-btn-s', onclick: () => { this.p.send('spotifyFollowPlaylist', { playlistId: rawId, follow: !isFollowedPl }); this.notify(isFollowedPl ? 'Removing playlist…' : 'Following playlist…'); } }, ICONS.heart(isFollowedPl), isFollowedPl ? 'Saved' : 'Follow') : null,
+          meta.kind === 'artist' ? h('button', { type: 'button', class: 'sp-btn-s', onclick: () => this.launchMood(`${meta.name} radio mix`) }, ICONS.radio(), 'Radio') : null,
+          !isLiked ? h('button', { type: 'button', class: 'sp-btn-s', onclick: () => this.playSpotify(meta.uri, meta.name, '', meta.subtitle, '', true) }, icon('arrow-square-out'), 'Open') : null,
         ));
       }
+
       if (this.colLoading) {
-        parts.push(h('p', { class: 'sp-note' }, 'Loading tracks…'));
+        parts.push(skelRows(8));
       } else if (col?.ok && col.tracks.length) {
-        const ctxUri = meta?.kind === 'artist' ? '' : meta?.uri ?? '';
-        const listUris = ctxUri ? undefined : col.tracks.map(x => x.uri);
-        const remPlId = meta?.kind === 'playlist' ? (meta.uri.split(':').pop() || '') : '';
-        parts.push(h('div', { class: 'sp-list' }, ...col.tracks.map((t, i) => this.spotifyTrackRow(t, i + 1, ctxUri, listUris, remPlId))));
+        const listBox = h('div', { class: 'sp-list' });
+        const ctxUri = (meta?.kind === 'artist' || meta?.kind === 'liked') ? '' : meta?.uri ?? '';
+        const remPlId = meta?.kind === 'playlist' && col?.ownerId && this.p.spotifyState.userId && col.ownerId === this.p.spotifyState.userId
+          ? (meta.uri.split(':').pop() || '')
+          : '';
+        const drawList = () => {
+          const filtered = this.filteredCollectionTracks(col.tracks);
+          const listUris = ctxUri ? undefined : filtered.map(x => x.uri);
+          if (!filtered.length) listBox.replaceChildren(h('p', { class: 'sp-note' }, 'No songs match your filter.'));
+          else listBox.replaceChildren(...filtered.map((t, i) => this.spotifyTrackRow(t, i + 1, ctxUri, listUris, remPlId)));
+        };
+        if (col.tracks.length > 5) {
+          const fIn = h('input', { type: 'search', value: this.colFilter, placeholder: 'Filter songs in this list…', 'aria-label': 'Filter collection' }) as HTMLInputElement;
+          fIn.addEventListener('input', () => { this.colFilter = fIn.value; drawList(); });
+          const sorts: [SortMode, string][] = [['default', 'Default'], ['title', 'Title'], ['artist', 'Artist'], ['duration', 'Length'], ...(meta?.kind === 'playlist' || meta?.kind === 'liked' ? [['added', 'Recent'] as [SortMode, string]] : [])];
+          const sRow = h('div', { class: 'sp-sort-row' });
+          const drawSorts = () => sRow.replaceChildren(...sorts.map(([id, lbl]) => h('button', { type: 'button', class: this.colSort === id ? 'sp-rpill on' : 'sp-rpill', onclick: () => { this.colSort = id; drawSorts(); drawList(); } }, lbl)));
+          drawSorts();
+          parts.push(h('div', { class: 'sp-col-tools' }, fIn, sRow));
+        }
+        drawList();
+        if (meta?.kind === 'artist') parts.push(h('div', { class: 'sp-sec' }, 'Popular'));
+        parts.push(listBox);
+        if (meta?.kind === 'artist' && col.albums?.length) {
+          parts.push(h('div', { class: 'sp-sec' }, 'Albums & Singles'));
+          parts.push(this.albumShelf(col.albums));
+        }
       } else {
         parts.push(h('p', { class: 'sp-note' }, col?.error || 'No tracks returned for this item. Tap Play above to play it directly on Spotify.'));
       }
     } else if (this.tab === 'queue') {
-      parts.push(h('div', { class: 'sp-greet' }, 'Queue'));
+      parts.push(h('div', { class: 'sp-greet', style: 'display:flex;align-items:center;justify-content:space-between' },
+        h('span', {}, 'Queue'),
+        connected ? h('button', { type: 'button', class: 'sp-btn-s', onclick: () => { this.p.send('spotifyQueue'); this.notify('Refreshing queue…'); } }, icon('arrows-clockwise'), 'Refresh') : null,
+      ));
       const qState = this.p.spotifyQueue;
       if (connected && qState?.ok) {
         if (qState.current) {
@@ -758,7 +1167,7 @@ export class SpotifySheet {
           const qUris = qState.queue.map(x => x.uri);
           parts.push(h('div', { class: 'sp-list' }, ...qState.queue.map((t, i) => this.spotifyTrackRow(t, i + 1, '', qUris))));
         } else {
-          parts.push(h('p', { class: 'sp-note' }, 'Queue is empty. Tap + on any track to add it to your Spotify queue.'));
+          parts.push(h('p', { class: 'sp-note' }, 'Queue is empty. Tap the queue button on any song to add it here.'));
         }
       } else if (this.p.offline.coming.length) {
         parts.push(h('div', { class: 'sp-sec' }, 'Up next', h('small', {}, 'From media session')));
@@ -767,7 +1176,10 @@ export class SpotifySheet {
         parts.push(h('p', { class: 'sp-note' }, connected ? (qState?.error || 'Loading live Spotify queue…') : 'Connect your Spotify account to view and edit your live Spotify queue.'));
       }
     } else if (this.tab === 'devices') {
-      parts.push(h('div', { class: 'sp-greet' }, 'Devices'));
+      parts.push(h('div', { class: 'sp-greet', style: 'display:flex;align-items:center;justify-content:space-between' },
+        h('span', {}, 'Devices'),
+        connected ? h('button', { type: 'button', class: 'sp-btn-s', onclick: () => { this.p.send('spotifyDevices'); this.notify('Scanning devices…'); } }, icon('arrows-clockwise'), 'Refresh') : null,
+      ));
       if (!connected) {
         parts.push(h('p', { class: 'sp-note' }, 'Connect your Spotify account to see speakers, phones, and tablets and transfer playback instantly.'));
       } else if (this.p.spotifyDevices.length) {
@@ -783,28 +1195,42 @@ export class SpotifySheet {
       } else {
         parts.push(h('p', { class: 'sp-note' }, 'No active Spotify Connect devices found. Open Spotify on your tablet or phone to wake it up.'));
       }
+      parts.push(h('div', { class: 'sp-sec', style: 'margin-top:26px' }, 'Sleep timer', h('small', {}, 'Bedside')));
+      parts.push(this.sleepChips());
     } else if (this.tab === 'home') {
       parts.push(h('div', { class: 'sp-greet' }, greeting()));
       if (connected && home?.ok && home.recent?.length) {
         parts.push(h('div', { class: 'sp-grid' }, ...home.recent.slice(0, 8).map(t => this.spotifyQuickCard(t))));
+      } else if (connected && this.loadingHome && !home) {
+        parts.push(skelGrid(8));
       } else if (this.p.recents.length) {
         parts.push(h('div', { class: 'sp-grid' }, ...this.p.recents.slice(0, 8).map(r => this.localQuickCard(r))));
       }
+
       const recentTerms = loadRecentSearches();
       if (recentTerms.length) {
-        parts.push(h('div', { class: 'sp-sec' }, 'Recent searches'));
+        parts.push(h('div', { class: 'sp-sec' }, 'Recent searches',
+          h('button', { type: 'button', class: 'sp-link-sm', onclick: () => { clearRecentSearches(); this.renderBody(true); } }, 'Clear all'),
+        ));
         parts.push(h('div', { class: 'sp-chips' }, ...recentTerms.map(term =>
-          h('button', { type: 'button', class: 'sp-chip', onclick: () => { this.input.value = term; this.clearB.hidden = false; this.playB.disabled = false; this.schedule(term); this.input.focus(); } }, icon('magnifying-glass'), term),
+          h('span', { class: 'sp-chip' },
+            h('button', { type: 'button', class: 'sp-chip-hit', onclick: () => this.launchMood(term) }, icon('magnifying-glass'), term),
+            h('button', { type: 'button', class: 'sp-chip-x', 'aria-label': `Remove ${term}`, onclick: () => { removeRecentSearch(term); this.renderBody(true); } }, icon('x')),
+          ),
         )));
       }
+
       if (connected) {
         if (this.loadingHome && !home) {
-          parts.push(h('p', { class: 'sp-note' }, 'Loading your Spotify Home…'));
+          parts.push(skelRows(4));
         } else if (home?.ok) {
-          if (home.topTracks?.length) {
-            parts.push(h('div', { class: 'sp-sec' }, 'Your top tracks', h('small', {}, 'Recent rotation')));
-            parts.push(this.trackShelf(home.topTracks));
-          }
+          const ranges: [TimeRange, string][] = [['short_term', '4 weeks'], ['medium_term', '6 months'], ['long_term', 'All time']];
+          parts.push(h('div', { class: 'sp-sec' }, 'Your top tracks',
+            h('div', { class: 'sp-range-row' }, ...ranges.map(([r, lbl]) =>
+              h('button', { type: 'button', class: this.timeRange === r ? 'sp-rpill on' : 'sp-rpill', onclick: () => { this.timeRange = r; this.p.send('spotifyTop', { timeRange: r }); this.renderBody(true); } }, lbl),
+            )),
+          ));
+          if (home.topTracks?.length) parts.push(this.trackShelf(home.topTracks));
           if (home.topArtists?.length) {
             parts.push(h('div', { class: 'sp-sec' }, 'Top artists'));
             parts.push(this.artistShelf(home.topArtists));
@@ -823,6 +1249,12 @@ export class SpotifySheet {
           parts.push(h('div', { class: 'sp-list' }, ...repeat.map(r => this.localTrackRow(r))));
         }
       }
+
+      parts.push(h('div', { class: 'sp-sec' }, 'Browse moods & genres'));
+      parts.push(h('div', { class: 'sp-moods' }, ...MOODS.map(([label, query, bg]) =>
+        h('button', { type: 'button', class: 'sp-mood', style: `background:${bg}`, onclick: () => this.launchMood(query) }, label),
+      )));
+
       const qState = this.p.spotifyQueue;
       if (connected && qState?.ok && qState.queue?.length) {
         const qUris = qState.queue.map(x => x.uri);
@@ -850,7 +1282,7 @@ export class SpotifySheet {
       if (connected) {
         parts.push(h('div', { class: 'sp-greet', style: 'display:flex;align-items:center;justify-content:space-between;gap:12px' },
           h('span', {}, 'Your Library'),
-          h('button', { type: 'button', class: 'sp-btn-p', onclick: () => { this.showNewPl = !this.showNewPl; this.renderBody(); } }, ICONS.plus(), this.showNewPl ? 'Cancel' : 'New playlist'),
+          h('button', { type: 'button', class: 'sp-btn-p', onclick: () => { this.showNewPl = !this.showNewPl; this.renderBody(true); } }, ICONS.plus(), this.showNewPl ? 'Cancel' : 'New playlist'),
         ));
         if (this.showNewPl) {
           const nameIn = h('input', { type: 'text', placeholder: 'Playlist name', 'aria-label': 'Playlist name' }) as HTMLInputElement;
@@ -866,12 +1298,18 @@ export class SpotifySheet {
                 this.p.send('spotifyCreatePlaylist', { name: nm, description: descIn.value.trim(), public: false });
                 this.notify(`Creating “${nm}”…`);
               } }, 'Create'),
-              h('button', { type: 'button', class: 'sp-btn-s', onclick: () => { this.showNewPl = false; this.renderBody(); } }, 'Cancel'),
+              h('button', { type: 'button', class: 'sp-btn-s', onclick: () => { this.showNewPl = false; this.renderBody(true); } }, 'Cancel'),
             ),
           ));
         }
       }
       if (connected && home?.ok) {
+        const likedTotal = home.savedTracksTotal || home.savedTracks?.length || 0;
+        parts.push(h('button', { type: 'button', class: 'sp-qcard sp-liked-hero', onclick: () => this.openCollection('liked', 'liked', 'Liked Songs', this.p.spotifyState.displayName || 'Your Library', '') },
+          h('span', { class: 'sp-thumb liked' }, ICONS.heart(true)),
+          h('span', { class: 'sp-meta' }, h('div', { class: 'tt' }, 'Liked Songs'), h('div', { class: 'ta' }, likedTotal ? `${likedTotal} saved songs` : 'Tap to open')),
+          playFab(),
+        ));
         if (home.playlists?.length) {
           parts.push(h('div', { class: 'sp-sec' }, 'Your playlists'));
           parts.push(this.playlistShelf(home.playlists));
@@ -886,8 +1324,10 @@ export class SpotifySheet {
         }
         if (home.savedTracks?.length) {
           const sUris = home.savedTracks.map(x => x.uri);
-          parts.push(h('div', { class: 'sp-sec' }, 'Liked songs'));
-          parts.push(h('div', { class: 'sp-list' }, ...home.savedTracks.map((t, i) => this.spotifyTrackRow(t, i + 1, '', sUris))));
+          parts.push(h('div', { class: 'sp-sec' }, 'Recent likes',
+            h('button', { type: 'button', class: 'sp-link-sm', onclick: () => this.openCollection('liked', 'liked', 'Liked Songs', this.p.spotifyState.displayName || 'Your Library', '') }, 'View all'),
+          ));
+          parts.push(h('div', { class: 'sp-list' }, ...home.savedTracks.slice(0, 12).map((t, i) => this.spotifyTrackRow(t, i + 1, '', sUris))));
         }
       } else if (!connected) {
         parts.push(h('p', { class: 'sp-note' }, 'Tap “Connect account” to load your Spotify Playlists, Saved Albums, Followed Artists, and Liked Songs.'));
@@ -896,23 +1336,89 @@ export class SpotifySheet {
           parts.push(this.queueList(this.p.offline.coming));
         }
       } else {
-        parts.push(h('p', { class: 'sp-note' }, 'Loading your Spotify Library…'));
+        parts.push(skelRows(6));
       }
     }
 
     this.body.replaceChildren(...parts);
+    this.body.scrollTop = prevTop;
+  }
+
+  private sleepChips(): HTMLElement {
+    const opts: [number | 'track', string][] = [[0, 'Off'], [15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 hour'], ['track', 'End of track']];
+    const isOn = (v: number | 'track') => v === 'track' ? this.p.sleepEndTrack : v === 0 ? (!this.p.sleepEndTrack && this.p.sleepUntil <= Date.now()) : Math.abs((this.p.sleepUntil - Date.now()) / 60_000 - v) < 15 && this.p.sleepUntil > Date.now();
+    return h('div', { class: 'sp-chips' }, ...opts.map(([v, lbl]) =>
+      h('button', { type: 'button', class: isOn(v) ? 'sp-pill on' : 'sp-pill', onclick: () => {
+        this.p.setSleepTimer(v);
+        this.syncSleepBadge();
+        this.notify(v === 0 ? 'Sleep timer off' : v === 'track' ? 'Pausing after this track' : `Sleep timer set for ${lbl}`);
+        if (this.tab === 'devices') this.renderBody(true);
+      } }, lbl),
+    ));
+  }
+
+  private openSleepModal() {
+    const modal = h('div', { class: 'sp-modal-bg', onclick: (e: Event) => { if (e.target === modal) modal.remove(); } },
+      h('div', { class: 'sp-modal' },
+        h('div', { class: 'sp-modal-h' }, h('b', {}, 'Sleep timer'), h('button', { type: 'button', class: 'sp-ico-b', onclick: () => modal.remove() }, icon('x'))),
+        h('div', { class: 'sp-modal-list', style: 'padding:14px 16px' },
+          h('p', { class: 'sp-note', style: 'margin-top:0' }, 'Automatically pauses Spotify so music stops once you fall asleep — keeps working after you return to lyrics.'),
+          this.sleepChips(),
+        ),
+      ),
+    );
+    this.el.append(modal);
+  }
+
+  private openEditPlaylist(playlistId: string, curName: string, curDesc: string, curPub: boolean) {
+    const nameIn = h('input', { type: 'text', value: curName, placeholder: 'Playlist name', 'aria-label': 'Playlist name' }) as HTMLInputElement;
+    const descIn = h('input', { type: 'text', value: curDesc, placeholder: 'Description', 'aria-label': 'Playlist description' }) as HTMLInputElement;
+    let isPub = curPub;
+    const pubBtn = h('button', { type: 'button', class: isPub ? 'sp-btn-s on' : 'sp-btn-s', onclick: () => { isPub = !isPub; pubBtn.classList.toggle('on', isPub); pubBtn.textContent = isPub ? 'Public' : 'Private'; } }, isPub ? 'Public' : 'Private');
+    const modal = h('div', { class: 'sp-modal-bg', onclick: (e: Event) => { if (e.target === modal) modal.remove(); } },
+      h('div', { class: 'sp-modal' },
+        h('div', { class: 'sp-modal-h' }, h('b', {}, 'Edit playlist'), h('button', { type: 'button', class: 'sp-ico-b', onclick: () => modal.remove() }, icon('x'))),
+        h('div', { class: 'sp-setup', style: 'margin:0;box-shadow:none' },
+          nameIn,
+          descIn,
+          h('div', { class: 'acts' },
+            pubBtn,
+            h('button', { type: 'button', class: 'sp-btn-p', onclick: () => {
+              const nm = nameIn.value.trim();
+              if (!nm) return this.notify('Playlist name cannot be empty');
+              this.p.send('spotifyUpdatePlaylist', { playlistId, name: nm, description: descIn.value.trim(), public: isPub });
+              modal.remove();
+              this.notify('Saving playlist…');
+            } }, 'Save changes'),
+          ),
+        ),
+      ),
+    );
+    this.el.append(modal);
+    nameIn.focus();
   }
 
   private pickPlaylistFor(t: SpotifyTrack) {
-    const pls = this.p.spotifyHome?.playlists ?? [];
+    const allPls = this.p.spotifyHome?.playlists ?? [];
+    const pls = allPls.filter(p => p.owned !== false || p.collaborative);
     if (!this.p.source.native || !this.p.spotifyState.connected || !t.uri.startsWith('spotify:track:')) {
       return this.notify('Connect Spotify to save tracks into playlists');
     }
-    if (!pls.length) return this.notify('Create a playlist first in Your Library');
+    const newIn = h('input', { type: 'text', placeholder: 'New playlist name…', 'aria-label': 'New playlist name' }) as HTMLInputElement;
     const modal = h('div', { class: 'sp-modal-bg', onclick: (e: Event) => { if (e.target === modal) modal.remove(); } },
       h('div', { class: 'sp-modal' },
         h('div', { class: 'sp-modal-h' }, h('b', {}, `Add “${t.title}”`), h('button', { type: 'button', class: 'sp-ico-b', onclick: () => modal.remove() }, icon('x'))),
-        h('div', { class: 'sp-modal-list' }, ...pls.map(pl =>
+        h('div', { class: 'sp-modal-new' },
+          newIn,
+          h('button', { type: 'button', class: 'sp-btn-p', onclick: () => {
+            const nm = newIn.value.trim();
+            if (!nm) return this.notify('Enter a name first');
+            this.p.send('spotifyCreatePlaylist', { name: nm, public: false, addUri: t.uri });
+            modal.remove();
+            this.notify(`Creating “${nm}” & adding song…`);
+          } }, 'Create & add'),
+        ),
+        h('div', { class: 'sp-modal-list' }, ...(pls.length ? pls : allPls).map(pl =>
           h('button', { type: 'button', class: 'sp-lib-item', onclick: () => {
             const pid = pl.id || pl.uri.split(':').pop() || '';
             this.p.send('spotifyAddToPlaylist', { playlistId: pid, uri: t.uri });
@@ -946,8 +1452,17 @@ export class SpotifySheet {
     ));
   }
 
+  private isTrackActive(t: { id?: string; title: string; artist?: string }): boolean {
+    const m = this.p.media;
+    if (!m) return false;
+    if (t.id && this.p.spotifyPlayback.trackId) return t.id === this.p.spotifyPlayback.trackId;
+    if (m.title.toLowerCase() !== t.title.toLowerCase()) return false;
+    const pArtist = (t.artist || '').toLowerCase().split(',')[0].trim();
+    return !pArtist || m.artist.toLowerCase().includes(pArtist);
+  }
+
   private spotifyQuickCard(t: SpotifyTrack) {
-    const active = !!this.p.media && this.p.media.title.toLowerCase() === t.title.toLowerCase();
+    const active = this.isTrackActive(t);
     return h('button', { type: 'button', class: active ? 'sp-qcard on' : 'sp-qcard', onclick: () => this.playSpotify(t.uri, t.title, t.title, t.artist, t.album) },
       thumbEl(t.art, 'sp-thumb'),
       h('span', { class: 'sp-meta' }, h('div', { class: 'tt', dir: 'auto' }, t.title), h('div', { class: 'ta', dir: 'auto' }, t.artist)),
@@ -956,7 +1471,7 @@ export class SpotifySheet {
   }
 
   private localQuickCard(r: RecentTrack) {
-    const active = !!this.p.media && this.p.media.title.toLowerCase() === r.title.toLowerCase();
+    const active = this.isTrackActive(r);
     return h('button', { type: 'button', class: active ? 'sp-qcard on' : 'sp-qcard', onclick: () => this.playLocalRecent(r) },
       thumbEl(r.art, 'sp-thumb'),
       h('span', { class: 'sp-meta' }, h('div', { class: 'tt', dir: 'auto' }, r.title), h('div', { class: 'ta', dir: 'auto' }, r.artist || 'Spotify')),
@@ -1006,18 +1521,27 @@ export class SpotifySheet {
   }
 
   private spotifyTrackRow(t: SpotifyTrack, num?: number, contextUri = '', uris?: string[], removePlaylistId = '') {
-    const m = this.p.media;
-    const active = !!m && m.title.toLowerCase() === t.title.toLowerCase();
+    const active = this.isTrackActive(t);
+    const liked = !!(t.id && this.p.spotifySavedIds.has(t.id));
+    const likeBtn = t.id
+      ? h('button', { type: 'button', 'data-like-id': t.id, 'aria-pressed': String(liked), class: liked ? 'sp-ico-b on' : 'sp-ico-b', 'aria-label': `Like ${t.title}`, title: liked ? 'Remove from Liked Songs' : 'Save to Liked Songs', onclick: (e: Event) => this.toggleRowLike(t, e.currentTarget as HTMLButtonElement) }, ICONS.heart(liked))
+      : null;
+    const subEl = t.artistId
+      ? h('span', { class: 'ta', dir: 'auto' },
+          h('span', { class: 'sp-art-lnk', onclick: (e: Event) => { e.stopPropagation(); this.openCollection('artist', `spotify:artist:${t.artistId}`, t.artist.split(',')[0].trim(), 'Artist', ''); } }, t.artist),
+          t.album ? ` · ${t.album}` : '')
+      : h('div', { class: 'ta', dir: 'auto' }, `${t.artist}${t.album ? ` · ${t.album}` : ''}`);
     return h('div', { class: active ? 'sp-row on' : 'sp-row' },
-      num !== undefined ? h('span', { class: 'sp-num' }, active && m?.playing ? eqBars() : String(num)) : null,
+      num !== undefined ? h('span', { class: 'sp-num' }, active && this.p.media?.playing ? eqBars() : String(num)) : null,
       h('button', { type: 'button', class: 'sp-hit', onclick: () => this.playSpotify(t.uri, t.title, t.title, t.artist, t.album, false, contextUri, undefined, uris) },
         thumbEl(t.art, 'sp-disc'),
         h('span', { class: 'sp-meta' },
           h('div', { class: 'tt', dir: 'auto' }, t.title),
-          h('div', { class: 'ta', dir: 'auto' }, `${t.artist}${t.album ? ` · ${t.album}` : ''}`),
+          subEl,
         ),
         t.duration > 0 ? h('span', { class: 'sp-dur' }, fmt(t.duration)) : null,
       ),
+      likeBtn,
       h('button', { type: 'button', class: 'sp-ico-b', 'aria-label': `Add ${t.title} to queue`, title: 'Add to queue', onclick: () => this.queueTrack(t.uri, t.title) }, ICONS.queue()),
       h('button', { type: 'button', class: 'sp-ico-b', 'aria-label': `Add ${t.title} to playlist`, title: 'Add to playlist', onclick: () => this.pickPlaylistFor(t) }, ICONS.plus()),
       removePlaylistId ? h('button', { type: 'button', class: 'sp-ico-b', 'aria-label': `Remove ${t.title}`, title: 'Remove from playlist', onclick: () => { this.p.send('spotifyRemoveFromPlaylist', { playlistId: removePlaylistId, uri: t.uri }); this.notify(`Removing “${t.title}”…`); } }, icon('x')) : null,
@@ -1026,8 +1550,7 @@ export class SpotifySheet {
   }
 
   private localTrackRow(r: RecentTrack) {
-    const m = this.p.media;
-    const active = !!m && m.title.toLowerCase() === r.title.toLowerCase();
+    const active = this.isTrackActive(r);
     return h('div', { class: active ? 'sp-row on' : 'sp-row' },
       h('button', { type: 'button', class: 'sp-hit', onclick: () => this.playLocalRecent(r) },
         thumbEl(r.art, 'sp-disc'),
@@ -1042,12 +1565,11 @@ export class SpotifySheet {
   }
 
   private row(hit: LrcHit) {
-    const m = this.p.media;
-    const active = !!m && m.title.toLowerCase() === hit.trackName.toLowerCase() && (!hit.artistName || m.artist.toLowerCase().includes(hit.artistName.toLowerCase().split(',')[0].trim()));
+    const active = this.isTrackActive({ title: hit.trackName, artist: hit.artistName });
     const synced = !!(hit.syncedLyrics || hit.hasSyncedLyrics || hit.hasLyricsfile);
     return h('div', { class: active ? 'sp-row on' : 'sp-row' },
       h('button', { type: 'button', class: 'sp-hit', onclick: () => this.playHit(hit, false) },
-        h('span', { class: 'sp-disc' }, icon(active && m?.playing ? 'waveform' : 'play')),
+        h('span', { class: 'sp-disc' }, icon(active && this.p.media?.playing ? 'waveform' : 'play')),
         h('span', { class: 'sp-meta' },
           h('div', { class: 'tt', dir: 'auto' }, hit.trackName),
           h('div', { class: 'ta', dir: 'auto' }, `${hit.artistName || 'Unknown artist'}${hit.albumName ? ` · ${hit.albumName}` : ''}`),
