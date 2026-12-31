@@ -76,6 +76,8 @@ const thumbEl = (art: string, cls: string) =>
 
 const playFab = () => h('span', { class: 'sp-fab', 'aria-hidden': 'true' }, icon('play'));
 
+const eqBars = () => h('span', { class: 'sp-eq', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
+
 export class SpotifySheet {
   readonly el = h('div', { class: 'sheet sp-sheet', role: 'dialog', 'aria-label': 'Spotify Home, Recents, Search, and Library' });
   private ambient = h('div', { class: 'sp-ambient' });
@@ -115,6 +117,7 @@ export class SpotifySheet {
   private colTarget: { kind: 'playlist' | 'album' | 'artist'; uri: string; name: string; subtitle: string; art: string } | null = null;
   private state: 'idle' | 'loading' | 'done' | 'error' = 'idle';
   private showSetup = false;
+  private showNewPl = false;
   private draftClientId = '';
   private clientInput: HTMLInputElement | null = null;
   private deb = 0;
@@ -146,6 +149,21 @@ export class SpotifySheet {
   private onQueue = () => { if (this.tab === 'queue') this.renderBody(); };
   private onDevices = () => { if (this.tab === 'devices') this.renderBody(); };
   private onCollection = () => { this.colLoading = false; if (this.tab === 'collection') this.renderBody(); };
+  private onMutated = () => {
+    const m = this.p.lastMutation;
+    if (!m) return;
+    if (!m.ok) return this.notify('Spotify rejected that change — try logging out & signing in once to grant playlist permissions.');
+    if (m.kind === 'createPlaylist') { this.showNewPl = false; this.notify(`Created playlist “${m.name || 'New playlist'}”`); this.renderBody(); }
+    else if (m.kind === 'addToPlaylist') this.notify('Added to playlist');
+    else if (m.kind === 'removeFromPlaylist') {
+      if (this.p.spotifyCollection?.ok && m.uri) {
+        this.p.spotifyCollection = { ...this.p.spotifyCollection, tracks: this.p.spotifyCollection.tracks.filter(x => x.uri !== m.uri) };
+      }
+      this.notify('Removed from playlist');
+      this.renderBody();
+    } else if (m.kind === 'saveAlbum') this.notify(m.save ? 'Saved album to Your Library' : 'Removed album from Your Library');
+    else if (m.kind === 'followArtist') this.notify(m.follow ? 'Following artist' : 'Unfollowed artist');
+  };
   private onResults = () => {
     const r = this.p.spotifyResults;
     const q = this.input.value.trim();
@@ -174,7 +192,10 @@ export class SpotifySheet {
       ),
       h('div', { class: 'sp-rail-card sp-rail-lib' },
         h('div', { class: 'sp-rail-head' }, h('span', {}, 'Your Library'),
-          h('button', { type: 'button', class: 'sp-ico-b', title: 'Refresh library', onclick: () => { if (this.p.spotifyState.connected) { this.loadingHome = true; this.p.send('spotifyHome'); this.renderBody(); } else { this.notify('Connect Spotify to sync your library'); } } }, icon('arrows-clockwise')),
+          h('div', { style: 'display:flex;gap:2px' },
+            h('button', { type: 'button', class: 'sp-ico-b', title: 'Create new playlist', 'aria-label': 'Create playlist', onclick: () => { if (!this.p.spotifyState.connected) return this.notify('Connect Spotify to create playlists'); this.showNewPl = !this.showNewPl; this.tab = 'library'; this.renderNav(); this.renderPills(); this.renderBody(); } }, ICONS.plus()),
+            h('button', { type: 'button', class: 'sp-ico-b', title: 'Refresh library', onclick: () => { if (this.p.spotifyState.connected) { this.loadingHome = true; this.p.send('spotifyHome'); this.renderBody(); } else { this.notify('Connect Spotify to sync your library'); } } }, icon('arrows-clockwise')),
+          ),
         ),
         this.railLib,
       ),
@@ -264,6 +285,7 @@ export class SpotifySheet {
     this.p.addEventListener('spotifyQueue', this.onQueue);
     this.p.addEventListener('spotifyDevices', this.onDevices);
     this.p.addEventListener('spotifyCollection', this.onCollection);
+    this.p.addEventListener('spotifyMutated', this.onMutated);
     this.p.addEventListener('spotifyResults', this.onResults);
 
     if (this.p.source.native && this.p.spotifyState.connected) {
@@ -299,6 +321,7 @@ export class SpotifySheet {
     this.p.removeEventListener('spotifyQueue', this.onQueue);
     this.p.removeEventListener('spotifyDevices', this.onDevices);
     this.p.removeEventListener('spotifyCollection', this.onCollection);
+    this.p.removeEventListener('spotifyMutated', this.onMutated);
     this.p.removeEventListener('spotifyResults', this.onResults);
 
     this.p.stage.held = this.wasHeld;
@@ -701,9 +724,14 @@ export class SpotifySheet {
             h('div', { class: 'sp-col-sub' }, `${meta.subtitle || 'Spotify'}${col?.tracks?.length ? ` · ${col.tracks.length} tracks` : ''}`),
           ),
         ));
+        const rawId = meta.uri.split(':').pop() || '';
+        const isSavedAlbum = meta.kind === 'album' && !!(this.p.spotifyHome?.savedAlbums?.some(a => a.uri === meta.uri || (rawId && a.id === rawId)));
+        const isFollowed = meta.kind === 'artist' && !!(this.p.spotifyHome?.followedArtists?.some(a => a.uri === meta.uri || (rawId && a.id === rawId)));
         parts.push(h('div', { class: 'sp-col-acts' },
           h('button', { type: 'button', class: 'sp-big-play', 'aria-label': 'Play all', onclick: () => this.playSpotify(meta.uri, meta.name, '', meta.subtitle, '') }, icon('play')),
           h('button', { type: 'button', class: 'sp-btn-s', onclick: () => this.playSpotify(meta.uri, meta.name, '', meta.subtitle, '', false, '', true) }, ICONS.shuffle(), 'Shuffle'),
+          meta.kind === 'album' && rawId ? h('button', { type: 'button', class: isSavedAlbum ? 'sp-btn-s on' : 'sp-btn-s', onclick: () => { this.p.send('spotifySaveAlbum', { id: rawId, save: !isSavedAlbum }); this.notify(isSavedAlbum ? 'Removing album…' : 'Saving album…'); } }, ICONS.heart(isSavedAlbum), isSavedAlbum ? 'Saved' : 'Save') : null,
+          meta.kind === 'artist' && rawId ? h('button', { type: 'button', class: isFollowed ? 'sp-btn-s on' : 'sp-btn-s', onclick: () => { this.p.send('spotifyFollowArtist', { id: rawId, follow: !isFollowed }); this.notify(isFollowed ? 'Unfollowing…' : 'Following…'); } }, isFollowed ? 'Following' : 'Follow') : null,
           h('button', { type: 'button', class: 'sp-btn-s', onclick: () => this.playSpotify(meta.uri, meta.name, '', meta.subtitle, '', true) }, icon('arrow-square-out'), 'Open'),
         ));
       }
@@ -712,7 +740,8 @@ export class SpotifySheet {
       } else if (col?.ok && col.tracks.length) {
         const ctxUri = meta?.kind === 'artist' ? '' : meta?.uri ?? '';
         const listUris = ctxUri ? undefined : col.tracks.map(x => x.uri);
-        parts.push(h('div', { class: 'sp-list' }, ...col.tracks.map((t, i) => this.spotifyTrackRow(t, i + 1, ctxUri, listUris))));
+        const remPlId = meta?.kind === 'playlist' ? (meta.uri.split(':').pop() || '') : '';
+        parts.push(h('div', { class: 'sp-list' }, ...col.tracks.map((t, i) => this.spotifyTrackRow(t, i + 1, ctxUri, listUris, remPlId))));
       } else {
         parts.push(h('p', { class: 'sp-note' }, col?.error || 'No tracks returned for this item. Tap Play above to play it directly on Spotify.'));
       }
@@ -818,10 +847,42 @@ export class SpotifySheet {
         parts.push(h('p', { class: 'sp-note' }, 'No recently played tracks yet. Play a song on Spotify and it will appear here with artwork automatically.'));
       }
     } else {
+      if (connected) {
+        parts.push(h('div', { class: 'sp-greet', style: 'display:flex;align-items:center;justify-content:space-between;gap:12px' },
+          h('span', {}, 'Your Library'),
+          h('button', { type: 'button', class: 'sp-btn-p', onclick: () => { this.showNewPl = !this.showNewPl; this.renderBody(); } }, ICONS.plus(), this.showNewPl ? 'Cancel' : 'New playlist'),
+        ));
+        if (this.showNewPl) {
+          const nameIn = h('input', { type: 'text', placeholder: 'Playlist name', 'aria-label': 'Playlist name' }) as HTMLInputElement;
+          const descIn = h('input', { type: 'text', placeholder: 'Optional description', 'aria-label': 'Playlist description' }) as HTMLInputElement;
+          parts.push(h('div', { class: 'sp-setup' },
+            h('h4', {}, 'Create Spotify playlist'),
+            nameIn,
+            descIn,
+            h('div', { class: 'acts' },
+              h('button', { type: 'button', class: 'sp-btn-p', onclick: () => {
+                const nm = nameIn.value.trim();
+                if (!nm) return this.notify('Enter a playlist name first');
+                this.p.send('spotifyCreatePlaylist', { name: nm, description: descIn.value.trim(), public: false });
+                this.notify(`Creating “${nm}”…`);
+              } }, 'Create'),
+              h('button', { type: 'button', class: 'sp-btn-s', onclick: () => { this.showNewPl = false; this.renderBody(); } }, 'Cancel'),
+            ),
+          ));
+        }
+      }
       if (connected && home?.ok) {
         if (home.playlists?.length) {
           parts.push(h('div', { class: 'sp-sec' }, 'Your playlists'));
           parts.push(this.playlistShelf(home.playlists));
+        }
+        if (home.savedAlbums?.length) {
+          parts.push(h('div', { class: 'sp-sec' }, 'Saved albums'));
+          parts.push(this.albumShelf(home.savedAlbums));
+        }
+        if (home.followedArtists?.length) {
+          parts.push(h('div', { class: 'sp-sec' }, 'Followed artists'));
+          parts.push(this.artistShelf(home.followedArtists));
         }
         if (home.savedTracks?.length) {
           const sUris = home.savedTracks.map(x => x.uri);
@@ -829,7 +890,7 @@ export class SpotifySheet {
           parts.push(h('div', { class: 'sp-list' }, ...home.savedTracks.map((t, i) => this.spotifyTrackRow(t, i + 1, '', sUris))));
         }
       } else if (!connected) {
-        parts.push(h('p', { class: 'sp-note' }, 'Tap “Connect account” to load your Spotify Playlists and Liked Songs.'));
+        parts.push(h('p', { class: 'sp-note' }, 'Tap “Connect account” to load your Spotify Playlists, Saved Albums, Followed Artists, and Liked Songs.'));
         if (this.p.offline.coming.length) {
           parts.push(h('div', { class: 'sp-sec' }, 'Up next'));
           parts.push(this.queueList(this.p.offline.coming));
@@ -840,6 +901,31 @@ export class SpotifySheet {
     }
 
     this.body.replaceChildren(...parts);
+  }
+
+  private pickPlaylistFor(t: SpotifyTrack) {
+    const pls = this.p.spotifyHome?.playlists ?? [];
+    if (!this.p.source.native || !this.p.spotifyState.connected || !t.uri.startsWith('spotify:track:')) {
+      return this.notify('Connect Spotify to save tracks into playlists');
+    }
+    if (!pls.length) return this.notify('Create a playlist first in Your Library');
+    const modal = h('div', { class: 'sp-modal-bg', onclick: (e: Event) => { if (e.target === modal) modal.remove(); } },
+      h('div', { class: 'sp-modal' },
+        h('div', { class: 'sp-modal-h' }, h('b', {}, `Add “${t.title}”`), h('button', { type: 'button', class: 'sp-ico-b', onclick: () => modal.remove() }, icon('x'))),
+        h('div', { class: 'sp-modal-list' }, ...pls.map(pl =>
+          h('button', { type: 'button', class: 'sp-lib-item', onclick: () => {
+            const pid = pl.id || pl.uri.split(':').pop() || '';
+            this.p.send('spotifyAddToPlaylist', { playlistId: pid, uri: t.uri });
+            modal.remove();
+            this.notify(`Adding to “${pl.name}”…`);
+          } },
+            thumbEl(pl.art, 'sp-lib-art'),
+            h('span', { class: 'sp-lib-meta' }, h('div', { class: 'tt', dir: 'auto' }, pl.name), h('div', { class: 'ta' }, pl.total ? `${pl.total} tracks` : 'Playlist')),
+          ),
+        )),
+      ),
+    );
+    this.el.append(modal);
   }
 
   private queueList(queue: { s: { title: string; artist: string; album?: string; duration: number } }[]) {
@@ -919,11 +1005,11 @@ export class SpotifySheet {
     ));
   }
 
-  private spotifyTrackRow(t: SpotifyTrack, num?: number, contextUri = '', uris?: string[]) {
+  private spotifyTrackRow(t: SpotifyTrack, num?: number, contextUri = '', uris?: string[], removePlaylistId = '') {
     const m = this.p.media;
     const active = !!m && m.title.toLowerCase() === t.title.toLowerCase();
     return h('div', { class: active ? 'sp-row on' : 'sp-row' },
-      num !== undefined ? h('span', { class: 'sp-num' }, active && m?.playing ? icon('waveform') : String(num)) : null,
+      num !== undefined ? h('span', { class: 'sp-num' }, active && m?.playing ? eqBars() : String(num)) : null,
       h('button', { type: 'button', class: 'sp-hit', onclick: () => this.playSpotify(t.uri, t.title, t.title, t.artist, t.album, false, contextUri, undefined, uris) },
         thumbEl(t.art, 'sp-disc'),
         h('span', { class: 'sp-meta' },
@@ -932,7 +1018,9 @@ export class SpotifySheet {
         ),
         t.duration > 0 ? h('span', { class: 'sp-dur' }, fmt(t.duration)) : null,
       ),
-      h('button', { type: 'button', class: 'sp-ico-b', 'aria-label': `Add ${t.title} to queue`, title: 'Add to queue', onclick: () => this.queueTrack(t.uri, t.title) }, ICONS.plus()),
+      h('button', { type: 'button', class: 'sp-ico-b', 'aria-label': `Add ${t.title} to queue`, title: 'Add to queue', onclick: () => this.queueTrack(t.uri, t.title) }, ICONS.queue()),
+      h('button', { type: 'button', class: 'sp-ico-b', 'aria-label': `Add ${t.title} to playlist`, title: 'Add to playlist', onclick: () => this.pickPlaylistFor(t) }, ICONS.plus()),
+      removePlaylistId ? h('button', { type: 'button', class: 'sp-ico-b', 'aria-label': `Remove ${t.title}`, title: 'Remove from playlist', onclick: () => { this.p.send('spotifyRemoveFromPlaylist', { playlistId: removePlaylistId, uri: t.uri }); this.notify(`Removing “${t.title}”…`); } }, icon('x')) : null,
       h('button', { type: 'button', class: 'sp-ico-b', 'aria-label': `Open ${t.title} in Spotify`, title: 'Open in Spotify', onclick: () => this.playSpotify(t.uri, t.title, t.title, t.artist, t.album, true) }, icon('arrow-square-out')),
     );
   }

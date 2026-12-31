@@ -191,11 +191,18 @@ class SpotifyAccount(private val context: Context) {
                 val topArtistsJson = runCatching { apiGet("/v1/me/top/artists?limit=16&time_range=short_term") }.getOrNull()
                 val savedJson = runCatching { apiGet("/v1/me/tracks?limit=50") }.getOrNull()
                 val playlistsJson = runCatching { apiGet("/v1/me/playlists?limit=50") }.getOrNull()
+                val albumsJson = runCatching { apiGet("/v1/me/albums?limit=40") }.getOrNull()
+                val followingJson = runCatching { apiGet("/v1/me/following?type=artist&limit=40") }.getOrNull()
 
-                if (recentJson == null && topTracksJson == null && savedJson == null && playlistsJson == null) {
+                if (recentJson == null && topTracksJson == null && savedJson == null && playlistsJson == null && albumsJson == null) {
                     val msg = if (!connected) "Spotify session expired. Sign in again." else "Couldn't load your Spotify library right now."
                     mainHandler.post { onResult(mapOf("ok" to false, "error" to msg)) }
                     return@execute
+                }
+
+                val savedAlbumsArr = JSONArray()
+                albumsJson?.optJSONArray("items")?.let { arr ->
+                    for (i in 0 until arr.length()) arr.optJSONObject(i)?.optJSONObject("album")?.let(savedAlbumsArr::put)
                 }
 
                 val payload = linkedMapOf<String, Any?>(
@@ -204,6 +211,8 @@ class SpotifyAccount(private val context: Context) {
                     "topTracks" to parseTracks(topTracksJson?.optJSONArray("items"), wrapped = false),
                     "topArtists" to parseArtists(topArtistsJson?.optJSONArray("items")),
                     "savedTracks" to parseTracks(savedJson?.optJSONArray("items"), wrapped = true),
+                    "savedAlbums" to parseAlbums(savedAlbumsArr),
+                    "followedArtists" to parseArtists(followingJson?.optJSONObject("artists")?.optJSONArray("items")),
                     "playlists" to parsePlaylists(playlistsJson?.optJSONArray("items")),
                     "fetchedAt" to System.currentTimeMillis(),
                 )
@@ -376,7 +385,66 @@ class SpotifyAccount(private val context: Context) {
         }
     }
 
-    /** Opens a playlist, album, or artist track list inside Afterglow (handles Feb 2026 `/items` and legacy `/tracks` cleanly). */
+    /** Creates a new playlist under the signed-in Spotify account. */
+    fun createPlaylist(name: String, description: String = "", isPublic: Boolean = false, onResult: (Boolean, Map<String, Any?>?) -> Unit) {
+        val clean = name.trim()
+        if (!connected || clean.isEmpty()) { onResult(false, null); return }
+        exec.execute {
+            val me = runCatching { apiGet("/v1/me") }.getOrNull()
+            val uid = me?.optString("id").orEmpty()
+            val body = JSONObject().put("name", clean).put("description", description.trim()).put("public", isPublic).toString()
+            val path = if (uid.isNotBlank()) "/v1/users/$uid/playlists" else "/v1/me/playlists"
+            val created = runCatching {
+                val code = apiRequest("POST", path, body)
+                code in 200..299
+            }.getOrDefault(false)
+            mainHandler.post { onResult(created, null) }
+        }
+    }
+
+    /** Appends a track URI to a playlist (supports Feb 2026 `/items` and legacy `/tracks`). */
+    fun addToPlaylist(playlistId: String, trackUri: String, onDone: (Boolean) -> Unit) {
+        if (!connected || playlistId.isBlank() || !trackUri.startsWith("spotify:track:")) { onDone(false); return }
+        exec.execute {
+            val body = JSONObject().put("uris", JSONArray().put(trackUri)).toString()
+            val code1 = runCatching { apiRequest("POST", "/v1/playlists/$playlistId/items", body) }.getOrDefault(0)
+            val code = if (code1 in 200..299) code1 else runCatching { apiRequest("POST", "/v1/playlists/$playlistId/tracks", body) }.getOrDefault(0)
+            mainHandler.post { onDone(code in 200..299) }
+        }
+    }
+
+    /** Removes a track URI from a playlist (supports Feb 2026 `/items` and legacy `/tracks`). */
+    fun removeFromPlaylist(playlistId: String, trackUri: String, onDone: (Boolean) -> Unit) {
+        if (!connected || playlistId.isBlank() || !trackUri.startsWith("spotify:track:")) { onDone(false); return }
+        exec.execute {
+            val body = JSONObject().put("tracks", JSONArray().put(JSONObject().put("uri", trackUri))).toString()
+            val code1 = runCatching { apiRequest("DELETE", "/v1/playlists/$playlistId/items", body) }.getOrDefault(0)
+            val code = if (code1 in 200..299) code1 else runCatching { apiRequest("DELETE", "/v1/playlists/$playlistId/tracks", body) }.getOrDefault(0)
+            mainHandler.post { onDone(code in 200..299) }
+        }
+    }
+
+    /** Saves or removes an album in Your Library. */
+    fun setAlbumSaved(albumId: String, save: Boolean, onDone: (Boolean) -> Unit) {
+        if (!connected || albumId.isBlank()) { onDone(false); return }
+        exec.execute {
+            val enc = URLEncoder.encode(albumId, "UTF-8")
+            val code = runCatching { apiRequest(if (save) "PUT" else "DELETE", "/v1/me/albums?ids=$enc", null) }.getOrDefault(0)
+            mainHandler.post { onDone(code in 200..299) }
+        }
+    }
+
+    /** Follows or unfollows an artist. */
+    fun setArtistFollowed(artistId: String, follow: Boolean, onDone: (Boolean) -> Unit) {
+        if (!connected || artistId.isBlank()) { onDone(false); return }
+        exec.execute {
+            val enc = URLEncoder.encode(artistId, "UTF-8")
+            val code = runCatching { apiRequest(if (follow) "PUT" else "DELETE", "/v1/me/following?type=artist&ids=$enc", null) }.getOrDefault(0)
+            mainHandler.post { onDone(code in 200..299) }
+        }
+    }
+
+    /** Opens a playlist, album, or artist track list inside Afterglow (handles Feb 2026 `/items` and legacy `/tracks`, paginated up to 500 tracks). */
     fun fetchCollection(
         kind: String,
         uri: String,
@@ -394,15 +462,19 @@ class SpotifyAccount(private val context: Context) {
             try {
                 val tracks: List<Map<String, Any?>> = when (kind) {
                     "playlist" -> {
-                        val p1 = runCatching { apiGet("/v1/playlists/$id/items?limit=50&offset=0") }.getOrNull()
-                            ?: runCatching { apiGet("/v1/playlists/$id/tracks?limit=50&offset=0") }.getOrNull()
-                        val list1 = parsePlaylistTracks(p1?.optJSONArray("items"))
-                        val more = if (p1 != null && !p1.isNull("next")) {
-                            val p2 = runCatching { apiGet("/v1/playlists/$id/items?limit=50&offset=50") }.getOrNull()
-                                ?: runCatching { apiGet("/v1/playlists/$id/tracks?limit=50&offset=50") }.getOrNull()
-                            parsePlaylistTracks(p2?.optJSONArray("items"))
-                        } else emptyList()
-                        list1 + more
+                        val all = mutableListOf<Map<String, Any?>>()
+                        var offset = 0
+                        for (page in 0 until 10) {
+                            val pj = runCatching { apiGet("/v1/playlists/$id/items?limit=50&offset=$offset") }.getOrNull()
+                                ?: runCatching { apiGet("/v1/playlists/$id/tracks?limit=50&offset=$offset") }.getOrNull()
+                                ?: break
+                            val batch = parsePlaylistTracks(pj.optJSONArray("items"))
+                            if (batch.isEmpty()) break
+                            all += batch
+                            if (pj.isNull("next") || batch.size < 50) break
+                            offset += 50
+                        }
+                        all
                     }
                     "album" -> {
                         val j = runCatching { apiGet("/v1/albums/$id/tracks?limit=50") }.getOrNull()
@@ -805,6 +877,7 @@ class SpotifyAccount(private val context: Context) {
         private const val K_STATE = "pkce_state"
         private const val SCOPES =
             "user-read-recently-played user-top-read user-library-read user-library-modify " +
-                "playlist-read-private playlist-read-collaborative user-modify-playback-state user-read-playback-state"
+                "playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private " +
+                "user-follow-read user-follow-modify user-modify-playback-state user-read-playback-state"
     }
 }

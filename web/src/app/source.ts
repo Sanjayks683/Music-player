@@ -18,8 +18,11 @@ export interface SpotifyDevice { id: string; name: string; type: string; active:
 export interface SpotifyPlaybackState { shuffle: boolean; repeat: 'off' | 'context' | 'track'; liked: boolean; trackId: string; deviceId: string; deviceName: string; volume: number }
 export interface SpotifyQueueState { ok: boolean; error?: string; current?: SpotifyTrack | null; queue?: SpotifyTrack[] }
 export interface SpotifyCollection { ok: boolean; kind: 'playlist' | 'album' | 'artist'; uri: string; name: string; subtitle: string; art: string; total: number; tracks: SpotifyTrack[]; error?: string }
-export interface SpotifyHome { ok: boolean; error?: string; recent?: SpotifyTrack[]; topTracks?: SpotifyTrack[]; topArtists?: SpotifyArtist[]; savedTracks?: SpotifyTrack[]; playlists?: SpotifyPlaylist[]; fetchedAt?: number }
+export interface SpotifyHome { ok: boolean; error?: string; recent?: SpotifyTrack[]; topTracks?: SpotifyTrack[]; topArtists?: SpotifyArtist[]; savedTracks?: SpotifyTrack[]; savedAlbums?: SpotifyAlbum[]; followedArtists?: SpotifyArtist[]; playlists?: SpotifyPlaylist[]; fetchedAt?: number }
 export interface SpotifyResults { ok: boolean; query: string; error?: string; tracks?: SpotifyTrack[]; artists?: SpotifyArtist[]; albums?: SpotifyAlbum[]; playlists?: SpotifyPlaylist[] }
+export interface SpotifyMutation { kind: string; ok: boolean; name?: string; id?: string; uri?: string; save?: boolean; follow?: boolean }
+export interface RemoteState { running: boolean; url: string; pin: string }
+export interface RemoteCmd { cmd: string; theme?: string; mode?: string }
 export interface Handlers {
   translated(t: Translated): void; translator(t: Tongues): void; queue(q: { key: string; tracks: Queued[] }): void; shared(s: { text: string; name: string }): void;
   media(m: Media | null): void; spectrum(b: Float32Array): void; perms(p: Perms): void; battery(b: { level: number; charging: boolean }): void;
@@ -27,6 +30,7 @@ export interface Handlers {
   spotify(s: SpotifyAccountState): void; spotifyHome(h: SpotifyHome): void; spotifyResults(r: SpotifyResults): void;
   spotifyPlayback(pb: Partial<SpotifyPlaybackState>): void; spotifyQueue(q: SpotifyQueueState): void;
   spotifyDevices(d: { ok: boolean; devices: SpotifyDevice[] }): void; spotifyCollection(col: SpotifyCollection): void;
+  spotifyMutated(m: SpotifyMutation): void; remoteState(st: RemoteState): void; remoteCmd(cmd: RemoteCmd): void;
 }
 export interface Source { readonly native: boolean; start(h: Handlers): void; send(name: string, data?: object): void; /** Players seen so far. */ apps(): { app: string; label: string }[] }
 

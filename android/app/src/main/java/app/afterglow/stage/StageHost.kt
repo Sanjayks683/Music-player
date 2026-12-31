@@ -361,6 +361,7 @@ class StageHost(private val context: Context, private val mode: Mode, private va
                 "config" to app.config.value.toMap(),
                 "notch" to notch,
                 "spotify" to app.spotify.stateMap(),
+                "remote" to app.remote.stateMap(),
             ),
         )
         "library" -> {
@@ -437,6 +438,58 @@ class StageHost(private val context: Context, private val mode: Mode, private va
                 app.spotify.setTrackLiked(id, like) { ok ->
                     if (ok) push("spotifyPlayback", mapOf("liked" to like, "trackId" to id))
                 }
+            }
+            "spotifyCreatePlaylist" -> {
+                val name = data.optString("name").trim()
+                val desc = data.optString("description").trim()
+                val isPub = data.optBoolean("public", false)
+                app.spotify.createPlaylist(name, desc, isPub) { ok, _ ->
+                    push("spotifyMutated", mapOf("kind" to "createPlaylist", "ok" to ok, "name" to name))
+                    if (ok) app.spotify.fetchHome { push("spotifyHome", it) }
+                }
+            }
+            "spotifyAddToPlaylist" -> {
+                val pid = data.optString("playlistId").trim()
+                val uri = data.optString("uri").trim()
+                app.spotify.addToPlaylist(pid, uri) { ok ->
+                    push("spotifyMutated", mapOf("kind" to "addToPlaylist", "ok" to ok))
+                }
+            }
+            "spotifyRemoveFromPlaylist" -> {
+                val pid = data.optString("playlistId").trim()
+                val uri = data.optString("uri").trim()
+                app.spotify.removeFromPlaylist(pid, uri) { ok ->
+                    push("spotifyMutated", mapOf("kind" to "removeFromPlaylist", "ok" to ok, "uri" to uri))
+                }
+            }
+            "spotifySaveAlbum" -> {
+                val id = data.optString("id").trim()
+                val save = data.optBoolean("save", true)
+                app.spotify.setAlbumSaved(id, save) { ok ->
+                    push("spotifyMutated", mapOf("kind" to "saveAlbum", "ok" to ok, "id" to id, "save" to save))
+                    if (ok) app.spotify.fetchHome { push("spotifyHome", it) }
+                }
+            }
+            "spotifyFollowArtist" -> {
+                val id = data.optString("id").trim()
+                val follow = data.optBoolean("follow", true)
+                app.spotify.setArtistFollowed(id, follow) { ok ->
+                    push("spotifyMutated", mapOf("kind" to "followArtist", "ok" to ok, "id" to id, "follow" to follow))
+                    if (ok) app.spotify.fetchHome { push("spotifyHome", it) }
+                }
+            }
+            "remoteToggle" -> {
+                val on = data.optBoolean("on", false)
+                app.remote.onRemoteCommand = { cmd, obj ->
+                    push("remoteCmd", mapOf("cmd" to cmd, "theme" to obj.optString("theme"), "mode" to obj.optString("mode")))
+                }
+                val st = if (on) app.remote.start() else app.remote.stop()
+                push("remoteState", st)
+            }
+            "remoteSync" -> {
+                app.remote.currentLine = data.optString("line")
+                app.remote.currentTheme = data.optString("theme")
+                app.remote.smartMode = data.optBoolean("smart", true)
             }
             "spotifyCollection" -> app.spotify.fetchCollection(
                 kind = data.optString("kind", "playlist"),
