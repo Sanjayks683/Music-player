@@ -2,6 +2,20 @@
 
 All notable changes to Afterglow are documented in this file.
 
+## [1.4.11] - 2026-12-31
+
+### Changed
+- Rendering now defaults to Automatic instead of forcing 4K. 4K remains available in Display.
+- Rebuilt the now-playing chrome as spatial liquid glass: a floating toolbar capsule, a side tab ornament (Spotify, Styles, Library, Settings), and a single glass player window. Removed the vinyl record and side arrows.
+- Settings and Library open as floating glass windows. Settings is cut to eight pages (Appearance, Lyrics, Translation, Downloads, Lock screen, Display, Sharing, Permissions); the Smart shuffle pool, font picker, custom colours, edge-light thickness/glow/colour pickers, frame-rate, brightness, and stage-effect toggles are no longer shown.
+- Spotify Home follows Spotify's own layout: avatar menu, title-only shortcut tiles, flat cards, and on phones a floating mini player above a Home / Search / Your Library tab bar.
+
+### Fixed
+- Distinguish slowed, live and remixed recordings from studio versions in lyric cache keys and online matching.
+- `VocalAligner` now releases a held offset gradually when the audio feed stops mid-line instead of snapping back to the raw clock.
+- `VocalAligner` learns a lead as well as a lag: a vocal entry up to `0.4 s` before the next line's timestamp now updates the per-song bias (previously unreachable because the lag branch matched first).
+- Hidden Spotify header buttons (Back, Clear) no longer render because of a `display` override.
+
 ## [1.4.10] - 2026-12-31
 
 ### Fixed

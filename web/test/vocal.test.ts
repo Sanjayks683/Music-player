@@ -176,6 +176,43 @@ describe('VocalAligner word-sync fine-tuning', () => {
     }
     expect(Math.abs(out - 13.98)).toBeLessThan(0.32);
   });
+
+  it('lets go of a hold gradually, never stepping back, when the audio feed stops mid-line', () => {
+    const aligner = new VocalAligner();
+    let prev = aligner.step(lineSong, 1.98, 0.02, true, true, true, vf(false));
+    for (let t = 2.0; t < 2.4; t += 0.02) prev = aligner.step(lineSong, t, 0.02, true, false, true, vf(false));
+    expect(aligner.offset).toBeLessThan(-0.15);
+    const held = aligner.offset;
+    let t = 2.4;
+    const first = aligner.step(lineSong, t, 0.02, true, false, false, vf(false));
+    expect(first).toBeGreaterThanOrEqual(prev);
+    expect(first - t).toBeLessThan(held * 0.8);
+    prev = first;
+    for (let i = 0; i < 100; i++) {
+      t += 0.02;
+      const out = aligner.step(lineSong, t, 0.02, true, false, false, vf(false));
+      expect(out).toBeGreaterThanOrEqual(prev);
+      prev = out;
+    }
+    expect(prev).toBeCloseTo(t, 5);
+  });
+
+  it('learns a lead when the singer comes in just before the next line timestamp', () => {
+    const gapSong = buildSong({
+      id: 'gap-test', title: 'Gaps', artist: 'Tester', duration: 30, sync: 'line',
+      lines: [2, 8, 14, 20].map(start => ({ text: 'Short line here', start, end: start + 2.5 })),
+    });
+    const aligner = new VocalAligner();
+    aligner.step(gapSong, 1.9, 0.02, true, true, true, vf(false));
+    for (const next of [8, 14, 20]) {
+      for (let t = next - 1; t < next - 0.2; t += 0.02) aligner.step(gapSong, t, 0.02, true, false, true, vf(false));
+      aligner.step(gapSong, next - 0.2, 0.02, true, false, true, vf(true, true, 0.85));
+      for (let t = next - 0.18; t < next + 3; t += 0.02) aligner.step(gapSong, t, 0.02, true, false, true, vf(t < next + 2.4));
+    }
+    expect(aligner.samples).toBeGreaterThanOrEqual(3);
+    expect(aligner.learnedBias).toBeGreaterThan(0.05);
+    expect(aligner.learnedBias).toBeLessThanOrEqual(0.28);
+  });
 });
 
 describe('prosody-aware word pacing in buildSong', () => {

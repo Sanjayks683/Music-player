@@ -3,12 +3,12 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-1ed760.svg)](./LICENSE)
 [![CI](https://github.com/Sanjayks683/Music-player/actions/workflows/ci.yml/badge.svg)](https://github.com/Sanjayks683/Music-player/actions/workflows/ci.yml)
 [![Web Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0a0b10.svg?logo=github)](https://sanjayks.com/Music-player/)
-[![Release](https://img.shields.io/badge/Release-v1.4.10-blue.svg)](https://github.com/Sanjayks683/Music-player/releases/tag/v1.4.10)
+[![Android build](https://img.shields.io/badge/APK-v1.4.11-blue.svg)](./release/Afterglow.apk)
 [![Android](https://img.shields.io/badge/Android-10%2B%20(API%2029)-3ddc84.svg)](#install-on-android)
 
 An open-source, live word-by-word lyric display and Spotify companion built for **every screen** — Android tablets, phones, foldables, laptops, desktops, and ultrawide monitors. It runs in the app, over the lock screen when the display turns off, and as an always-on screensaver on a charger.
 
-**[Try the Live Web Demo](https://sanjayks.com/Music-player/)** · **[Download APK (v1.4.10)](https://github.com/Sanjayks683/Music-player/releases/latest)** · **[Discussions](https://github.com/Sanjayks683/Music-player/discussions)** · **[Report a Bug](https://github.com/Sanjayks683/Music-player/issues/new/choose)**
+**[Try the Live Web Demo](https://sanjayks.com/Music-player/)** · **[Download APK (v1.4.11)](https://github.com/Sanjayks683/Music-player/raw/main/release/Afterglow.apk)** · **[Discussions](https://github.com/Sanjayks683/Music-player/discussions)** · **[Report a Bug](https://github.com/Sanjayks683/Music-player/issues/new/choose)**
 
 ## Style Gallery
 
@@ -28,8 +28,8 @@ An open-source, live word-by-word lyric display and Spotify companion built for 
   - Bounded in-memory LRU cache, parallel LRCLIB `v2/search` + `search` + `get` first wave, early word-sync YAML stub hydration, and automatic soft deadlines so midway song skips load fast.
   - Immediate track-switch emission on Android (`MediaHub` / `RemoteSource`) with monotonic `elapsedRealtime()` anchoring and stale backward-jump protection.
   - Upcoming **Spotify queue prefetching** into IndexedDB alongside MediaSession queues, offline saved lists, and `.lrc` import.
-- **Seamless Spotify Encore Hub** *(optional, PKCE OAuth with your own Client ID)*:
-  - Home, Recents, Top Tracks & Artists (short / medium / long term), Liked Songs, Saved Albums, Followed Artists, Playlists (create, edit, follow, add tracks, 500-track pagination), Queue, Devices, row hearts, in-collection filter/sort, and Sleep Timer.
+- **Glass player**: Floating playback controls, a style selector, and a navigation rail for Spotify, styles, Library, and Settings. Rendering defaults to Automatic. Select 4K under **Settings → Display**.
+- **Spotify companion**: Separate Home, Search and Your Library navigation, account menu, phone mini-player, queue and device controls. Home uses recent plays, top tracks, artists and playlists rather than Spotify's private recommendation feed. Library and playlist actions depend on [Spotify API access](https://developer.spotify.com/personal/documentation/web-api/references/changes/february-2026); some use legacy endpoints unavailable to newer apps.
 - **Responsive Across All Devices & Aspect Ratios**:
   - Fluid layouts and safe-area notch insets for tall phones (`9:19.5` / `9:21`), foldables, `4:3` / `3:4` tablets, `3:2` / `16:10` laptops, short split-screen/DeX windows, and `21:9` / `32:9` ultrawides.
   - Installable web/PWA shell metadata (`icon.svg` + `manifest.webmanifest`) and desktop keyboard shortcuts.
@@ -40,8 +40,8 @@ An open-source, live word-by-word lyric display and Spotify companion built for 
 
 ## Install on Android
 
-1. Download `Afterglow-v1.4.10.apk` from **[GitHub Releases](https://github.com/Sanjayks683/Music-player/releases/latest)** (or directly from [`release/Afterglow.apk`](./release/Afterglow.apk)) and allow installing from your browser when prompted.
-2. Open Afterglow and grant the permissions shown under **Player status**:
+1. [Download the APK from main](https://github.com/Sanjayks683/Music-player/raw/main/release/Afterglow.apk) and allow installing from your browser when prompted.
+2. Open Afterglow and review **Settings → Permissions**:
 
 | Permission | Why | Notes |
 |---|---|---|
@@ -53,7 +53,7 @@ An open-source, live word-by-word lyric display and Spotify companion built for 
 
 3. Start a song in Spotify and tap the screen for controls. For docked/charger mode, enable *Settings → Display → Screen saver → **Afterglow lyrics***.
 
-> **Optional Spotify Account Connection (PKCE):** Create a free app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), add redirect URI `afterglow-spotify://callback`, copy your **Client ID**, and paste it inside Afterglow's Spotify hub. No client secret is required or stored.
+> **Optional Spotify Account Connection (PKCE):** Development Mode requires Spotify Premium for the app owner. Create an app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), add redirect URI `afterglow-spotify://callback`, copy your **Client ID**, and paste it inside Afterglow's Spotify hub. No client secret is required or stored.
 
 ## Keyboard Shortcuts (Laptop / Desktop)
 

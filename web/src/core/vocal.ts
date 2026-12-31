@@ -67,6 +67,15 @@ export class VocalAligner {
     if (!playing || !liveAudio) {
       this.silentFor = 0;
       this.lastActive = vocal.active;
+      if (playing && !seeked && Math.abs(rawT - this.lastRawT) <= 0.6) {
+        // The audio feed went quiet mid-song: let go of the hold gradually so the words never jump or step back.
+        const eased = rawT + this.drift * Math.exp(-dt / 0.3);
+        const outT = Math.abs(eased - rawT) < 0.004 ? rawT : Math.max(eased, Math.min(this.lastOutT, rawT + MAX_LEAD));
+        this.drift = outT - rawT;
+        this.lastRawT = rawT;
+        this.lastOutT = outT;
+        return outT;
+      }
       if (seeked || !liveAudio) {
         this.drift = 0;
         this.lastRawT = this.lastOutT = rawT;
@@ -100,7 +109,13 @@ export class VocalAligner {
     }
 
     // Learn subtle per-song master offset from clean vocal entries after silence near line starts.
-    if (vocal.active && !this.lastActive && curLine && !this.lineHeard) {
+    if (vocal.active && !this.lastActive && nextLine && vocal.confidence >= 0.45 && (!curLine || rawT > curLine.end)
+      && nextLine.start - rawT > 0 && nextLine.start - rawT <= 0.4) {
+      // The singer came in just ahead of the next line's timestamp: the lyrics run late, so learn a lead as well as a lag.
+      const alpha = this.biasSamples < 3 ? 0.25 : 0.12;
+      this.lineBias = clamp(this.lineBias * (1 - alpha) + (nextLine.start - rawT) * alpha, -MAX_LEAD, MAX_LEAD);
+      this.biasSamples++;
+    } else if (vocal.active && !this.lastActive && curLine && !this.lineHeard) {
       const entryErr = curLine.start - rawT;
       if (Math.abs(entryErr) <= 0.55 && vocal.confidence >= 0.45) {
         const alpha = this.biasSamples < 3 ? 0.25 : 0.12;

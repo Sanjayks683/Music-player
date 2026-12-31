@@ -40,7 +40,7 @@ const ALBUM = /\blive (?:at|in|from|on)\b|\bunplugged\b|\bkaraoke\b|\btribute\b|
 const kinds = memo((s: string) => { const out = KINDS.filter(([, re]) => re.test(s)).map(([k]) => k); const lang = s.match(TONGUES); if (lang) out.push((lang[1] ?? lang[2]).toLowerCase()); return out.sort().join(' '); });
 /** The title alone may be named after what it says ("Live Forever"), so only a word in brackets or after a dash counts, or one at the very end. */
 const aside = memo((s: string) => [...s.matchAll(/[([{]([^)\]}]*)[)\]}]/gu)].map(m => m[1]).concat(s.replace(/[([{][^)\]}]*[)\]}]/gu, ' ').split(/\s+[-–—|｜~]\s+|\s*[|｜]\s*/u).slice(1)).join(' ; ') + (/\s(?:remix|karaoke|cover|unplugged|instrumental|reprise|lofi|lo-fi|live|acoustic|nightcore)\s*$/i.exec(s)?.[0] ?? ''));
-const kindOf = (title: string, album = '') => { const k = kinds(aside(title)); return ALBUM.test(album) ? [...new Set([...k.split(' ').filter(Boolean), ...kinds(album).split(' ').filter(Boolean)])].sort().join(' ') : k; };
+export const kindOf = (title: string, album = '') => { const k = kinds(aside(title)); return ALBUM.test(album) ? [...new Set([...k.split(' ').filter(Boolean), ...kinds(album).split(' ').filter(Boolean)])].sort().join(' ') : k; };
 
 /** A title and the parts it is made of: "Hukum - Thalaivar Alappara (From "Jailer")" also goes by "Hukum". */
 const parts = memo((s: string) => {

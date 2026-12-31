@@ -3,7 +3,7 @@ import { parseLrc, parseLyricsfile } from './lrc';
 import { romanize } from './romanize';
 import { buildSong, titleSong, untimedLines, type RawLine } from './timing';
 import { scriptOf } from './text';
-import { amend, findSaved, note, openSaved, type Alias } from './saved';
+import { amend, findSaved, kindOf, note, openSaved, type Alias } from './saved';
 import type { Song } from './types';
 
 export interface TrackInfo { title: string; artist: string; album?: string; duration: number }
@@ -44,6 +44,7 @@ const hasBody = (h: LrcHit) => !!(h.syncedLyrics?.trim() || h.plainLyrics?.trim(
 export const hasText = (h: LrcHit) => hasBody(h) || !!(h.hasSyncedLyrics || h.hasPlainLyrics || h.hasLyricsfile);
 
 export function scoreHit(h: LrcHit, t: TrackInfo, pref: ScriptPref = 'auto'): number {
+  if (kindOf(t.title, t.album) !== kindOf(h.trackName, h.albumName)) return -Infinity;
   const ch = cleanTitle(h.trackName), ct = cleanTitle(t.title);
   const title = Math.max(similar(ch, ct), similar(h.trackName, t.title), similar(compact(ch), compact(ct)));
   const arts = t.artist.split(/\s*(?:,|;|&|\/|×|、|·|•)\s*/u).filter(Boolean);
@@ -242,7 +243,11 @@ export const db = () => (dbp ??= new Promise(res => { try { const r = indexedDB.
 export async function load<T>(k: string): Promise<T | undefined> { const d = await db(); if (!d) return; return new Promise(res => { try { const r = d.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => res(r.result as T); r.onerror = () => res(undefined); } catch { res(undefined); } }); }
 export async function save(k: string, v: unknown): Promise<void> { const d = await db(); if (!d) return; await new Promise<void>(res => { try { const tx = d.transaction('kv', 'readwrite'), os = tx.objectStore('kv'); v === undefined ? os.delete(k) : os.put(v, k); if (k.startsWith('lyr:')) note(os, k, v as Saved | undefined); tx.oncomplete = tx.onerror = tx.onabort = () => res(); } catch { res(); } }); }
 
-export const trackKey = (t: TrackInfo) => `${fold(cleanTitle(t.title))}|${fold(firstArtist(t.artist))}|${Math.round((t.duration || 0) / 3)}`;
+export function trackKey(t: TrackInfo) {
+  const base = `${fold(cleanTitle(t.title))}|${fold(firstArtist(t.artist))}|${Math.round((t.duration || 0) / 3)}`;
+  const kind = kindOf(t.title, t.album);
+  return kind ? `${base}|${kind}` : base;
+}
 export interface Saved { hit?: LrcHit; text?: string; offset?: number; none?: number; /** script preference it was found with */ pref?: ScriptPref; /** picked by hand */ own?: boolean;
   /** Saved ahead of time: other cuts of the song, best first, for when the length was not known. */ more?: LrcHit[]; /** other names of the recording: title, artist */ aka?: Alias[];
   /** as the list or the player named it */ title?: string; artist?: string; /** when it was saved */ at?: number; from?: 'list' | 'tablet' | 'next' }

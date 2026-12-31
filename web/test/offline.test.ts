@@ -80,6 +80,18 @@ describe('looking up while playing', () => {
     const early: (number | undefined)[] = [], r = await lyricsFor(t, 'auto', undefined, { early: r => early.push(r.hit?.duration) }); expect(early).toEqual([209]); expect(r.hit!.duration).toBe(201); vi.stubGlobal('fetch', undefined);
   });
   const online = (all: LrcHit[], wait = 0) => { vi.stubGlobal('navigator', { onLine: true }); vi.stubGlobal('fetch', async (u: string) => { await new Promise(r => setTimeout(r, wait)); return new Response(JSON.stringify(/\/search/.test(u) ? all : null)); }); };
+  it('keeps alternate recordings out of exact, in-memory and online matches', async () => {
+    const original = hit('Tide', 'Night Ferry', 201);
+    await save(key, { hit: original, offset: 0.5 });
+    expect((await lyricsFor(t, 'auto')).status).toBe('found');
+    for (const version of ['Slowed', 'Remix', 'Live']) {
+      const variant = { ...t, title: `Tide (${version})` };
+      expect((await lyricsFor(variant, 'auto')).status).toBe('offline');
+    }
+    online([original]);
+    expect((await lyricsFor({ ...t, title: 'Tide (Slowed)' }, 'auto')).status).toBe('none');
+    expect(trackKey({ ...t, title: 'Tide (Remastered)' })).toBe(trackKey(t));
+  });
   it('another cut, or lines where there may be words, is only the first answer', async () => {
     const cut = hit('Tide', 'Night Ferry', 204), word = hit('Tide', 'Night Ferry', 201, { hasWordSync: true, lyricsfile: `version: '1.0'\nlines:\n- text: a b\n  start_ms: 1000\n  words:\n  - text: 'a '\n    start_ms: 1000\n  - text: b\n    start_ms: 1500\n` });
     await save(key, { hit: hit('Tide', 'Night Ferry', 201), pref: 'auto', offset: 3 }); online([cut]); expect(await lyricsFor(track('Tide', 'Night Ferry', 204), 'auto')).toMatchObject({ hit: { id: cut.id }, offset: 0 });

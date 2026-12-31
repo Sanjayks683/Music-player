@@ -22,9 +22,9 @@ export const DEFAULTS: Settings = {
   font: 'pro', scale: 1,
   rim: { on: true, thickness: 0.5, glow: 0.8, gradient: 2, mode: 'sync' }, rimOverride: false, rimA: DEFAULT_COLORS.rimA, rimB: DEFAULT_COLORS.rimB,
   clock: 'auto', hour24: !/[ap]m/i.test(new Date().toLocaleTimeString()), shift: true,
-  quality: '4k', fps: 0, reduceMotion: false,
+  quality: 'auto', fps: 0, reduceMotion: false,
   keepAwake: true, brightness: -1, orientation: 'auto',
-  script: 'auto', latency: 0, lightDelay: 'auto', native: { autoAod: true, aodOnlyCharging: false, wakeOnPlay: false, stopAfterPauseMin: 5, beat: true, allowApps: null }, welcomed: false, titles: true, pen: true, saveDoodles: true, camera: true, excludedThemes: [], depth: true, sky: true, sing: false, gloss: false, glossTo: 'en', glossCell: false, ahead: true, rev: 5,
+  script: 'auto', latency: 0, lightDelay: 'auto', native: { autoAod: true, aodOnlyCharging: false, wakeOnPlay: false, stopAfterPauseMin: 5, beat: true, allowApps: null }, welcomed: false, titles: true, pen: true, saveDoodles: true, camera: true, excludedThemes: [], depth: true, sky: true, sing: false, gloss: false, glossTo: 'en', glossCell: false, ahead: true, rev: 6,
 };
 const KEY = 'afterglow.settings';
 type Sub = (s: Settings, changed: Set<keyof Settings>) => void;
@@ -38,8 +38,11 @@ class Store {
     if (o.theme && !o.rev) { o.theme = 'story'; o.pinned = ['story', ...(o.pinned ?? DEFAULTS.pinned).filter(x => x !== 'story')]; o.rev = 2; }
     // Version 1.4+ simplifies theme mode to just Smart shuffle ('song') and Manual ('off').
     if (o.rev && o.rev < 4) { o.rotate = o.rotate === 'off' ? 'off' : 'song'; o.rev = 4; }
-    // Version 1.4.3 upgrades default resolution to 4K Ultra and highest FPS.
-    if (!o.rev || o.rev < 5) { o.quality = '4k'; o.fps = 0; o.rev = 5; }
+    // Earlier versions forced 4K even on small screens. Keep it available as an opt-in.
+    if ((o.rev ?? 0) < DEFAULTS.rev) {
+      if (o.quality === '4k') o.quality = 'auto';
+      o.rev = DEFAULTS.rev;
+    }
     if (o.rotate !== 'song' && o.rotate !== 'off') o.rotate = 'song';
     return { ...DEFAULTS, ...o, rotate: o.rotate, rim: { ...DEFAULTS.rim, ...o.rim }, native: { ...DEFAULTS.native, ...o.native } }; }
   set(p: Partial<Settings>) { const ch = new Set(Object.keys(p) as (keyof Settings)[]); this.s = { ...this.s, ...p }; try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch { /* private mode */ } this.subs.forEach(f => f(this.s, ch)); }

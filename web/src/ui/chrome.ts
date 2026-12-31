@@ -69,23 +69,22 @@ export class Chrome {
     this.lyricB = button('Lyrics on or off', [icon('subtitles')], () => store.set({ lyricsOn: !store.s.lyricsOn }));
     this.glossB = button('Translation on or off', [icon('translate')], () => { const on = !store.s.gloss; this.tellUntil = on ? Date.now() + 5000 : 0; store.set({ gloss: on }); this.toast(on ? this.p.gloss.note() : 'Translation off'); this.poke(); });
     const wordsB = button('All lyrics', [icon('list-dashes')], () => this.act.words());
-    const spTop = h('button', { type: 'button', class: 'sp-trigger', 'aria-label': 'Search and control Spotify', onclick: () => { this.hide(); this.act.spotify(); } }, spotifyMark(), h('span', { class: 'sp-ph' }, 'Spotify'), this.spTopLive, icon('magnifying-glass'));
     if (this.mode === 'app') {
       this.seek = new LyricSeek(this.p, () => this.poke());
       const brand = h('div', { class: 'brand' }, h('span', { class: 'beat-meter', 'aria-hidden': 'true' }, this.meters), 'Afterglow');
       const styles = button('Browse styles', [icon('squares-four'), this.styleName], () => this.act.gallery(), 'styles-pill');
-      const jacket = h('div', { class: 'jacket', 'aria-hidden': 'true' },
-        h('div', { class: 'vinyl' }), h('div', { class: 'sleeve' }, icon('music-notes'), this.sleeve));
+      const jacket = h('div', { class: 'jacket', 'aria-hidden': 'true' }, h('div', { class: 'sleeve' }, icon('music-notes'), this.sleeve));
+      const spotify = h('button', { type: 'button', class: 'btn orb sp-orb', 'aria-label': 'Search and control Spotify', title: 'Spotify', onclick: () => { this.hide(); this.act.spotify(); } }, spotifyMark(), this.spTopLive);
+      const orb = (label: string, name: string, act: () => void) => { const b = button(label, [icon(name)], act, 'orb'); b.title = label; return b; };
       this.el.append(
-        h('div', { class: 'topbar' }, brand, h('div', { class: 'presets' }, this.modeChip, styles),
-          h('div', { class: 'row shortcuts' }, spTop, button('Library', [icon('playlist')], () => this.act.library()),
-            button('Settings', [icon('gear-six')], () => this.act.settings()))),
-        h('div', { class: 'dock' },
+        h('div', { class: 'topbar' }, brand,
+          h('div', { class: 'presets glass' }, button('Previous style', [icon('caret-left')], () => this.step(-1), 'orb'), this.modeChip, styles, button('Next style', [icon('caret-right')], () => this.step(1), 'orb'))),
+        h('nav', { class: 'ornament glass', 'aria-label': 'Afterglow' }, spotify, orb('Browse all styles', 'squares-four', () => this.act.gallery()), orb('Library', 'playlist', () => this.act.library()), orb('Settings', 'gear-six', () => this.act.settings())),
+        h('div', { class: 'dock glass' },
           h('div', { class: 'track-info' }, jacket, h('div', { class: 'names' }, this.title, this.artist)),
           this.transport(false),
           h('div', { class: 'row lyric-tools' }, wordsB, this.glossB, this.lyricB),
-          this.seek.el),
-        button('Previous style', [icon('caret-left')], () => this.step(-1), 'side left'), button('Next style', [icon('caret-right')], () => this.step(1), 'side right'));
+          this.seek.el));
     } else {
       const vol = h('div', { class: 'vol', role: 'slider', 'aria-label': 'Volume', tabindex: 0 }, this.volFill, icon('speaker-high')); const drag = (e: PointerEvent) => { const r = vol.getBoundingClientRect(), v = Math.min(1, Math.max(0, 1 - (e.clientY - r.top) / r.height)); this.volFill.style.height = v * 100 + '%'; this.p.send('volume', { v }); this.poke(); };
       vol.addEventListener('pointerdown', e => { e.stopPropagation(); vol.setPointerCapture(e.pointerId); drag(e); }); vol.addEventListener('pointermove', e => { if (vol.hasPointerCapture(e.pointerId)) drag(e); });

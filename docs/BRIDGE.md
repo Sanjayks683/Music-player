@@ -27,7 +27,7 @@ Translation: `translate` {id, from: code or "" to detect, guess: code or "", to,
 - `queue` `{key, tracks: {title, artist, duration}[]}`: the songs after the current one, nearest first, at most 30; `duration` 0 if unknown. Sent when they change and when a page comes on screen. Empty when nothing plays or the player keeps its queue to itself. `artist` is whatever the player writes under the title ("Artist", "Artist • Album", nothing for radio)
 - `shared` `{text, name}`: text or a list file another app shared with Afterglow, or the file picked after `openFile` (app mode only). At most 3 MB, cut at a whole line; `text` is `""` if the file could not be read or holds no text. The page shows it and waits for a tap
 - `spotify` `{connected, clientId, redirectUri, displayName, busy, error}`: official Spotify PKCE account state (tokens are never sent to JS)
-- `spotifyHome` `{ok, recent, topTracks, topArtists, savedTracks, playlists, fetchedAt, error?}`: exact Spotify Web API shelves
+- `spotifyHome` `{ok, timeRange, recent, topTracks, topArtists, savedTracks, savedTracksTotal, savedAlbums, followedArtists, playlists, fetchedAt, error?}`: account data assembled from separate Web API requests, not the official Spotify Home feed
 - `spotifyResults` `{ok, query, tracks, artists, albums, playlists, error?}`: Spotify `/v1/search` results (capped at 10 per type)
 - `spotifyPlayback` `{shuffle?, repeat?, liked?, trackId?, deviceId?, deviceName?, volume?}`: live Spotify playback controls state
 - `spotifyQueue` `{ok, current, queue, error?}`: live Spotify queue

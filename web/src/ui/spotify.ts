@@ -135,6 +135,8 @@ export class SpotifySheet {
   private playB = h('button', { type: 'button', class: 'sp-playbtn', onclick: () => this.submit() }, icon('play'), h('span', { class: 'lbl' }, 'Play'));
   private acctWrap = h('div', { class: 'sp-head-right' });
   private navBox = h('div', { class: 'sp-nav' });
+  private tabBar = h('nav', { class: 'sp-tabbar', 'aria-label': 'Spotify' });
+  private acctOpen = false;
   private railPills = h('div', { class: 'sp-rail-pills' });
   private railLib = h('div', { class: 'sp-rail-list' });
   private pills = h('div', { class: 'sp-pills' });
@@ -371,7 +373,7 @@ export class SpotifySheet {
       ),
     );
 
-    this.el.append(frame, footer);
+    this.el.append(frame, footer, this.tabBar);
 
     this.input.addEventListener('input', () => {
       const q = this.input.value.trim();
@@ -724,11 +726,16 @@ export class SpotifySheet {
 
   private renderAcct() {
     const st = this.p.spotifyState;
+    const name = st.displayName || 'Spotify';
+    const refresh = () => { this.acctOpen = false; this.loadingHome = true; this.p.send('spotifyHome', { timeRange: this.timeRange }); this.p.send('spotifyPlayback'); this.renderAcct(); this.renderBody(true); };
     const btns = st.connected
       ? [
-          h('button', { type: 'button', class: 'sp-acct-pill', onclick: () => { this.loadingHome = true; this.p.send('spotifyHome', { timeRange: this.timeRange }); this.p.send('spotifyPlayback'); this.renderBody(true); } }, h('span', { class: 'sp-dot' }), st.displayName || 'Connected'),
-          h('button', { type: 'button', class: 'sp-acct-pill', onclick: () => this.p.send('spotifyDisconnect') }, 'Log out'),
-        ]
+          h('button', { type: 'button', class: 'sp-avatar', 'aria-label': `Account: ${name}`, 'aria-expanded': this.acctOpen, title: name, onclick: () => { this.acctOpen = !this.acctOpen; this.renderAcct(); } }, name.trim().charAt(0).toUpperCase() || 'S'),
+          this.acctOpen && h('div', { class: 'sp-menu', role: 'menu' },
+            h('div', { class: 'sp-menu-name', dir: 'auto' }, name),
+            h('button', { type: 'button', role: 'menuitem', onclick: refresh }, 'Refresh'),
+            h('button', { type: 'button', role: 'menuitem', onclick: () => { this.acctOpen = false; this.p.send('spotifyDisconnect'); } }, 'Log out')),
+        ].filter(Boolean) as HTMLElement[]
       : [
           h('button', { type: 'button', class: this.showSetup ? 'sp-acct-pill' : 'sp-acct-pill green', onclick: () => { this.showSetup = !this.showSetup; this.renderAcct(); this.renderBody(); } }, this.showSetup ? 'Hide setup' : 'Connect account'),
         ];
@@ -747,6 +754,13 @@ export class SpotifySheet {
       h('button', { type: 'button', class: this.input.value.trim() ? 'sp-nav-btn on' : 'sp-nav-btn', onclick: () => this.input.focus() }, ICONS.search(), h('span', {}, 'Search')),
       item('library', 'Your Library', ICONS.library()),
       item('queue', 'Queue', ICONS.queue()),
+    );
+    const searching = !!this.input.value.trim();
+    const tab = (on: boolean, label: string, ic: HTMLElement, act: () => void) => h('button', { type: 'button', class: on ? 'on' : '', 'aria-current': on ? 'page' : false, onclick: act }, ic, h('span', {}, label));
+    this.tabBar.replaceChildren(
+      tab(this.tab === 'home' && !searching, 'Home', ICONS.home(), () => this.go('home')),
+      tab(searching, 'Search', ICONS.search(), () => this.input.focus()),
+      tab(this.tab === 'library' && !searching, 'Your Library', ICONS.library(), () => this.go('library')),
     );
     this.backB.hidden = this.tab !== 'collection';
     this.syncPlaybackControls();
@@ -1465,7 +1479,7 @@ export class SpotifySheet {
     const active = this.isTrackActive(t);
     return h('button', { type: 'button', class: active ? 'sp-qcard on' : 'sp-qcard', onclick: () => this.playSpotify(t.uri, t.title, t.title, t.artist, t.album) },
       thumbEl(t.art, 'sp-thumb'),
-      h('span', { class: 'sp-meta' }, h('div', { class: 'tt', dir: 'auto' }, t.title), h('div', { class: 'ta', dir: 'auto' }, t.artist)),
+      h('span', { class: 'sp-meta' }, h('div', { class: 'tt', dir: 'auto', title: `${t.title} · ${t.artist}` }, t.title)),
       playFab(),
     );
   }
