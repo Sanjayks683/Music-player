@@ -94,6 +94,8 @@ export class BeatTracker {
     while (this.queue.length && this.queue[0].at <= wall - this.delay) this.ingest(this.queue.shift()!.b, wall);
     this.age += dt; this.since += dt; b.onset = false; v.onset = false;
     if (this.live) {
+      // Clear stale vocal state quickly on digital silence (BeatTap stops sending frames when s.silent is true).
+      if (this.age > 0.22) { this.vRaw = 0; this.vConfRaw = 0; this.pendingVocalOnset = false; }
       const R = this.peakHold, mean = (a: number, z: number) => { let s = 0; for (let i = a; i < z; i++) s += R[i]; return s / (z - a); };
       const bass = mean(0, 7), mid = mean(7, 20), high = mean(20, 32), lvl = bass * 0.5 + mid * 0.35 + high * 0.15;
       this.peak = Math.max(lvl, this.peak * 0.5 ** (dt / 5), 0.08); const g = 0.85 / this.peak;

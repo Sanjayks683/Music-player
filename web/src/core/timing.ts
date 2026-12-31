@@ -88,8 +88,14 @@ export function buildSong(raw: RawSong): Song {
     words.push(...lw);
     lines.push({ i, text: l.text.trim(), start: Math.min(l.start, lw[0].start), end: Math.max(end, lw[lw.length - 1].end), words: lw, script, rtl, ...(l.trs ? { tr: l.trs[l.trs.length - 1], trs: l.trs } : {}) });
   });
-  // Lines must never overlap the next one's start by more than a breath.
-  lines.forEach((l, i) => { const n = lines[i + 1]; if (n && l.end > n.start) l.end = Math.max(l.start + 0.1, n.start); });
+  // Lines and their trailing words must never overhang the next line's start.
+  lines.forEach((l, i) => {
+    const n = lines[i + 1];
+    if (n && l.end > n.start) {
+      l.end = Math.max(l.start + 0.1, n.start);
+      for (const w of l.words) if (w.end > l.end) w.end = Math.max(w.start + 0.05, l.end);
+    }
+  });
   return { id: raw.id ?? `${raw.artist}–${raw.title}`, title: raw.title, artist: raw.artist, album: raw.album ?? '', duration: raw.duration, lines, words, sync: raw.sync, lang: raw.lang ?? '' };
 }
 

@@ -72,6 +72,7 @@ export class VocalAligner {
         this.lastRawT = this.lastOutT = rawT;
       } else {
         this.lastRawT = rawT;
+        this.lastOutT = rawT + this.drift;
       }
       return rawT + this.drift;
     }
@@ -112,7 +113,7 @@ export class VocalAligner {
     }
 
     let rate = 1;
-    const nextSoon = !!nextLine && nextLine.start - rawT < 0.48;
+    const nextSoon = !!nextLine && nextLine.start - (rawT + baseTarget) < 0.45;
     const effectiveNow = rawT + this.drift;
     const upcomingWord = curLine?.words.find(w => w.start > effectiveNow && w.start - effectiveNow < 0.24);
 

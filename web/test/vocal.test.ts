@@ -188,6 +188,7 @@ describe('prosody-aware word pacing in buildSong', () => {
       lines: [
         { text: 'Wait, the world turns slow', start: 0 },
         { text: 'Again', start: 12 }, // huge 12 s gap must NOT stretch line 0 to 6.6 s
+        { text: 'Next right away', start: 12.6 },
       ],
     });
     const w = s.lines[0].words;
@@ -197,5 +198,31 @@ describe('prosody-aware word pacing in buildSong', () => {
     expect(w[1].end - w[1].start).toBeLessThan(w[2].end - w[2].start);
     // Line 0 end is capped sensibly instead of stretching across the whole 12 s gap.
     expect(s.lines[0].end).toBeLessThan(5.0);
+    // Tight line 1 must never let its words overhang line 2's start.
+    expect(s.lines[1].end).toBeLessThanOrEqual(s.lines[2].start + 0.001);
+    for (const word of s.lines[1].words) expect(word.end).toBeLessThanOrEqual(s.lines[1].end + 0.001);
+  });
+
+  it('drops stale vocal activity quickly when audio frames stop on digital silence', () => {
+    let now = 0;
+    const bt = new BeatTracker(() => now);
+    const cur = cursorAt(null, 0);
+    for (let i = 0; i < 6; i++) {
+      now += 0.02;
+      bt.feed(makeVocal(0.12, 0.09, 0.12, 0.08));
+      bt.step(0.02, now, true, cur);
+    }
+    now += 0.02;
+    bt.feed(makeVocal(0.84, 0.62, 0.12, 0.08));
+    bt.step(0.02, now, true, cur);
+    expect(bt.vocal.active).toBe(true);
+
+    // Advance 0.40 s with zero audio frames (digital silence): must not stay stuck active for 1.5 s.
+    for (let i = 0; i < 20; i++) {
+      now += 0.02;
+      bt.step(0.02, now, true, cur);
+    }
+    expect(bt.vocal.active).toBe(false);
+    expect(bt.vocal.onset).toBe(false);
   });
 });
