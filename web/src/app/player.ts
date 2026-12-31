@@ -143,6 +143,7 @@ export class Player extends EventTarget {
         for (const [id, liked] of Object.entries(map)) {
           if (liked) this.spotifySavedIds.add(id);
           else this.spotifySavedIds.delete(id);
+          if (this.spotifyPlayback.trackId === id) this.spotifyPlayback.liked = liked;
         }
         this.say('spotifySavedMap');
       },
@@ -150,6 +151,9 @@ export class Player extends EventTarget {
       spotifyPlayback: pb => {
         if (!this.spotifyState.connected) return;
         this.spotifyPlayback = { ...this.spotifyPlayback, ...pb };
+        if (pb.trackId !== undefined && pb.liked === undefined) {
+          this.spotifyPlayback.liked = this.spotifySavedIds.has(pb.trackId);
+        }
         if (pb.trackId && pb.liked !== undefined) {
           if (pb.liked) this.spotifySavedIds.add(pb.trackId);
           else this.spotifySavedIds.delete(pb.trackId);

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeIdb } from './fake-idb';
 const data = fakeIdb();
-import { load, lyricsFor, save, songFromHit, trackKey, type LrcHit, type Saved } from '../src/core/lyrics';
+import { ask, load, lyricsFor, save, songFromHit, trackKey, type LrcHit, type Saved } from '../src/core/lyrics';
 import { findSaved, forget, keepers, refreshShelf, shelf, slim, sound } from '../src/core/saved';
 import { readList } from '../src/core/songlist';
 import { Offline, saveSong, Trouble } from '../src/app/offline';
@@ -16,6 +16,26 @@ const track = (title: string, artist: string, duration = 0, album = '') => ({ ti
 const service = (all: LrcHit[]) => { const f = Object.assign(async (path: string, q: Record<string, string>) => { f.asked++; if (path !== 'search') return null; const has = (a: string, b = '') => a.toLowerCase().includes(b.toLowerCase()); return all.filter(h => (q.q ? q.q.split(' ').every(w => has(`${h.trackName} ${h.artistName}`, w)) : has(h.trackName, q.track_name) && has(h.artistName, q.artist_name))); }, rowsOf({}) as { asked: number }); return f; };
 const put = (s: string, all: LrcHit[], pref: 'auto' | 'latin' | 'native' = 'auto') => saveSong(readList(s).songs[0], { pref, from: 'list', fetcher: service(all) as never });
 beforeEach(() => { data.clear(); refreshShelf(); vi.stubGlobal('navigator', { onLine: false }); });
+
+it('respects Retry-After across lyric lookups and resumes at expiry', async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(0);
+  const request = vi.fn()
+    .mockResolvedValueOnce(new Response(null, { status: 429, headers: { 'Retry-After': '40' } }))
+    .mockResolvedValueOnce(new Response('[]'));
+  vi.stubGlobal('fetch', request);
+  try {
+    expect((await ask('search', {})).rest).toBe(40);
+    vi.advanceTimersByTime(39000);
+    expect((await ask('get', {})).rest).toBe(1);
+    expect(request).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1000);
+    expect((await ask('search', {})).data).toEqual([]);
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});
 
 describe('reading lists', () => {
   it('artist and title in either order, one order for the whole list', () => {

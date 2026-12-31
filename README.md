@@ -3,12 +3,12 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-1ed760.svg)](./LICENSE)
 [![CI](https://github.com/Sanjayks683/Music-player/actions/workflows/ci.yml/badge.svg)](https://github.com/Sanjayks683/Music-player/actions/workflows/ci.yml)
 [![Web Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0a0b10.svg?logo=github)](https://sanjayks.com/Music-player/)
-[![Android build](https://img.shields.io/badge/APK-v1.4.11-blue.svg)](./release/Afterglow.apk)
+[![Android build](https://img.shields.io/badge/APK-v1.4.12-blue.svg)](./release/Afterglow.apk)
 [![Android](https://img.shields.io/badge/Android-10%2B%20(API%2029)-3ddc84.svg)](#install-on-android)
 
 An open-source, live word-by-word lyric display and Spotify companion built for **every screen** — Android tablets, phones, foldables, laptops, desktops, and ultrawide monitors. It runs in the app, over the lock screen when the display turns off, and as an always-on screensaver on a charger.
 
-**[Try the Live Web Demo](https://sanjayks.com/Music-player/)** · **[Download APK (v1.4.11)](https://github.com/Sanjayks683/Music-player/raw/main/release/Afterglow.apk)** · **[Discussions](https://github.com/Sanjayks683/Music-player/discussions)** · **[Report a Bug](https://github.com/Sanjayks683/Music-player/issues/new/choose)**
+**[Try the Live Web Demo](https://sanjayks.com/Music-player/)** · **[Download APK (v1.4.12)](https://github.com/Sanjayks683/Music-player/raw/main/release/Afterglow.apk)** · **[Discussions](https://github.com/Sanjayks683/Music-player/discussions)** · **[Report a Bug](https://github.com/Sanjayks683/Music-player/issues/new/choose)**
 
 ## Style Gallery
 
@@ -29,7 +29,7 @@ An open-source, live word-by-word lyric display and Spotify companion built for 
   - Immediate track-switch emission on Android (`MediaHub` / `RemoteSource`) with monotonic `elapsedRealtime()` anchoring and stale backward-jump protection.
   - Upcoming **Spotify queue prefetching** into IndexedDB alongside MediaSession queues, offline saved lists, and `.lrc` import.
 - **Glass player**: Floating playback controls, a style selector, and a navigation rail for Spotify, styles, Library, and Settings. Rendering defaults to Automatic. Select 4K under **Settings → Display**.
-- **Spotify companion**: Separate Home, Search and Your Library navigation, account menu, phone mini-player, queue and device controls. Home uses recent plays, top tracks, artists and playlists rather than Spotify's private recommendation feed. Library and playlist actions depend on [Spotify API access](https://developer.spotify.com/personal/documentation/web-api/references/changes/february-2026); some use legacy endpoints unavailable to newer apps.
+- **Spotify companion** — Home, Search and Your Library have their own navigation. Tap the artwork or song title to expand Now Playing for queue, device, playlist and playback controls. Back returns to the previous view. Home combines listening history, top tracks, artists and library data. Spotify keeps its personalized Home feed private. Available controls and playlist contents depend on account permissions and [Spotify Web API access](https://developer.spotify.com/personal/documentation/web-api/references/changes/february-2026).
 - **Responsive Across All Devices & Aspect Ratios**:
   - Fluid layouts and safe-area notch insets for tall phones (`9:19.5` / `9:21`), foldables, `4:3` / `3:4` tablets, `3:2` / `16:10` laptops, short split-screen/DeX windows, and `21:9` / `32:9` ultrawides.
   - Installable web/PWA shell metadata (`icon.svg` + `manifest.webmanifest`) and desktop keyboard shortcuts.
@@ -90,7 +90,13 @@ npm run test         # vitest run
 npm run build        # production bundle -> web/dist/
 ```
 
-Additional browser/tooling scripts live in `web/tools/` (`audit.mjs`, `bridge-test.mjs`, `saved-test.mjs`).
+For repeatable browser checks, run the following from `web/` with Playwright and its Chromium browser installed. Omit `AFTERGLOW_FIXTURES=1` to query LRCLIB live. Both modes simulate Android and Spotify events.
+
+```sh
+npm run build
+AFTERGLOW_FIXTURES=1 node tools/bridge-test.mjs
+AFTERGLOW_FIXTURES=1 node tools/saved-test.mjs
+```
 
 ### Android APK
 

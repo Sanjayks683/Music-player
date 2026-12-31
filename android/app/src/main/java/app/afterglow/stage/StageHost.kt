@@ -440,10 +440,8 @@ class StageHost(private val context: Context, private val mode: Mode, private va
                 val id = data.optString("id")
                 val like = data.optBoolean("like")
                 app.spotify.setTrackLiked(id, like) { ok ->
-                    if (ok) {
-                        push("spotifySavedMap", mapOf("map" to mapOf(id to like)))
-                        push("spotifyPlayback", mapOf("liked" to like, "trackId" to id))
-                    }
+                    if (ok) push("spotifySavedMap", mapOf("map" to mapOf(id to like)))
+                    push("spotifyMutated", mapOf("kind" to "like", "id" to id, "ok" to ok, "save" to like))
                 }
             }
             "spotifyCreatePlaylist" -> {
@@ -493,7 +491,7 @@ class StageHost(private val context: Context, private val mode: Mode, private va
                 val pid = data.optString("playlistId").trim()
                 val uri = data.optString("uri").trim()
                 app.spotify.removeFromPlaylist(pid, uri) { ok ->
-                    push("spotifyMutated", mapOf("kind" to "removeFromPlaylist", "ok" to ok, "uri" to uri))
+                    push("spotifyMutated", mapOf("kind" to "removeFromPlaylist", "ok" to ok, "id" to pid, "uri" to uri))
                 }
             }
             "spotifySaveAlbum" -> {

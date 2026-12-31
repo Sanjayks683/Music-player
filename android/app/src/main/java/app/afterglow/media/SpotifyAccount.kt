@@ -27,6 +27,10 @@ class SpotifyAccount(private val context: Context) {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     // Separate pools so heavy Home/Library/Collection fetches never stall instant play/like/shuffle/search calls.
     private val apiPool = Executors.newFixedThreadPool(4) { r -> Thread(r, "afterglow-sp-api").apply { isDaemon = true } }
+    // These tasks wait on apiPool futures. Keep its workers and playback controls free.
+    private val browsePool = Executors.newFixedThreadPool(2) { r -> Thread(r, "afterglow-sp-browse").apply { isDaemon = true } }
+    // Keep saved-state reads and writes ordered even when a poll overlaps a tap.
+    private val libraryPool = Executors.newSingleThreadExecutor { r -> Thread(r, "afterglow-sp-library").apply { isDaemon = true } }
     private val controlPool = Executors.newFixedThreadPool(2) { r -> Thread(r, "afterglow-sp-ctl").apply { isDaemon = true } }
     private val tokenLock = Any()
     private val listeners = CopyOnWriteArrayList<(Map<String, Any?>) -> Unit>()
@@ -187,14 +191,14 @@ class SpotifyAccount(private val context: Context) {
     private fun safeRange(raw: String): String =
         if (raw == "medium_term" || raw == "long_term") raw else "short_term"
 
-    /** Fetches Spotify Home & Library in parallel across 4 threads so loading is ~4–5× faster. */
+    /** Fetches the account sections for Home and Library in parallel. */
     fun fetchHome(timeRange: String = "short_term", onResult: (Map<String, Any?>) -> Unit) {
         if (!connected) {
             onResult(mapOf("ok" to false, "error" to "not_connected"))
             return
         }
         val range = safeRange(timeRange)
-        controlPool.execute {
+        browsePool.execute {
             try {
                 // Ensure token is warm before fanning out across apiPool.
                 accessToken()
@@ -258,7 +262,7 @@ class SpotifyAccount(private val context: Context) {
     fun fetchTop(timeRange: String, onResult: (Map<String, Any?>) -> Unit) {
         if (!connected) return
         val range = safeRange(timeRange)
-        controlPool.execute {
+        browsePool.execute {
             val fTracks = apiPool.submit<JSONObject?> { runCatching { apiGet("/v1/me/top/tracks?limit=30&time_range=$range") }.getOrNull() }
             val fArtists = apiPool.submit<JSONObject?> { runCatching { apiGet("/v1/me/top/artists?limit=20&time_range=$range") }.getOrNull() }
             val payload = linkedMapOf<String, Any?>(
@@ -275,11 +279,14 @@ class SpotifyAccount(private val context: Context) {
     fun checkSavedTracks(ids: List<String>, onResult: (Map<String, Boolean>) -> Unit) {
         val clean = ids.filter { it.isNotBlank() }.distinct().take(50)
         if (!connected || clean.isEmpty()) return
-        controlPool.execute {
-            val arr = runCatching { apiGetArray("/v1/me/tracks/contains?ids=${URLEncoder.encode(clean.joinToString(","), "UTF-8")}") }.getOrNull()
-                ?: return@execute
+        libraryPool.execute {
             val map = linkedMapOf<String, Boolean>()
-            for (i in clean.indices) map[clean[i]] = arr.optBoolean(i, false)
+            for (batch in clean.chunked(SpotifyLibrary.MAX_CHECK)) {
+                val arr = runCatching { apiGetArray(SpotifyLibrary.containsTracks(batch)) }.getOrNull() ?: continue
+                for ((i, id) in batch.withIndex()) {
+                    if (!arr.isNull(i)) map[id] = arr.getBoolean(i)
+                }
+            }
             mainHandler.post { onResult(map) }
         }
     }
@@ -295,13 +302,14 @@ class SpotifyAccount(private val context: Context) {
             try {
                 val enc = URLEncoder.encode(q, "UTF-8")
                 val json = apiGet("/v1/search?q=$enc&type=track,artist,album,playlist&limit=10")
+                    ?: error("Spotify search is unavailable.")
                 val payload = linkedMapOf<String, Any?>(
                     "ok" to true,
                     "query" to q,
-                    "tracks" to parseTracks(json?.optJSONObject("tracks")?.optJSONArray("items"), wrapped = false),
-                    "artists" to parseArtists(json?.optJSONObject("artists")?.optJSONArray("items")),
-                    "albums" to parseAlbums(json?.optJSONObject("albums")?.optJSONArray("items")),
-                    "playlists" to parsePlaylists(json?.optJSONObject("playlists")?.optJSONArray("items")),
+                    "tracks" to parseTracks(json.optJSONObject("tracks")?.optJSONArray("items"), wrapped = false),
+                    "artists" to parseArtists(json.optJSONObject("artists")?.optJSONArray("items")),
+                    "albums" to parseAlbums(json.optJSONObject("albums")?.optJSONArray("items")),
+                    "playlists" to parsePlaylists(json.optJSONObject("playlists")?.optJSONArray("items")),
                 )
                 mainHandler.post { onResult(payload) }
             } catch (e: Exception) {
@@ -314,26 +322,24 @@ class SpotifyAccount(private val context: Context) {
     /** Loads shuffle, repeat, active device, volume, and Liked status for the currently playing Spotify track. */
     fun fetchPlaybackState(onResult: (Map<String, Any?>) -> Unit) {
         if (!connected) return
-        controlPool.execute {
+        libraryPool.execute {
             try {
-                val pb = apiGet("/v1/me/player") ?: return@execute
+                val pb = apiGetRaw("/v1/me/player", emptyOnNoContent = true)?.let(::JSONObject) ?: return@execute
                 val item = pb.optJSONObject("item")
                 val trackId = item?.optString("id").orEmpty()
                 val device = pb.optJSONObject("device")
-                var liked = false
-                if (trackId.isNotBlank()) {
-                    val savedArr = runCatching { apiGetArray("/v1/me/tracks/contains?ids=$trackId") }.getOrNull()
-                    liked = savedArr?.optBoolean(0, false) ?: false
-                }
+                val liked = if (trackId.isBlank()) false else runCatching {
+                    apiGetArray(SpotifyLibrary.containsTracks(listOf(trackId)))?.getBoolean(0)
+                }.getOrNull()
                 val out = linkedMapOf<String, Any?>(
                     "shuffle" to pb.optBoolean("shuffle_state", false),
                     "repeat" to pb.optString("repeat_state", "off").ifBlank { "off" },
-                    "liked" to liked,
                     "trackId" to trackId,
                     "deviceId" to device?.optString("id").orEmpty(),
                     "deviceName" to device?.optString("name").orEmpty(),
                     "volume" to (device?.optInt("volume_percent", -1) ?: -1),
                 )
+                if (liked != null) out["liked"] = liked
                 mainHandler.post { onResult(out) }
             } catch (e: Exception) {
                 Log.w(TAG, "Spotify playback state failed", e)
@@ -433,29 +439,24 @@ class SpotifyAccount(private val context: Context) {
         }
     }
 
-    fun setTrackLiked(trackId: String, like: Boolean, onDone: (Boolean) -> Unit) {
-        if (!connected || trackId.isBlank()) {
-            onDone(false)
-            return
-        }
-        controlPool.execute {
-            val enc = URLEncoder.encode(trackId, "UTF-8")
-            val code = apiRequest(if (like) "PUT" else "DELETE", "/v1/me/tracks?ids=$enc", null)
+    private fun setSaved(kind: String, id: String, save: Boolean, onDone: (Boolean) -> Unit) {
+        if (!connected || id.isBlank()) { onDone(false); return }
+        libraryPool.execute {
+            val code = apiRequest(if (save) "PUT" else "DELETE", SpotifyLibrary.change(kind, id), null)
             mainHandler.post { onDone(code in 200..299) }
         }
     }
+
+    fun setTrackLiked(trackId: String, like: Boolean, onDone: (Boolean) -> Unit) =
+        setSaved("track", trackId, like, onDone)
 
     /** Creates a new playlist under the signed-in Spotify account and returns its metadata. */
     fun createPlaylist(name: String, description: String = "", isPublic: Boolean = false, onResult: (Boolean, Map<String, Any?>?) -> Unit) {
         val clean = name.trim()
         if (!connected || clean.isEmpty()) { onResult(false, null); return }
         controlPool.execute {
-            val uid = prefs.getString(K_USER_ID, "").orEmpty().ifBlank {
-                runCatching { apiGet("/v1/me")?.optString("id").orEmpty() }.getOrDefault("")
-            }
             val body = JSONObject().put("name", clean).put("description", description.trim()).put("public", isPublic).toString()
-            val path = if (uid.isNotBlank()) "/v1/users/$uid/playlists" else "/v1/me/playlists"
-            val created = runCatching { apiRequestJson("POST", path, body) }.getOrNull()
+            val created = runCatching { apiRequestJson("POST", "/v1/me/playlists", body) }.getOrNull()
             val plMap = created?.takeIf { it.optString("uri").isNotBlank() }?.let {
                 parsePlaylists(JSONArray().put(it)).firstOrNull()
             }
@@ -476,55 +477,36 @@ class SpotifyAccount(private val context: Context) {
     }
 
     /** Follows or unfollows any playlist in Your Library. */
-    fun setPlaylistFollowed(playlistId: String, follow: Boolean, onDone: (Boolean) -> Unit) {
-        if (!connected || playlistId.isBlank()) { onDone(false); return }
-        controlPool.execute {
-            val code = runCatching { apiRequest(if (follow) "PUT" else "DELETE", "/v1/playlists/$playlistId/followers", null) }.getOrDefault(0)
-            mainHandler.post { onDone(code in 200..299) }
-        }
-    }
+    fun setPlaylistFollowed(playlistId: String, follow: Boolean, onDone: (Boolean) -> Unit) =
+        setSaved("playlist", playlistId, follow, onDone)
 
-    /** Appends a track URI to a playlist (supports Feb 2026 `/items` and legacy `/tracks`). */
+    /** Appends a track URI to a playlist. */
     fun addToPlaylist(playlistId: String, trackUri: String, onDone: (Boolean) -> Unit) {
         if (!connected || playlistId.isBlank() || !trackUri.startsWith("spotify:track:")) { onDone(false); return }
         controlPool.execute {
             val body = JSONObject().put("uris", JSONArray().put(trackUri)).toString()
-            val code1 = runCatching { apiRequest("POST", "/v1/playlists/$playlistId/items", body) }.getOrDefault(0)
-            val code = if (code1 in 200..299) code1 else runCatching { apiRequest("POST", "/v1/playlists/$playlistId/tracks", body) }.getOrDefault(0)
+            val code = apiRequest("POST", "/v1/playlists/$playlistId/items", body)
             mainHandler.post { onDone(code in 200..299) }
         }
     }
 
-    /** Removes a track URI from a playlist (supports Feb 2026 `/items` and legacy `/tracks`). */
+    /** Removes a track URI from a playlist. */
     fun removeFromPlaylist(playlistId: String, trackUri: String, onDone: (Boolean) -> Unit) {
         if (!connected || playlistId.isBlank() || !trackUri.startsWith("spotify:track:")) { onDone(false); return }
         controlPool.execute {
-            val body = JSONObject().put("tracks", JSONArray().put(JSONObject().put("uri", trackUri))).toString()
-            val code1 = runCatching { apiRequest("DELETE", "/v1/playlists/$playlistId/items", body) }.getOrDefault(0)
-            val code = if (code1 in 200..299) code1 else runCatching { apiRequest("DELETE", "/v1/playlists/$playlistId/tracks", body) }.getOrDefault(0)
+            val body = SpotifyLibrary.removeItem(trackUri)
+            val code = apiRequest("DELETE", "/v1/playlists/$playlistId/items", body)
             mainHandler.post { onDone(code in 200..299) }
         }
     }
 
     /** Saves or removes an album in Your Library. */
-    fun setAlbumSaved(albumId: String, save: Boolean, onDone: (Boolean) -> Unit) {
-        if (!connected || albumId.isBlank()) { onDone(false); return }
-        controlPool.execute {
-            val enc = URLEncoder.encode(albumId, "UTF-8")
-            val code = runCatching { apiRequest(if (save) "PUT" else "DELETE", "/v1/me/albums?ids=$enc", null) }.getOrDefault(0)
-            mainHandler.post { onDone(code in 200..299) }
-        }
-    }
+    fun setAlbumSaved(albumId: String, save: Boolean, onDone: (Boolean) -> Unit) =
+        setSaved("album", albumId, save, onDone)
 
     /** Follows or unfollows an artist. */
-    fun setArtistFollowed(artistId: String, follow: Boolean, onDone: (Boolean) -> Unit) {
-        if (!connected || artistId.isBlank()) { onDone(false); return }
-        controlPool.execute {
-            val enc = URLEncoder.encode(artistId, "UTF-8")
-            val code = runCatching { apiRequest(if (follow) "PUT" else "DELETE", "/v1/me/following?type=artist&ids=$enc", null) }.getOrDefault(0)
-            mainHandler.post { onDone(code in 200..299) }
-        }
-    }
+    fun setArtistFollowed(artistId: String, follow: Boolean, onDone: (Boolean) -> Unit) =
+        setSaved("artist", artistId, follow, onDone)
 
     /**
      * Opens a playlist, album, artist (with albums & genres), or Liked Songs collection inside Afterglow.
@@ -543,7 +525,7 @@ class SpotifyAccount(private val context: Context) {
             return
         }
         val id = uri.substringAfterLast(':')
-        apiPool.execute {
+        browsePool.execute {
             try {
                 var albums: List<Map<String, Any?>> = emptyList()
                 var followers = -1
@@ -557,12 +539,13 @@ class SpotifyAccount(private val context: Context) {
                         val all = mutableListOf<Map<String, Any?>>()
                         var offset = 0
                         for (page in 0 until 10) {
-                            val sj = runCatching { apiGet("/v1/me/tracks?limit=50&offset=$offset") }.getOrNull() ?: break
+                            val sj = apiGet("/v1/me/tracks?limit=50&offset=$offset")
+                                ?: error("Couldn’t load Liked Songs. Try again.")
                             val batch = parseTracks(sj.optJSONArray("items"), wrapped = true)
-                            if (batch.isEmpty()) break
                             all += batch
-                            if (sj.isNull("next") || batch.size < 50) break
-                            offset += 50
+                            val count = sj.optJSONArray("items")?.length() ?: 0
+                            if (sj.isNull("next") || count == 0) break
+                            offset += count
                         }
                         all
                     }
@@ -573,14 +556,13 @@ class SpotifyAccount(private val context: Context) {
                         val all = mutableListOf<Map<String, Any?>>()
                         var offset = 0
                         for (page in 0 until 10) {
-                            val pj = runCatching { apiGet("/v1/playlists/$id/items?limit=50&offset=$offset") }.getOrNull()
-                                ?: runCatching { apiGet("/v1/playlists/$id/tracks?limit=50&offset=$offset") }.getOrNull()
-                                ?: break
+                            val pj = apiGet("/v1/playlists/$id/items?limit=50&offset=$offset")
+                                ?: error("Spotify couldn't return the songs in this playlist. Open it in Spotify to listen.")
                             val batch = parsePlaylistTracks(pj.optJSONArray("items"))
-                            if (batch.isEmpty()) break
                             all += batch
-                            if (pj.isNull("next") || batch.size < 50) break
-                            offset += 50
+                            val count = pj.optJSONArray("items")?.length() ?: 0
+                            if (pj.isNull("next") || count == 0) break
+                            offset += count
                         }
                         fMeta.get()?.let { meta ->
                             description = meta.optString("description")
@@ -593,18 +575,20 @@ class SpotifyAccount(private val context: Context) {
                         val all = mutableListOf<Map<String, Any?>>()
                         var offset = 0
                         for (page in 0 until 4) {
-                            val j = runCatching { apiGet("/v1/albums/$id/tracks?limit=50&offset=$offset") }.getOrNull() ?: break
+                            val j = apiGet("/v1/albums/$id/tracks?limit=50&offset=$offset")
+                                ?: error("Couldn’t load this album. Try again.")
                             val batch = parseAlbumTracks(j.optJSONArray("items"), name, art)
-                            if (batch.isEmpty()) break
                             all += batch
-                            if (j.isNull("next") || batch.size < 50) break
-                            offset += 50
+                            val count = j.optJSONArray("items")?.length() ?: 0
+                            if (j.isNull("next") || count == 0) break
+                            offset += count
                         }
                         all
                     }
                     else -> {
                         val fInfo = apiPool.submit<JSONObject?> { runCatching { apiGet("/v1/artists/$id") }.getOrNull() }
-                        val fTop = apiPool.submit<JSONObject?> { runCatching { apiGet("/v1/artists/$id/top-tracks") }.getOrNull() }
+                        val enc = URLEncoder.encode("artist:\"$name\"", "UTF-8")
+                        val fTracks = apiPool.submit<JSONObject?> { runCatching { apiGet("/v1/search?q=$enc&type=track&limit=10") }.getOrNull() }
                         val fAlbums = apiPool.submit<JSONObject?> { runCatching { apiGet("/v1/artists/$id/albums?include_groups=album,single&limit=20") }.getOrNull() }
                         fInfo.get()?.let { info ->
                             followers = info.optJSONObject("followers")?.optInt("total", -1) ?: -1
@@ -612,14 +596,8 @@ class SpotifyAccount(private val context: Context) {
                             if (gArr != null) genres = List(minOf(4, gArr.length())) { gArr.optString(it) }.filter { it.isNotBlank() }
                         }
                         albums = parseAlbums(fAlbums.get()?.optJSONArray("items"))
-                        val fromTop = parseTracks(fTop.get()?.optJSONArray("tracks"), wrapped = false)
-                        if (fromTop.isNotEmpty()) {
-                            fromTop
-                        } else {
-                            val enc = URLEncoder.encode(name, "UTF-8")
-                            val sj = runCatching { apiGet("/v1/search?q=$enc&type=track&limit=10") }.getOrNull()
-                            parseTracks(sj?.optJSONObject("tracks")?.optJSONArray("items"), wrapped = false)
-                        }
+                        val matches = fTracks.get()?.optJSONObject("tracks")?.optJSONArray("items")
+                        parseTracks(matches, wrapped = false).filter { it["artistId"] == id }
                     }
                 }
                 mainHandler.post {
@@ -765,7 +743,7 @@ class SpotifyAccount(private val context: Context) {
         runCatching { conn.errorStream?.use { it.readBytes() } }
     }
 
-    private fun apiGetRaw(path: String, allowRetry: Boolean = true): String? {
+    private fun apiGetRaw(path: String, allowRetry: Boolean = true, emptyOnNoContent: Boolean = false): String? {
         val token = accessToken(forceRefresh = !allowRetry) ?: return null
         val conn = (URL("https://api.spotify.com$path").openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
@@ -788,7 +766,7 @@ class SpotifyAccount(private val context: Context) {
             } else {
                 if (code == 204) {
                     drain(conn)
-                    return null
+                    return if (emptyOnNoContent) "{}" else null
                 }
                 if (code !in 200..299) {
                     drain(conn)
@@ -801,7 +779,7 @@ class SpotifyAccount(private val context: Context) {
         } finally {
             conn.disconnect()
         }
-        return if (retry) apiGetRaw(path, allowRetry = false) else null
+        return if (retry) apiGetRaw(path, allowRetry = false, emptyOnNoContent = emptyOnNoContent) else null
     }
 
     private fun apiGet(path: String): JSONObject? = apiGetRaw(path)?.let { JSONObject(it) }
@@ -848,7 +826,15 @@ class SpotifyAccount(private val context: Context) {
         }
     }
 
-    private fun apiRequest(method: String, path: String, jsonBody: String?, allowRetry: Boolean = true): Int {
+    private fun apiRequest(method: String, path: String, jsonBody: String?): Int =
+        try {
+            sendRequest(method, path, jsonBody, allowRetry = true)
+        } catch (e: java.io.IOException) {
+            Log.w(TAG, "Spotify $method request failed", e)
+            0
+        }
+
+    private fun sendRequest(method: String, path: String, jsonBody: String?, allowRetry: Boolean): Int {
         val token = accessToken(forceRefresh = !allowRetry) ?: return 401
         val conn = (URL("https://api.spotify.com$path").openConnection() as HttpURLConnection).apply {
             requestMethod = method
@@ -872,7 +858,7 @@ class SpotifyAccount(private val context: Context) {
             conn.disconnect()
         }
         if (code == 401 && allowRetry && prefs.getString(K_REFRESH, "").orEmpty().isNotBlank()) {
-            return apiRequest(method, path, jsonBody, allowRetry = false)
+            return sendRequest(method, path, jsonBody, allowRetry = false)
         }
         if (code == 401) {
             prefs.edit().remove(K_ACCESS).putLong(K_EXPIRES, 0L).apply()

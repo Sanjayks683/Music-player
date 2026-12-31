@@ -74,11 +74,25 @@ export function scoreHit(h: LrcHit, t: TrackInfo, pref: ScriptPref = 'auto'): nu
 }
 export const ACCEPT = 58;
 
+let retryAfter = 0;
 /** One question to the service. Gives up quickly so slow endpoints never freeze song transitions. */
 export async function ask<T>(path: string, params: Record<string, string>, signal?: AbortSignal, limit = 5500): Promise<{ status: number; data: T | null; /** seconds the service wants to be left alone */ rest: number }> {
-  signal?.throwIfAborted(); const c = new AbortController(), stop = () => c.abort(signal!.reason), t = setTimeout(() => c.abort(new Error('no answer')), limit); signal?.addEventListener('abort', stop);
+  signal?.throwIfAborted();
+  const remaining = Math.ceil((retryAfter - Date.now()) / 1000);
+  if (remaining > 0) return { status: 429, data: null, rest: remaining };
+  const c = new AbortController(), stop = () => c.abort(signal!.reason), t = setTimeout(() => c.abort(new Error('no answer')), limit); signal?.addEventListener('abort', stop);
   const qs = new URLSearchParams(params).toString();
-  try { const r = await fetch(`${API}/${path}${qs ? `?${qs}` : ''}`, { signal: c.signal }); return { status: r.status, data: r.ok ? ((await r.json()) as T) : null, rest: parseInt(r.headers.get('retry-after') ?? '') || 0 }; } finally { clearTimeout(t); signal?.removeEventListener('abort', stop); }
+  try {
+    const r = await fetch(`${API}/${path}${qs ? `?${qs}` : ''}`, { signal: c.signal });
+    const header = r.headers.get('retry-after')?.trim() ?? '';
+    let rest = 0;
+    if (r.status === 429 || r.status === 503) {
+      rest = /^\d+$/.test(header) ? Number(header) : Math.ceil((Date.parse(header) - Date.now()) / 1000);
+      if (!Number.isFinite(rest) || rest <= 0) rest = r.status === 429 ? 30 : 0;
+      retryAfter = Math.max(retryAfter, Date.now() + rest * 1000);
+    }
+    return { status: r.status, data: r.ok ? ((await r.json()) as T) : null, rest };
+  } finally { clearTimeout(t); signal?.removeEventListener('abort', stop); }
 }
 async function get<T>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T | null> {
   // "Online" can be wrong, "offline" is not.
@@ -87,7 +101,8 @@ async function get<T>(path: string, params: Record<string, string>, signal?: Abo
     try {
       const r = await ask<T>(path, params, signal, 3500);
       if (r.data !== null || r.status === 404) return r.data;
-      if (r.status !== 429 && r.status < 500) return null;
+      if (r.rest > 0) break;
+      if (r.status < 500) return null;
     } catch (e) { if (signal?.aborted) throw e; if (tryNo === 1) throw e; }
     await new Promise(r => setTimeout(r, 120 * 2 ** tryNo));
   }

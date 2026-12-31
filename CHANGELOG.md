@@ -2,6 +2,20 @@
 
 All notable changes to Afterglow are documented in this file.
 
+## [1.4.12] - 2026-12-31
+
+### Changed
+
+- Tap the Spotify mini-player artwork or title to open Now Playing. Seek, shuffle, repeat, volume, sleep timer, playlist, queue and device controls are available in portrait and landscape.
+- Search includes recent queries and mood shortcuts. Android Back and Escape dismiss the active dialog, minimize Now Playing or return to the previous Spotify view.
+- Spotify saves, follows and saved-track checks use library URIs. Playlist creation and item edits use the current Web API. Artist pages show matching songs from Search.
+
+### Fixed
+
+- Saving a search result keeps the playing track selected. Late responses for other collections no longer replace the open album or playlist.
+- Library refreshes update the action behind the Save and Follow buttons. Playback controls stay available while browsing requests wait for Spotify.
+- Lyric requests honor LRCLIB's Retry-After across track changes. Browser checks support offline fixtures and simulated Spotify accounts.
+
 ## [1.4.11] - 2026-12-31
 
 ### Changed
