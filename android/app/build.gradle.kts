@@ -50,8 +50,8 @@ android {
         applicationId = "app.afterglow"
         minSdk = 29
         targetSdk = 35
-        versionCode = 13
-        versionName = "1.4.6"
+        versionCode = 14
+        versionName = "1.4.7"
     }
 
     signingConfigs {
