@@ -31,13 +31,14 @@
   border-radius: 40px;
   background: rgba(16,16,22,.77);
   border: 1px solid var(--line);
-  backdrop-filter: blur(20px);
-  box-shadow: 0 6px 24px #0003;
+  backdrop-filter: blur(22px) saturate(1.4);
+  box-shadow: var(--spec), 0 8px 26px #0004;
   padding: 4px;
 }
 .modechip, .pins .opt { height: 36px; font-size: 13px; padding-inline: 14px; font-weight: 580; }
-.modechip { flex: none; display: inline-flex; gap: 8px; align-items: center; border-radius: 32px; }
-.modechip .dot { width: 7px; height: 7px; border-radius: 50%; background: #ffffff60; }
+.modechip { flex: none; display: inline-flex; gap: 8px; align-items: center; border-radius: 32px; transition: transform .22s var(--spring), background .18s, color .18s; }
+.modechip:active { transform: scale(.92); }
+.modechip .dot { width: 7px; height: 7px; border-radius: 50%; background: #ffffff60; transition: background .22s, box-shadow .22s; }
 .modechip.on { background: var(--accent-soft); color: var(--tint); }
 .modechip.on .dot { background: currentColor; box-shadow: 0 0 10px currentColor; }
 .pins { display: flex; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
@@ -54,6 +55,7 @@
   left: 50%;
   transform: translateX(-50%);
   gap: 2px;
+  transition: bottom .3s var(--ease);
 }
 .effects .btn { background: none; box-shadow: none; }
 .effects .styles { font-size: 14px; font-weight: 660; padding: 0 17px; background: #ffffff12; }
@@ -73,8 +75,10 @@
   padding: 6px;
   flex-wrap: wrap;
   justify-content: center;
+  box-shadow: var(--spec), 0 16px 40px #0008;
 }
 .covers.open .opts { display: flex; }
+.chrome.app.has-story { --deck-height: 186px; }
 .dock {
   position: absolute;
   bottom: var(--bottom);
@@ -90,11 +94,17 @@
   border: 1px solid var(--line);
   border-radius: 30px;
   background: radial-gradient(ellipse 70% 165% at 0% 0%,var(--accent-soft),transparent 72%), #101016df;
-  backdrop-filter: blur(30px) saturate(1.4);
-  box-shadow: 0 24px 50px #0006, inset 0 1px 0 #ffffff0d;
+  backdrop-filter: blur(32px) saturate(1.45);
+  box-shadow: var(--spec), 0 26px 56px #0008;
   transform: translate(-50%,24px);
-  transition: transform .42s var(--ease);
+  transition: transform .42s var(--ease), height .3s var(--ease);
 }
+.chrome.app.has-story .dock {
+  grid-template-areas: "story story story" "song transport lyrics" "seek seek seek";
+  padding-top: 12px;
+  gap: 6px 16px;
+}
+.dock .storyboard { grid-area: story; width: 100%; max-width: none; }
 .on .dock { transform: translate(-50%,0); }
 .track-info { grid-area: song; gap: 18px; min-width: 0; }
 .names { min-width: 0; }
@@ -179,12 +189,14 @@
 }
 @media (max-width: 780px) {
   .chrome.app { --deck-height: 196px; --bottom: max(14px,env(safe-area-inset-bottom)); --pad: 14px; }
+  .chrome.app.has-story { --deck-height: 228px; }
   .topbar { top: calc(var(--nt) + 16px); grid-template-columns: 1fr auto; gap: 12px; }
   .presets { grid-row: 2; grid-column: 1 / -1; }
   .brand { font-size: 20px; gap: 9px; }
   .beat-meter { height: 26px; gap: 2px; }
   .beat-meter i { width: 3px; }
   .dock { grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "song lyrics" "seek seek" "transport transport"; gap: 1px 6px; padding: 15px 14px 10px; border-radius: 24px; }
+  .chrome.app.has-story .dock { grid-template-areas: "story story" "song lyrics" "seek seek" "transport transport"; gap: 4px 6px; }
   .dock .artist { font-size: 13px; }
   .dock .title { font-size: 17px; }
   .jacket { height: 48px; }
@@ -203,18 +215,18 @@
   .brand { font-size: 17px; gap: 6px; }
 }
 @media (max-height: 510px) and (min-width: 560px) {
-  .chrome.app { --deck-height: 108px; --bottom: 10px; --pad: 12px; }
+  .chrome.app, .chrome.app.has-story { --deck-height: 108px; --bottom: 10px; --pad: 12px; }
   .topbar { top: calc(var(--nt) + 10px); display: flex; justify-content: space-between; }
-  .brand, .jacket, .pins { display: none; }
+  .brand, .jacket, .pins, .dock .storyboard { display: none; }
   .effects { bottom: auto; top: calc(var(--nt) + 10px); left: 43%; padding: 0 3px; }
   .covers .opts { top: calc(100% + 6px); bottom: auto; max-width: 80vw; }
-  .dock { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); grid-template-areas: "song transport lyrics" "seek seek seek"; padding: 6px 12px; gap: 0; }
+  .dock, .chrome.app.has-story .dock { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); grid-template-areas: "song transport lyrics" "seek seek seek"; padding: 6px 12px; gap: 0; }
   .transport .btn:not(.big), .lyric-tools .btn, .effects .btn { min-width: 38px; height: 40px; }
   .transport .big { min-width: 48px; height: 48px; }
   .rail { height: 38px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .vinyl { animation: none; }
-  .beat-meter i, .dock { transition: none; }
+  .beat-meter i, .dock, .effects { transition: none; }
 }
 .still .dock, .still .beat-meter i { transition: none; }
