@@ -26,7 +26,44 @@ for (const el of area) {
 window.__back = () => { if (sheet) { sheet.close(); return true; } if (chrome.open) { chrome.hide(); return true; } return false; };
 const key = (k: string) => { if (k === 'left') chrome.step(-1); else if (k === 'right') chrome.step(1); };
 (window as unknown as { __key: (k: string) => void }).__key = key;
-addEventListener('keydown', e => { if ((e.target as HTMLElement).matches('input,textarea')) return; if (e.key === ' ' && !(e.target as HTMLElement).closest('button')) { e.preventDefault(); player.send('toggle'); } else if (e.key === 'ArrowLeft') key('left'); else if (e.key === 'ArrowRight') key('right'); else if (e.key === 'Escape') window.__back!(); });
+let lastVol = 0.6;
+addEventListener('keydown', e => {
+  const el = e.target as HTMLElement | null;
+  if (el?.matches('input,textarea,select,[contenteditable]')) return;
+  if (e.key === 'Escape') { window.__back!(); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === ' ' && !el?.closest('button')) { e.preventDefault(); player.send('toggle'); return; }
+  if (sheet) return;
+  if (e.key === 'ArrowLeft') { e.shiftKey ? player.send('skip', { by: -10 }) : key('left'); return; }
+  if (e.key === 'ArrowRight') { e.shiftKey ? player.send('skip', { by: 10 }) : key('right'); return; }
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    const cur = player.media?.volume ?? lastVol;
+    const next = Math.max(0, Math.min(1, cur + (e.key === 'ArrowUp' ? 0.05 : -0.05)));
+    if (next > 0) lastVol = next;
+    player.send('volume', { v: next });
+    chrome.toast(`Volume ${Math.round(next * 100)}%`);
+    return;
+  }
+  const k = e.key.toLowerCase();
+  if (k === 'm') {
+    const cur = player.media?.volume ?? 0;
+    const next = cur > 0 ? 0 : Math.max(0.2, lastVol || 0.6);
+    if (cur > 0) lastVol = cur;
+    player.send('volume', { v: next });
+    chrome.toast(next === 0 ? 'Muted' : `Volume ${Math.round(next * 100)}%`);
+  } else if (k === 'f' && document.fullscreenEnabled) {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    else void document.documentElement.requestFullscreen().catch(() => {});
+  } else if (k === 's') open(new SpotifySheet(player, closed, msg => chrome.toast(msg)));
+  else if (k === 'g') open(new Gallery(player, closed));
+  else if (k === 'l' && mode === 'app') words();
+  else if (k === 't') {
+    const next = store.s.rotate === 'song' ? 'off' : 'song';
+    store.set({ rotate: next });
+    chrome.toast(next === 'song' ? 'Smart shuffle on' : 'Manual style locked');
+  }
+});
 document.addEventListener('visibilitychange', () => { document.hidden ? stage.pause() : sheet instanceof Gallery || stage.run(); });
 // A list another app shared waits on its page for a tap.
 if (mode === 'app') player.offline.addEventListener('brought', () => { if (!document.querySelector('.saved')) open(new SettingsSheet(player, { gallery: () => open(new Gallery(player, closed)), close: closed }), 'saved'); });
