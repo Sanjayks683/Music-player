@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { sectionEnergyAt, signatureOf, transitionKeyframes } from '../src/core/signature';
+import { DEFAULT_COLORS } from '../src/core/color';
+import { sectionEnergyAt, shiftPalette, signatureOf, transitionKeyframes } from '../src/core/signature';
 import { buildSong } from '../src/core/timing';
 
 it('generates deterministic, unique animation DNA per song', () => {
@@ -37,4 +38,8 @@ it('generates deterministic, unique animation DNA per song', () => {
   expect(kf.enter.length).toBe(2);
   expect(kf.leave.length).toBe(2);
   expect(kf.ms).toBeGreaterThanOrEqual(280);
+  const shifted = shiftPalette(DEFAULT_COLORS, 12);
+  expect(shifted.accent).toMatch(/^#[0-9a-f]{6}$/i);
+  expect(shifted.accent).not.toBe(DEFAULT_COLORS.accent);
+  expect(shiftPalette(DEFAULT_COLORS, 0)).toBe(DEFAULT_COLORS);
 });

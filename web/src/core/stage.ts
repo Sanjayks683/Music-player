@@ -9,7 +9,7 @@ import { cursorAt } from './timing';
 import { LightPen } from '../pen/index';
 import { Titles, type TitleInfo } from '../titles/index';
 import { createScenery, type Gesture, type SceneryInstance } from '../scenery/index';
-import { signatureOf, transitionKeyframes } from './signature';
+import { sectionEnergyAt, shiftPalette, signatureOf, transitionKeyframes } from './signature';
 import { WordFX } from './wordfx';
 import type { Colors, CoverInstance, Env, Frame, Pointer, RimInstance, Song, ThemeInstance } from './types';
 
@@ -67,22 +67,24 @@ const ROOM: Record<string, 'step' | 'fade'> = { wall: 'step', money: 'step', not
 export class Stage {
   readonly env: Env; readonly clock = new SongClock(); readonly beats = new BeatTracker();
   readonly pointer: Pointer = { x: 0, y: 0, down: false, power: 0 };
-  song: Song | null = null; offset = 0; coverDim = 0.62; fps = 0; quality: Quality = 'auto'; themeId = ''; coverId = '';
+  song: Song | null = null; offset = 0; coverDim = 0.62; fps = 0; quality: Quality = 'auto'; themeId = ''; coverId = ''; cameraOn = true;
   /** Called after each drawn frame. */
   onFrame?: (f: Frame) => void;
-  private bg = layer(0); private auraL = document.createElement('div'); private coverL = layer(1); private sceneL = layer(2); private lyricL = layer(3); private fxL = layer(4); private titleL = layer(5); private rimL = layer(6); private penL = layer(7);
+  private camL = layer(0); private bg = layer(0); private auraL = document.createElement('div'); private coverL = layer(1); private sceneL = layer(2); private lyricL = layer(3); private fxL = layer(4); private titleL = layer(5); private rimL = layer(6); private penL = layer(7);
   private theme: ThemeInstance | null = null; private themeHost: HTMLElement | null = null; private cover: CoverInstance | null = null; private rim: RimInstance | null = null; private scene: SceneryInstance | null = null; private wordFx: WordFX; private posed = false; readonly titles: Titles; readonly pen: LightPen; /** Opening titles on or off. */ titlesOn = false; penOn = false; private depthOn = false; private lean = { gx: 0, gy: 0, bx: 0, by: 0, set: false }; private leaning = false; private veil = 1; private shiftX = 0; private shiftY = 0;
   private leaving: { i: ThemeInstance; h: HTMLElement; anim?: Animation; timer?: number } | null = null;
   private pendingTheme: { i: ThemeInstance; h: HTMLElement; tok: number } | null = null;
-  private auraKey = ''; private lastBeat: Frame['beat'] | null = null;
+  private auraKey = ''; private lastBeat: Frame['beat'] | null = null; private baseColors: Colors = { ...DEFAULT_COLORS }; private camScale = 1; private camLast = '';
   private img: ImageBitmap | null = null; private raf = 0; private last = 0; private start = 0; private prevT = 0; private jumped = true; private themeJumped = false; private slow = 0; private calm = 20; private adapt = 1; private ro: ResizeObserver; private tok = 0; private ctok = 0; private idle = 0;
 
   constructor(readonly root: HTMLElement, init: Partial<Env> = {}) {
     if (getComputedStyle(root).position === 'static') root.style.position = 'relative'; root.style.overflow = 'hidden';
     this.auraL.style.cssText = 'position:absolute;inset:-18%;pointer-events:none;opacity:0;transform:translate3d(0,0,0);backface-visibility:hidden;transition:opacity 1.1s ease';
     this.bg.append(this.auraL);
-    root.append(this.bg, this.coverL, this.sceneL, this.lyricL, this.fxL, this.titleL, this.rimL, this.penL);
+    this.camL.append(this.bg, this.coverL, this.sceneL, this.lyricL, this.fxL, this.titleL);
+    root.append(this.camL, this.rimL, this.penL);
     this.env = { w: root.clientWidth || 1, h: root.clientHeight || 1, dpr: 1, colors: { ...DEFAULT_COLORS }, font: FONTS[0], scale: 1, reduceMotion: false, preview: false, opts: {}, rim: { on: false, thickness: 0.5, glow: 0.8, gradient: 2, mode: 'sync' }, notch: null, tilt: { x: 0, y: 0 }, ...init };
+    this.baseColors = { ...this.env.colors };
     this.wordFx = new WordFX(this.fxL, this.env); this.titles = new Titles(this.titleL, this.env); this.pen = new LightPen(this.penL, root, this.env, () => this.penOn && !this.env.preview); this.fxL.style.pointerEvents = this.titleL.style.pointerEvents = this.penL.style.pointerEvents = 'none';
     this.sizeDpr(); this.ro = new ResizeObserver(() => { const w = root.clientWidth, h = root.clientHeight; if (w && h && (w !== this.env.w || h !== this.env.h)) { this.env.w = w; this.env.h = h; this.sizeDpr(); this.restyle(); } }); this.ro.observe(root);
     const move = (e: PointerEvent, down: boolean) => { const r = root.getBoundingClientRect(); this.pointer.x = e.clientX - r.left; this.pointer.y = e.clientY - r.top; this.pointer.down = down; };
@@ -99,7 +101,11 @@ export class Stage {
   }
   setQuality(q: Quality) { this.quality = q; this.adapt = 1; this.sizeDpr(); this.restyle(); }
   restyle() { clearShapes(); this.place(); this.theme?.restyle(); this.scene?.restyle(); this.wordFx.resize(); this.cover?.restyle(); this.rim?.restyle(); this.titles.restyle(); this.pen.restyle(); this.jumped = true; }
-  setColors(c: Colors) { this.env.colors = c; this.auraKey = ''; this.updateAura(); this.restyle(); }
+  private applyPalette() {
+    const sig = this.env.sig;
+    this.env.colors = !this.env.preview && sig ? shiftPalette(this.baseColors, sig.hueShift) : this.baseColors;
+  }
+  setColors(c: Colors) { this.baseColors = c; this.applyPalette(); this.auraKey = ''; this.updateAura(); this.restyle(); }
   setNotch(n: Env['notch']) { const o = this.env.notch; if (o === n || (o && n && o.x === n.x && o.y === n.y && o.w === n.w && o.h === n.h)) return; this.env.notch = n; this.restyle(); }
   setBackground(css: string) { this.bg.style.background = css; }
   private updateAura() {
@@ -119,7 +125,8 @@ export class Stage {
   /** The song and the style's copy of it always change together, once its fonts are ready. null clears at once. */
   async setSong(s: Song | null) {
     this.want = s; if (s) { await loadFontsFor(s, this.env.font); if (this.want !== s) return; clearShapes(); }
-    this.song = s; this.env.sig = signatureOf(s); this.updateAura();
+    this.song = s; this.env.sig = signatureOf(s); this.applyPalette(); this.auraKey = ''; this.updateAura();
+    this.pen.setSong(s ? `${s.title}|${s.artist}` : '');
     this.lyricL.lang = s?.lang || ''; this.theme?.setSong(s); this.scene?.setSong(s); this.wordFx.setSong(s); this.titles.setSong(s); this.jumped = true;
   }
   async setFont(f: Env['font']) { const k = ++this.ftok; await loadFontsFor(this.song, f); if (k !== this.ftok) return; this.env.font = f; this.restyle(); }
@@ -293,6 +300,16 @@ export class Stage {
     if (this.resting) this.rest += dt; const awake = !this.resting || this.rest < 1.2;
     if (awake) {
       const sig = this.env.sig;
+      if (this.cameraOn && !this.env.preview && !this.env.reduceMotion && !this.resting && !this.lifted && f.playing) {
+        const secE = sectionEnergyAt(this.song, t);
+        const punch = sig?.pulseStyle === 'staccato' ? 0.022 : sig?.pulseStyle === 'snappy' ? 0.017 : sig?.pulseStyle === 'elastic' ? 0.013 : 0.008;
+        const target = 1 + beat.pulse * punch * secE;
+        this.camScale = approach(this.camScale, target, dt, beat.pulse > 0.35 ? 0.035 : 0.14);
+        const ct = this.camScale > 1.0008 ? `scale(${this.camScale.toFixed(4)}) translate3d(0,0,0)` : 'translate3d(0,0,0)';
+        if (ct !== this.camLast) { this.camLast = ct; this.camL.style.transform = ct; }
+      } else if (this.camLast !== 'translate3d(0,0,0)') {
+        this.camScale = 1; this.camLast = 'translate3d(0,0,0)'; this.camL.style.transform = this.camLast;
+      }
       if (sig && !this.env.preview) {
         const op = this.resting ? 0 : (this.themeId ? sig.auraOpacity * (0.85 + beat.pulse * 0.25) : sig.auraOpacity * 0.65);
         this.auraL.style.opacity = op.toFixed(3);

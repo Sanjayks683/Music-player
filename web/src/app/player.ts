@@ -17,10 +17,12 @@ import {
   makeSource,
   type Media,
   type Perms,
+  type RemoteState,
   type SpotifyAccountState,
   type SpotifyCollection,
   type SpotifyDevice,
   type SpotifyHome,
+  type SpotifyMutation,
   type SpotifyPlaybackState,
   type SpotifyQueueState,
   type SpotifyResults,
@@ -40,12 +42,14 @@ export class Player extends EventTarget {
   spotifyQueue: SpotifyQueueState | null = null;
   spotifyDevices: SpotifyDevice[] = [];
   spotifyCollection: SpotifyCollection | null = null;
+  lastMutation: SpotifyMutation | null = null;
+  remoteState: RemoteState = { running: false, url: '', pin: '' };
   recents: RecentTrack[] = loadRecents();
   private trackId = ''; private album = ''; private triedAt = 0; private artId = ''; private ctl?: AbortController; private lookedUpWith = 0;
   private selection = 0;
   private artwork = 0;
   /** Smart shuffle timeline for this song; null while the person's manual pick rules. */
-  smartPlan: SmartTimeline | null = null; private onStage = ''; reason = ''; private prefetched = '';
+  smartPlan: SmartTimeline | null = null; private onStage = ''; reason = ''; private prefetched = ''; private lastRemoteLine = '';
   /** What each line means, in the person's language. */
   readonly gloss = new Gloss(this);
   /** Lyrics saved ahead of time. */
@@ -59,7 +63,20 @@ export class Player extends EventTarget {
 
   start() {
     this.apply(store.s, null);
-    let last = 0; this.stage.onFrame = f => { this.onTick?.(f); if (f.now - last > 0.2 || f.seeked) { last = f.now; this.direct(f.t); } };
+    let last = 0; this.stage.onFrame = f => {
+      this.onTick?.(f);
+      if (f.now - last > 0.2 || f.seeked) {
+        last = f.now;
+        this.direct(f.t);
+        if (this.remoteState.running) {
+          const line = this.song && f.cur.line >= 0 ? this.song.lines[f.cur.line]?.text ?? '' : '';
+          if (line !== this.lastRemoteLine) {
+            this.lastRemoteLine = line;
+            this.send('remoteSync', { line, theme: this.themeNow, smart: store.s.rotate === 'song' });
+          }
+        }
+      }
+    };
     this.source.start({
       media: m => void this.onMedia(m), spectrum: b => this.stage.beats.feed(b), perms: p => { this.perms = p; this.say(); }, battery: b => { this.battery = b; this.say(); }, library: t => { this.library = t; this.say('library'); }, notch: n => { this.stage.setNotch(n); const r = document.documentElement.style; r.setProperty('--nt', n && n.y < 4 && n.w > n.h ? n.h + 'px' : '0px'); r.setProperty('--nl', n && n.x < 4 && n.h > n.w ? n.w + 'px' : '0px'); },
       translated: t => this.gloss.answer(t), translator: t => this.gloss.tongues(t), queue: q => this.offline.queue(q.tracks), shared: s => this.offline.shared(s.text, s.name),
@@ -84,6 +101,12 @@ export class Player extends EventTarget {
       spotifyQueue: q => { if (!this.spotifyState.connected) return; this.spotifyQueue = q; this.say('spotifyQueue'); },
       spotifyDevices: d => { if (!this.spotifyState.connected) return; this.spotifyDevices = d.devices ?? []; this.say('spotifyDevices'); },
       spotifyCollection: col => { if (!this.spotifyState.connected) return; this.spotifyCollection = col; this.say('spotifyCollection'); },
+      spotifyMutated: m => { if (!this.spotifyState.connected) return; this.lastMutation = m; this.say('spotifyMutated'); },
+      remoteState: st => { this.remoteState = st; this.lastRemoteLine = ''; this.say('remoteState'); },
+      remoteCmd: c => {
+        if (c.cmd === 'theme' && c.theme) store.set({ theme: c.theme, rotate: 'off', lyricsOn: true });
+        else if (c.cmd === 'rotate' && (c.mode === 'song' || c.mode === 'off')) store.set({ rotate: c.mode });
+      },
       visible: on => { this.offline.visible(on); if (on) store.reload(); on ? this.stage.run() : this.stage.pause(); this.say(); },
     });
     this.stage.run();
@@ -103,7 +126,7 @@ export class Player extends EventTarget {
     this.smartPlan = null; this.reason = ''; this.prefetched = '';
     if (!s || !s.lines.length || store.s.rotate !== 'song') return;
     const pal = this.img ? this.colors : null;
-    this.smartPlan = planSmartTimeline(s, read(s), pal, loadRecentThemes());
+    this.smartPlan = planSmartTimeline(s, read(s), pal, loadRecentThemes(), new Set(store.s.excludedThemes));
     recordRecentThemes(this.smartPlan.slots.map(x => x.theme));
     const first = this.smartPlan.slots[0]?.theme;
     const second = this.smartPlan.slots[1]?.theme;
@@ -285,8 +308,8 @@ export class Player extends EventTarget {
     if (has('latency', 'lightDelay')) this.syncBeatDelay();
     // Picking a style by hand wins until the next song.
     if (ch?.has('theme')) { this.smartPlan = null; this.reason = ''; this.prefetched = ''; }
-    if (ch?.has('rotate')) this.plan(this.song);
-    if (has('theme', 'lyricsOn', 'rotate')) this.direct(); if (has('scenery')) st.setScenery(s.scenery); if (has('titles')) st.titlesOn = s.titles; if (has('pen')) st.penOn = s.pen; if (has('depth')) st.setDepth(s.depth);
+    if (ch?.has('rotate') || ch?.has('excludedThemes')) this.plan(this.song);
+    if (has('theme', 'lyricsOn', 'rotate', 'excludedThemes')) this.direct(); if (has('scenery')) st.setScenery(s.scenery); if (has('titles')) st.titlesOn = s.titles; if (has('pen')) st.penOn = s.pen; if (has('saveDoodles')) st.pen.saveOn = s.saveDoodles; if (has('camera')) st.cameraOn = s.camera; if (has('depth')) st.setDepth(s.depth);
     if (has('cover')) st.setCoverStyle(s.cover).catch(console.error);
     if (has('rim')) void st.setRim(s.rim); if (has('matchCover', 'text', 'accent', 'bright', 'rimOverride', 'rimA', 'rimB')) this.recolor();
     if (has('native')) this.send('config', s.native); if (has('keepAwake')) this.send('keepAwake', { on: s.keepAwake }); if (has('brightness')) this.send('brightness', { v: s.brightness }); if (has('orientation')) this.send('orientation', { mode: s.orientation });

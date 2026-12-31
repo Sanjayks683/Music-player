@@ -346,14 +346,17 @@ function localPaceOf(song: Song, from: number, to: number, fallback: number): nu
  *   so every theme in the catalog gets fair, smart rotation.
  * - Switches happen ONLY on line starts (section breaks, pauses, strong lyric shifts, or every ~14–18 s).
  */
-export function planSmartTimeline(song: Song, r: Reading, colors?: Colors | null, recent?: Map<string, number>): SmartTimeline {
+export function planSmartTimeline(song: Song, r: Reading, colors?: Colors | null, recent?: Map<string, number>, userExcluded?: Set<string>): SmartTimeline {
   const L = song.lines;
   const dur = Math.max(song.duration || (L.length ? L[L.length - 1].end : 180), 30);
   const summary = `${WORLD_LABEL[r.world]} · ${r.energy > 0.55 ? 'high energy' : r.energy < 0.32 ? 'calm' : 'mid energy'}`;
   const pick = rng(r.seed ^ 0x9e3779b9);
+  // Keep at least 3 themes eligible even if a user excludes almost the whole catalog.
+  const baseExclude = userExcluded && ALL_IDS.length - userExcluded.size >= 3 ? new Set(userExcluded) : new Set<string>();
+  const activePoolSize = Math.max(3, ALL_IDS.length - baseExclude.size);
 
   if (!L.length || song.sync === 'title') {
-    const top = scoreThemes(r, { colors, recent, jitter: pick, jitterAmp: 0.45 })[0] ?? { id: ALL_IDS[0], reason: summary };
+    const top = scoreThemes(r, { colors, recent, exclude: baseExclude, jitter: pick, jitterAmp: 0.45 })[0] ?? { id: ALL_IDS[0], reason: summary };
     return { slots: [{ start: 0, end: dur, theme: top.id, reason: top.reason }], summary };
   }
 
@@ -366,7 +369,7 @@ export function planSmartTimeline(song: Song, r: Reading, colors?: Colors | null
     const energy = lineMoods.length ? lineMoods.reduce((a, m) => a + m.energy, 0) / lineMoods.length : r.energy;
     const valence = lineMoods.length ? lineMoods.reduce((a, m) => a + m.valence, 0) / lineMoods.length : r.valence;
     const pace = localPaceOf(song, lineIdx, to, r.pace);
-    return scoreThemes(r, { section, lineMoods, motifs, energy, valence, pace, colors, localOnly: true })[0];
+    return scoreThemes(r, { section, lineMoods, motifs, energy, valence, pace, colors, exclude: baseExclude, localOnly: true })[0];
   };
 
   // Partition into musical scenes at section breaks, pauses, strong local lyric shifts, or every ~14–18 s.
@@ -390,8 +393,8 @@ export function planSmartTimeline(song: Song, r: Reading, colors?: Colors | null
     lastSec = secI;
   }
 
-  // Strict no-repeat bag across ALL 22 themes for this song.
-  const usedInSong = new Set<string>();
+  // Strict no-repeat bag across all eligible themes for this song.
+  const usedInSong = new Set<string>(baseExclude);
   const history: string[] = [];
   let prevFamily = '';
 
@@ -406,10 +409,11 @@ export function planSmartTimeline(song: Song, r: Reading, colors?: Colors | null
     const valence = lineMoods.length ? lineMoods.reduce((a, m) => a + m.valence, 0) / lineMoods.length : r.valence;
     const pace = localPaceOf(song, from, to, r.pace);
 
-    if (usedInSong.size >= ALL_IDS.length) {
-      // Only reached on very long tracks (> 22 scenes): keep the last 8 themes on cooldown.
+    if (usedInSong.size - baseExclude.size >= activePoolSize) {
+      // Only reached on very long tracks: keep the last few themes on cooldown while preserving user exclusions.
       usedInSong.clear();
-      for (const id of history.slice(-8)) usedInSong.add(id);
+      for (const id of baseExclude) usedInSong.add(id);
+      for (const id of history.slice(-Math.min(8, Math.max(1, activePoolSize - 2)))) usedInSong.add(id);
     }
 
     const ranked = scoreThemes(r, {

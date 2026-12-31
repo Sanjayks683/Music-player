@@ -3,8 +3,9 @@
  * valence, pace, and section structure into a unique visual signature so every song feels hand-directed.
  */
 import { clamp, rng } from './anim';
+import { fromHsl, hex, rgb, toHsl } from './color';
 import { read, sectionAt, type Reading, type World } from './meaning';
-import type { Song } from './types';
+import type { Colors, Song } from './types';
 
 export type Persona = 'cinematic' | 'kinetic' | 'dreamy' | 'electric' | 'poetic' | 'nocturne' | 'solar' | 'velvet';
 export type TransitionStyle = 'aperture' | 'glide-left' | 'glide-up' | 'zoom-bloom' | 'iris-drift' | 'dissolve';
@@ -225,4 +226,23 @@ export function transitionKeyframes(sig?: SongSignature): { enter: Keyframe[]; l
         ms, easing,
       };
   }
+}
+
+function shiftHex(c: string, deg: number): string {
+  if (!deg || !/^#[0-9a-f]{6}$/i.test(c)) return c;
+  const [h, s, l] = toHsl(rgb(c));
+  if (s < 0.08) return c;
+  return hex(fromHsl([h + deg, s, l]));
+}
+
+/** Subtle per-song hue harmony shift so all 22 themes inherit each song's unique colour fingerprint. */
+export function shiftPalette(c: Colors, deg: number): Colors {
+  if (!deg) return c;
+  return {
+    ...c,
+    accent: shiftHex(c.accent, deg),
+    rimA: shiftHex(c.rimA, deg * 0.85),
+    rimB: shiftHex(c.rimB, -deg * 0.7),
+    text: shiftHex(c.text, deg * 0.35),
+  };
 }
