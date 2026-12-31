@@ -38,7 +38,7 @@ export class Code implements ThemeInstance {
   private L = 0; private S = 0; private lh = 0; private x0 = 0; private maxW = 0; /** colour and strength per role */ private col = {} as Record<Role, [string, number]>; private cx = 0; private cw = 0; private bars: number[] = [];
   constructor(host: HTMLElement, private env: Env, private icons: boolean) { this.cv = makeCanvas(host); this.c = this.cv.getContext('2d')!; this.restyle(); }
   setSong(s: Song | null) { this.song = s; this.write(); }
-  restyle() { fitCanvas(this.cv, this.env); this.write(); }
+  restyle() { fitCanvas(this.cv, this.env); this.cv.style.maskImage = 'linear-gradient(transparent 2%, #000 17%)'; this.write(); }
   destroy() { this.cv.remove(); }
   private lyricFont = (z: number) => `700 ${z.toFixed(2)}px ${MONO}`;
   private codeFont = (z: number) => `400 ${z.toFixed(2)}px ${MONO}`;
@@ -125,8 +125,7 @@ export class Code implements ThemeInstance {
       if (row.guide > 1) { const end = Math.min(row.guide - 1, active - i); if (end > 0) { c.fillStyle = rgba(C.text, 0.16 * lv); c.fillRect(x0 + this.cw * 0.18, y + lh * 0.34, Math.max(1, L * 0.02), end * lh); } }
       for (const r of row.runs) if (r.t0 <= t) this.run(f, r, x0 + r.x, y, lv, li >= 0 && row.line === li);
     }
-    // Older rows dissolve at the top edge.
-    const fade = c.createLinearGradient(0, S * 0.35, 0, env.h * 0.17); fade.addColorStop(0, 'rgba(0,0,0,1)'); fade.addColorStop(0.5, 'rgba(0,0,0,.5)'); fade.addColorStop(1, 'rgba(0,0,0,0)'); c.globalCompositeOperation = 'destination-out'; c.fillStyle = fade; c.fillRect(0, 0, env.w, env.h * 0.17); c.globalCompositeOperation = 'source-over';
+    // Older rows dissolve smoothly at the top edge via GPU CSS mask (set in restyle).
     // The cursor sits where the next character goes.
     if (!now) { this.caret(f, x0, Y(0), f.seeked, 9); return; }
     const p = prog(t, now.t0, now.t1), s = now.s, rtl = !!s?.rtl; let off: number; if (now.kind === 'bars' || !s) off = now.w * p; else { const n = s.cl.length, k = Math.min(n, Math.floor(p * n + 0.0001) + (p < 1 ? 1 : 0)), e = k ? s.cl[k - 1] : null; off = e ? (rtl ? s.w - e.x : e.x + e.w) : 0; }

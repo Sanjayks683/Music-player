@@ -106,11 +106,11 @@ class Notifications implements ThemeInstance {
       const r = rows[q], k = this.card(r.i), isNew = r.i === n, front = rows[q - 1]; if (r.i <= dead) continue; let a = (1 - gone) * (isNew ? 1 : lerp(1, 0.88, clamp(this.S(t - this.card(n).enter)))) * clamp(3.2 - r.d) * (r.d > 0.01 ? lerp(1, 0.72, clamp(r.d)) : 1); if (a <= 0.004) continue; a *= smooth((r.top + r.h * 0.6) / (s * 2.2)); if (a <= 0.004) continue;
       const W = this.W, ce = 1 - clamp(r.a * 1.7) * (front ? 1 : 0), e = t - k.enter, still = env.reduceMotion;
       if (isNew) {
-        const sp = still ? 1 : spring(e, 330, 25), op = still ? smooth((e - 0.14) / 0.2) : smooth(e / 0.1), z = 0.84 + 0.16 * sp, y = r.top + (1 - sp) * s * 4.2, bp = still || env.preview ? 0 : s * 0.15 * (1 - prog(e, 0.01, 0.14)) * dpr; c.save(); c.globalAlpha = a * op; c.translate(this.x0 + W / 2, y + r.h / 2); c.scale(z * r.sc, z * r.sc); c.translate(-W / 2, -r.h / 2);
+        const sp = still ? 1 : spring(e, 330, 25), op = still ? smooth((e - 0.14) / 0.2) : smooth(e / 0.1), z = 0.84 + 0.16 * sp, y = r.top + (1 - sp) * s * 4.2; c.save(); c.globalAlpha = a * op; c.translate(this.x0 + W / 2, y + r.h / 2); c.scale(z * r.sc, z * r.sc); c.translate(-W / 2, -r.h / 2);
         const g = still ? 0 : prog(e, 0.02, 0.55); if (g > 0 && g < 1) { const d = s * 0.85 * outCubic(g); c.strokeStyle = `rgba(226,210,255,${0.5 * (1 - g) ** 1.5})`; c.lineWidth = Math.max(0.8, s * 0.05); rr(c, -d, -d, W + 2 * d, r.h + 2 * d, s * 1.15 + d); c.stroke(); }
         const lift = 0.22 * (1 - fold) + (still ? 0 : 0.78 * Math.exp(-Math.max(0, e) * 2.2));
-        if (bp > 0.5) { const m = s, w = Math.ceil((W + 2 * m) * dpr), h = Math.ceil((r.h + 2 * m) * dpr); this.rough(k, t, f, r.h, this.x0, y, lift, 1); c.filter = `blur(${(Math.ceil(bp * 2) / 2).toFixed(1)}px)`; c.drawImage(this.scratch, 0, 0, w, h, -m, -m, w / dpr, h / dpr); c.filter = 'none'; }
-        else { this.glass(c, W, r.h, this.x0, y, f.now, lift); if (t > k.done && k.form !== 'weather') this.content(c, k, t, f, a * op); else this.inside(c, k, t, f); }
+        this.glass(c, W, r.h, this.x0, y, f.now, lift);
+        if (t > k.done && k.form !== 'weather') this.content(c, k, t, f, a * op); else this.inside(c, k, t, f);
         c.restore(); continue;
       }
       const taps = r.a > 0.02 || still ? 1 : Math.min(7, 1 + Math.round((Math.abs(v) * dpr) / 2.6)), X = this.x0 + (W * (1 - r.sc)) / 2;

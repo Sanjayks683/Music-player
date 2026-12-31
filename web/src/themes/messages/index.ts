@@ -13,7 +13,7 @@ const PAD = 0.86, MARGIN = 1.1; // em: text inset, spare room around cached bubb
 
 class Messages implements ThemeInstance {
   private cv: HTMLCanvasElement; private c: CanvasRenderingContext2D; private song: Song | null = null; private items = new Map<number, Item>(); private mine: boolean[] = []; private cards: number[] = [];
-  private s = 40; private col = 800; private x0 = 0; private anchor = 600; private r = 50; private bh = 100; private fade: CanvasGradient | null = null; private scratch = new OffscreenCanvas(8, 8); private sc = this.scratch.getContext('2d')!;
+  private s = 40; private col = 800; private x0 = 0; private anchor = 600; private r = 50; private bh = 100; private scratch = new OffscreenCanvas(8, 8); private sc = this.scratch.getContext('2d')!;
   private stamp: [string, string] = ['', '']; private stampAt = -1; private ys: number[] = []; private vs: number[] = [];
   constructor(host: HTMLElement, private env: Env) { this.cv = makeCanvas(host); this.c = this.cv.getContext('2d')!; this.restyle(); }
   setSong(s: Song | null) {
@@ -30,7 +30,8 @@ class Messages implements ThemeInstance {
   restyle() {
     const { env } = this, { w, h } = env; fitCanvas(this.cv, env); this.items.clear();
     this.s = Math.min(w * 0.042, h * 0.0465) * env.scale * (env.preview ? 1.5 : 1); this.col = Math.min(w * 0.92, this.s * 22.5); this.x0 = (w - this.col) / 2; this.anchor = h * 0.745; this.bh = this.s * 2.5; this.r = this.s * 1.25;
-    const g = this.c.createLinearGradient(0, h * 0.015, 0, h * 0.145); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.35, 'rgba(0,0,0,.82)'); g.addColorStop(1, 'rgba(0,0,0,0)'); this.fade = g; this.stampAt = -1;
+    this.cv.style.maskImage = 'linear-gradient(transparent 1.5%, #000 14.5%)';
+    this.stampAt = -1;
   }
   private item(i: number): Item {
     let it = this.items.get(i); if (it) return it; const { env, s } = this, l = this.song!.lines[i], card = this.cards[i], mine = this.mine[i], maxB = Math.min(this.col * 0.85, this.col - s), cw = Math.min(this.col * 0.86, s * 17.6);
@@ -145,20 +146,18 @@ class Messages implements ThemeInstance {
     c.globalAlpha = 1;
     if (after) { const last = n + 1 >= L.length, side = last ? !this.mine[n] : this.mine[n + 1], k = env.reduceMotion ? smooth((t - after.on) / 0.3) : spring(t - after.on, 320, 24); if (k > 0) { const old = last ? 1 - 0.55 * smooth((t - after.on - 8) / 6) : 1; c.globalAlpha = 1; this.typing(c, t, k, 1 - old, side); } }
     if (before && n >= 0 && t - before.off < 0.14) this.typing(c, t, 1, clamp((t - before.off) / 0.13), this.mine[n]);
-    if (this.fade) { c.globalCompositeOperation = 'destination-out'; c.fillStyle = this.fade; c.fillRect(0, 0, env.w, env.h * 0.15); c.globalCompositeOperation = 'source-over'; }
   }
   /** The bubble being sung: rises from below, swings on its tail corner, comes into focus and sends out a ring. */
   private newest(c: Ctx, it: Item, t: number, y: number, a: number) {
-    const { env, s } = this, dpr = env.dpr, e = t - it.enter, W = this.width(it, t), x = it.mine ? this.x0 + this.col - W : this.x0, still = env.reduceMotion;
+    const { env, s } = this, e = t - it.enter, W = this.width(it, t), x = it.mine ? this.x0 + this.col - W : this.x0, still = env.reduceMotion;
     if (still) { c.save(); c.globalAlpha = a * smooth((e - 0.14) / 0.2); c.translate(x, y); this.paint(c, it, t, W, 1); c.restore(); return; }
     const sc = 0.4 + 0.6 * spring(e, 760, 45), far = Math.min(1, (s * 11) / W), dir = it.mine ? 1 : -1; let rot = dir * 8 * far * (1 - spring(e, 170, 11.7));
     // Each new word nudges the bubble a touch.
     for (const w of it.line.words) { const q = t - w.start; if (w.i && q > 0 && q < 0.9) rot += (w.i % 2 ? 1 : -1) * 0.55 * far * Math.exp(-q * 5.5) * Math.sin(q * 15); }
-    const dy = s * 1.7 * (1 - spring(e, 420, 33)), blur = it.card >= 0 ? 0.16 * (1 - prog(e, 0.02, 0.2)) : 0.15 * (1 - prog(e, 0.01, 0.13)), px = it.mine ? W - this.r : this.r, py = -Math.min(this.r, it.h / 2);
+    const dy = s * 1.7 * (1 - spring(e, 420, 33)), px = it.mine ? W - this.r : this.r, py = -Math.min(this.r, it.h / 2);
     c.save(); c.globalAlpha = a * smooth(e / 0.07); c.translate(x + px, y + dy + py); c.rotate((rot * Math.PI) / 180); c.scale(sc, sc); c.translate(-px, -py);
     this.ring(c, e - 0.03, W, it.h, it.mine, 0.62); this.ring(c, t - it.emph, W, it.h, it.mine, 0.95);
-    const bp = blur * s * dpr; if (bp > 0.5 && !env.preview) { const m = s * MARGIN, cv = this.rough(it, t, W, 1); c.filter = `blur(${(Math.ceil(bp * 2) / 2).toFixed(1)}px)`; c.drawImage(cv, 0, 0, Math.ceil((W + 2 * m) * dpr), Math.ceil((it.h + 2 * m) * dpr), -m, -it.h - m, Math.ceil((W + 2 * m) * dpr) / dpr, Math.ceil((it.h + 2 * m) * dpr) / dpr); c.filter = 'none'; }
-    else this.paint(c, it, t, W, 1);
+    this.paint(c, it, t, W, 1);
     c.restore();
   }
   /** Draws a message into the shared scratch canvas. */

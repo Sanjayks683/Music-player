@@ -13,7 +13,7 @@ interface Card { line: Line; text: LineText; p: Pay; full: number; slim: number;
 
 class MoneyTheme implements ThemeInstance {
   private cv: HTMLCanvasElement; private c: CanvasRenderingContext2D; private song: Song | null = null; private pays: Pay[] = []; private cards = new Map<number, Card>(); private cash = new Money();
-  private s = 38; private col = 800; private x0 = 0; private anchor = 780; private top = 220; private fade: CanvasGradient | null = null; private ys: number[] = []; private scratch = new OffscreenCanvas(8, 8); private sc = this.scratch.getContext('2d')!;
+  private s = 38; private col = 800; private x0 = 0; private anchor = 780; private top = 220; private ys: number[] = []; private scratch = new OffscreenCanvas(8, 8); private sc = this.scratch.getContext('2d')!;
   constructor(host: HTMLElement, private env: Env) { this.cv = makeCanvas(host); this.c = this.cv.getContext('2d')!; this.restyle(); }
   setSong(s: Song | null) {
     this.song = s; this.cards.clear(); this.pays = []; if (!s) return; const R = rng('$' + s.title + s.artist), m = this.cash;
@@ -26,7 +26,6 @@ class MoneyTheme implements ThemeInstance {
   }
   restyle() {
     const { env } = this, { w, h } = env; fitCanvas(this.cv, env); this.cards.clear(); this.s = Math.min(w * 0.0415, h * 0.0415) * env.scale * (env.preview ? 1.32 : 1); this.col = Math.min(w * 0.92, this.s * 23.5); this.x0 = (w - this.col) / 2; this.anchor = h * 0.93; this.top = env.preview ? h * 0.05 : Math.min(h * 0.075, w * 0.1) + this.s * 2.9;
-    const g = this.c.createLinearGradient(0, this.top - this.s * 0.5, 0, this.top + this.s * 2.4); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.3, 'rgba(0,0,0,.86)'); g.addColorStop(1, 'rgba(0,0,0,0)'); this.fade = g;
   }
   private card(i: number): Card {
     let k = this.cards.get(i); if (k) return k; const { s, env } = this, line = this.song!.lines[i], p = this.pays[i], W = Math.min(this.col * 0.87, s * 20), inner = W - s * (0.85 * 2 + 2.75), text = new LineText(env, line, s * 1.02, inner, { weight: 480, pitch: 1.27 });
@@ -98,7 +97,7 @@ class MoneyTheme implements ThemeInstance {
     const place = (tt: number, out: number[] | null) => { let y = this.anchor - (after ? gh * this.S(tt - after.on) : 0), i = n; if (n >= 0) { const over = this.card(n).full - (this.anchor - this.top - s); if (over > 0) y += Math.min(over, env.h * 0.06); } for (; i >= 0; i--) { if (out) out[i] = y; if (y < this.top - s) break; const k = this.card(i), adv = high(i, tt) + gap; y -= adv * this.S(tt - k.enter); if (i === n && before) y -= gh * (1 - this.S(tt - k.enter)) * clamp((before.off - before.on) / 0.3); } return { y, first: Math.max(0, i) }; };
     const now = place(t, ys), v = n > 0 ? ys[n - 1] - (() => { const o: number[] = []; place(t - dtB, o); return o[n - 1] ?? ys[n - 1]; })() : 0;
     const idle = n < 0 ? 0 : t - Math.max(L[n].end, L[n].start + 1), dim = (x: number) => 1 - 0.6 * smooth((x - 3) / 3) - 0.4 * smooth((x - 9) / 4), prev = n > 0 ? L[n].start - L[n - 1].end : 0, base = dim(idle), wake = n < 0 ? 1 : lerp(dim(prev), 1, smooth((t - this.card(n).enter) / 0.35));
-    for (let i = now.first; i < n; i++) { const a = Math.min(base, wake); if (a < 0.004) break; const y = ys[i], q = clamp(fold(i, t), 0, 1.02), k = this.card(i), W = lerp(k.W, k.slimW, clamp(q)), H = high(i, t), x = k.p.sent ? this.x0 + this.col - W : this.x0; if (y < this.top - s) continue; this.older(c, k, t, x, y, W, H, q, i < n - 1 || t > this.card(n).enter + 0.7, v, a); }
+    for (let i = now.first; i < n; i++) { const y = ys[i], fadeTop = smooth((y - (this.top - s * 0.6)) / (s * 2.8)), a = Math.min(base, wake) * fadeTop; if (a < 0.004) continue; const q = clamp(fold(i, t), 0, 1.02), k = this.card(i), W = lerp(k.W, k.slimW, clamp(q)), H = high(i, t), x = k.p.sent ? this.x0 + this.col - W : this.x0; if (y < this.top - s) continue; this.older(c, k, t, x, y, W, H, q, i < n - 1 || t > this.card(n).enter + 0.7, v, a); }
     if (n >= 0 && base > 0.004) {
       const k = this.card(n), e = t - k.enter, W = k.W, H = k.full, x = k.p.sent ? this.x0 + this.col - W : this.x0, y = ys[n], still = env.reduceMotion;
       if (base < 1 && t > k.paid + 1) this.older(c, k, t, x, y, W, H, 0, false, 0, base);
@@ -106,13 +105,12 @@ class MoneyTheme implements ThemeInstance {
         c.save(); const sp = still ? 1 : spring(e, 420, 31), dir = k.p.sent ? 1 : -1, rot = still ? 0 : dir * 4.5 * (1 - spring(e, 180, 13)); c.globalAlpha = still ? smooth((e - 0.14) / 0.2) : smooth(e / 0.09); c.translate(x + W / 2 + dir * W * 0.3, y - H / 2 + (1 - sp) * s * 3.4); c.rotate((rot * Math.PI) / 180); const z = 0.62 + 0.38 * sp; c.scale(z, z); c.translate(-W / 2 - dir * W * 0.3, H / 2);
         const ring = (q: number, a: number, col: string) => { if (q <= 0 || q >= 1 || still) return; const d = s * 0.95 * outCubic(q); c.strokeStyle = col + Math.round(255 * a * (1 - q) ** 1.5).toString(16).padStart(2, '0'); c.lineWidth = Math.max(0.8, s * 0.05); rr(c, -d, -H - d, W + 2 * d, H + 2 * d, s * 1.18 + d); c.stroke(); };
         ring((e - 0.03) / 0.46, 0.5, k.p.sent ? '#2fbf78' : '#c8d6cd'); ring((t - k.paid) / 0.6, 0.95, MINT);
-        const bp = still || env.preview ? 0 : s * 0.15 * (1 - prog(e, 0.01, 0.14)) * dpr; if (bp > 0.5) { const m = s, r = this.rough(k, t, W, H, 0); c.filter = `blur(${(Math.ceil(bp * 2) / 2).toFixed(1)}px)`; c.drawImage(r, 0, 0, Math.ceil((W + 2 * m) * dpr), Math.ceil((H + 2 * m) * dpr), -m, -H - m, Math.ceil((W + 2 * m) * dpr) / dpr, Math.ceil((H + 2 * m) * dpr) / dpr); c.filter = 'none'; } else this.paint(c, k, t, W, H, 0);
+        this.paint(c, k, t, W, H, 0);
         c.restore();
       }
     }
     if (after) { const k = env.reduceMotion ? smooth((t - after.on) / 0.3) : spring(t - after.on, 300, 25), last = n + 1 >= L.length; if (k > 0) this.ghost(c, t, k, last ? 1 - 0.6 * smooth((t - after.on - 8) / 6) : 1, last ? !this.pays[n].sent : this.pays[n + 1].sent); }
     if (before && n >= 0 && t - before.off < 0.16) this.ghost(c, t, 1, 1 - clamp((t - before.off) / 0.15), this.pays[n].sent);
-    if (this.fade) { c.globalCompositeOperation = 'destination-out'; c.fillStyle = this.fade; c.fillRect(0, 0, env.w, this.top + s * 2.4); c.globalCompositeOperation = 'source-over'; }
     if (n >= 0) { const k = this.card(n); this.stream(c, k, t, k.p.sent ? this.x0 + this.col - k.W * 0.5 : this.x0 + k.W * 0.45, ys[n] - k.full * 0.72, n); if (n > 0) { const p = this.card(n - 1); this.stream(c, p, t, p.p.sent ? this.x0 + this.col - p.W * 0.5 : this.x0 + p.W * 0.45, ys[n - 1] - p.slim * 0.6, n - 1); } }
     this.header(c, t, n, (0.55 + 0.45 * base) * (n < 0 ? smooth(t / 0.5 + 0.3) : 1));
   }

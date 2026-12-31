@@ -73,7 +73,6 @@ class Butter implements ThemeInstance {
   private light(k: Tok, z: number, t: number, a: number, b: number, dir: number) {
     const D = clamp(k.w.end - k.w.start, 0.26, 1.15), L = z * 0.62, p = (t - k.w.start + 0.03) / D, len = b - a + L * 2.1; if (!this.lit(k, t)) return;
     const c = this.c, head = clamp(p) * len - L * 0.35, at = (d: number) => (dir > 0 ? a + d : b - d), top = -Math.max(k.s.asc, k.icon ? z * 0.9 : 0) - z * 0.09, h = k.s.desc + z * 0.09 - top, pad = z * 0.12; c.globalAlpha = 1;
-    if (head < b - a) { const g = c.createLinearGradient(at(head), 0, at(head + L * 0.75), 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.72)'); c.globalCompositeOperation = 'destination-out'; c.fillStyle = g; c.fillRect(a - pad, top, b - a + pad * 2, h); }
     const g = c.createLinearGradient(at(head - L * 1.75), 0, at(head + L * 0.9), 0), full = rgba(GOLD, 1); g.addColorStop(0, rgba(GOLD, 0)); g.addColorStop(0.32, rgba(GOLD, 0.35)); g.addColorStop(0.56, full); g.addColorStop(0.72, full); g.addColorStop(1, rgba(GOLD, 0.35));
     c.globalCompositeOperation = 'source-atop'; c.fillStyle = g; c.fillRect(a - pad, top, b - a + pad * 2, h); c.globalCompositeOperation = 'source-over';
   }
