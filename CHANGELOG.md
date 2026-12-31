@@ -2,11 +2,15 @@
 
 All notable changes to Afterglow are documented in this file.
 
-## [Unreleased]
+## [1.4.9] - 2026-12-31
 
 ### Added
+- **Vocal-aware word sync engine** for line-synced lyrics across all 22 themes:
+  - `BeatTracker` now extracts vocal-band activity (`310 Hz – 5.7 kHz`, bands `11..26`) with an adaptive ambient floor, sub-bass kick/hi-hat rejection confidence, `120 ms` hysteresis, and syllable-onset detection (zero new permissions; reuses `BeatTap` spectrum stream).
+  - `VocalAligner` gently holds words back during late vocal entries (`0.2×`) and mid-line breaths (`0.42×` after `90 ms`, ignoring brief stop-consonant dips), smoothly glides forward on voiced syllable onsets (`1.65×`), relaxes cleanly before every real line timestamp, enforces strict monotonicity (`[-0.55 s, +0.28 s]` bounds), and learns subtle per-song vocal-entry bias (`±0.28 s`) across consistent lines. Real word-synced (`sync: 'word'`) songs are left untouched.
+  - Prosody-aware `buildSong` pacing for line-synced lyrics: tighter short function words, phrase-end sustain, intra-line punctuation breath pauses, and a cap against dragging short lines across long instrumental breaks.
 - Automated **GitHub Pages** live web demo & installable PWA deployment (`.github/workflows/pages.yml`).
-- Offline app-shell service worker (`web/public/sw.js`, registered only on web origins — never inside Android WebView).
+- Offline app-shell service worker (`web/public/sw.js`, web origins only — never registered inside Android WebView).
 - Automated release APK attachment on `v*` tag pushes in `.github/workflows/android.yml`.
 - Visual style gallery showcase, live demo badge, and Discussions link in `README.md`.
 
