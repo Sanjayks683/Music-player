@@ -9,12 +9,35 @@ const EMPTY = /^[\s.…·•♪♫♬\-–—*~()[\]]*$/u;
 /** Section labels some lyric files carry: [Chorus], (Verse 2). */
 const LABEL = /^[[(](?:verse|chorus|bridge|intro|outro|hook|refrain|pre-?chorus|instrumental|interlude|solo)[^\])]*[\])]$/i;
 
-/** Share [start,end] between words by how long each takes to sing. */
-function spread(parts: { text: string; space: boolean }[], start: number, end: number): RawWord[] {
-  const w = parts.map(p => syllables(p.text) + 0.35);
-  const sum = w.reduce((a, b) => a + b, 0) || 1;
+const SHORT_WORD = /^(?:a|an|the|to|of|in|on|at|is|it|my|be|no|so|or|by|as|and|but|for|me|we|he|de|la|le|el|un|en|y|ke|ki|ka|ko|se|na|ne|ye|ya)$/iu;
+const SOFT_PAUSE = /[,;:،、，]\s*["'”’)\]]*$/u;
+const HARD_PAUSE = /(?:[.!?…]|—|–|।|。)\s*["'”’)\]]*$/u;
+
+/** Share [start,end] between words by how long each takes to sing. `prosody` adds breath pauses and phrase-end sustain for line-synced lyrics. */
+function spread(parts: { text: string; space: boolean }[], start: number, end: number, prosody = false): RawWord[] {
+  const span = end - start;
+  const wordW = parts.map((p, i) => {
+    let v = syllables(p.text) + 0.35;
+    if (!prosody) return v;
+    const bare = p.text.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+    if (SHORT_WORD.test(bare)) v *= 0.8;
+    if (i === parts.length - 1 && parts.length > 1) v += 0.32;
+    return v;
+  });
+  const pauseW: number[] = parts.map((p, i) => {
+    if (!prosody || i === parts.length - 1) return 0;
+    if (HARD_PAUSE.test(p.text)) return 0.52;
+    if (SOFT_PAUSE.test(p.text)) return 0.34;
+    return 0;
+  });
+  const sum = wordW.reduce((a, b) => a + b, 0) + pauseW.reduce((a, b) => a + b, 0) || 1;
   let t = start;
-  return parts.map((p, i) => { const s = t; t += ((end - start) * w[i]) / sum; return { text: p.text, start: s, end: t }; });
+  return parts.map((p, i) => {
+    const s = t;
+    const dur = (span * wordW[i]) / sum;
+    t += dur + (span * pauseW[i]) / sum;
+    return { text: p.text, start: s, end: s + dur };
+  });
 }
 
 /** Turn any lyric source into the timeline that themes read. */
@@ -32,9 +55,10 @@ export function buildSong(raw: RawSong): Song {
     const parts = splitWords(l.text, raw.lang);
     if (!parts.length) return;
     const syl = parts.reduce((a, p) => a + syllables(p.text), 0);
-    // A held line end is unknown for line-synced lyrics: assume a natural pace, never past the next line.
+    // A held line end is unknown for line-synced lyrics: assume a natural pace, capped before long instrumental gaps.
     const natural = l.start + Math.max(0.6, syl * 0.34 + 0.45);
-    let end = l.end !== undefined && l.end > l.start && l.end < next - 0.02 ? l.end : Math.min(next, raw.sync === 'line' ? Math.max(natural, l.start + (next - l.start) * 0.55) : natural);
+    const stretched = Math.min(Math.max(natural, l.start + (next - l.start) * 0.55), l.start + (natural - l.start) * 1.45 + 0.6);
+    let end = l.end !== undefined && l.end > l.start && l.end < next - 0.02 ? l.end : Math.min(next, raw.sync === 'line' ? stretched : natural);
     if (end - l.start > 9) end = Math.min(end, Math.max(natural, l.start + 9));
     end = Math.max(end, l.start + 0.12);
 
@@ -53,7 +77,7 @@ export function buildSong(raw: RawSong): Song {
       // Pieces of one spaced word ("beau" "tiful") come back together.
       for (let i = timed.length - 2; i >= 0; i--) if (!timed[i].space && !isUnspaced(scriptOf(timed[i].text)) && !isUnspaced(scriptOf(timed[i + 1].text))) { timed[i] = { text: timed[i].text + timed[i + 1].text, space: timed[i + 1].space, start: timed[i].start, end: timed[i + 1].end }; timed.splice(i + 1, 1); }
     } else {
-      const tt = spread(parts, l.start, end);
+      const tt = spread(parts, l.start, end, raw.sync === 'line' || raw.sync === 'none');
       timed = tt.map((x, k) => ({ text: x.text, space: parts[k].space, start: x.start, end: x.end! }));
     }
     const script = scriptOf(l.text), rtl = isRtl(script), i = lines.length;

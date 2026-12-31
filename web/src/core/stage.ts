@@ -10,6 +10,7 @@ import { LightPen } from '../pen/index';
 import { Titles, type TitleInfo } from '../titles/index';
 import { createScenery, type Gesture, type SceneryInstance } from '../scenery/index';
 import { sectionEnergyAt, shiftPalette, signatureOf, transitionKeyframes } from './signature';
+import { VocalAligner } from './vocal';
 import { WordFX } from './wordfx';
 import type { Colors, CoverInstance, Env, Frame, Pointer, RimInstance, Song, ThemeInstance } from './types';
 
@@ -75,6 +76,7 @@ export class Stage {
   private leaving: { i: ThemeInstance; h: HTMLElement; anim?: Animation; timer?: number } | null = null;
   private pendingTheme: { i: ThemeInstance; h: HTMLElement; tok: number } | null = null;
   private auraKey = ''; private lastBeat: Frame['beat'] | null = null; private baseColors: Colors = { ...DEFAULT_COLORS }; private camScale = 1; private camLast = '';
+  private aligner = new VocalAligner();
   private img: ImageBitmap | null = null; private raf = 0; private last = 0; private start = 0; private prevT = 0; private jumped = true; private themeJumped = false; private slow = 0; private calm = 20; private adapt = 1; private ro: ResizeObserver; private tok = 0; private ctok = 0; private idle = 0;
 
   constructor(readonly root: HTMLElement, init: Partial<Env> = {}) {
@@ -125,6 +127,7 @@ export class Stage {
   /** The song and the style's copy of it always change together, once its fonts are ready. null clears at once. */
   async setSong(s: Song | null) {
     this.want = s; if (s) { await loadFontsFor(s, this.env.font); if (this.want !== s) return; clearShapes(); }
+    if (!s || s.id !== this.song?.id) this.aligner.reset(true);
     this.song = s; this.env.sig = signatureOf(s); this.applyPalette(); this.auraKey = ''; this.updateAura();
     this.pen.setSong(s ? `${s.title}|${s.artist}` : '');
     this.lyricL.lang = s?.lang || ''; this.theme?.setSong(s); this.scene?.setSong(s); this.wordFx.setSong(s); this.titles.setSong(s); this.jumped = true;
@@ -294,9 +297,12 @@ export class Stage {
 
   /** Draw one frame at song time `t`. The harness calls this directly; run() calls it from the display. */
   tick(t: number, dt: number, now: number, playing: boolean) {
-    t += this.offset; const so = this.song; if (so?.sync === 'title' && so.duration > 0 && t > so.duration) t %= so.duration; const seeked = this.jumped || Math.abs(t - this.prevT) > 0.4 + dt * 2; const themeSeeked = seeked || this.themeJumped; this.jumped = false; this.themeJumped = false; this.prevT = t;
+    let rawT = t + this.offset; const so = this.song; if (so?.sync === 'title' && so.duration > 0 && rawT > so.duration) rawT %= so.duration; const seeked = this.jumped || Math.abs(rawT - this.prevT) > 0.4 + dt * 2; const themeSeeked = seeked || this.themeJumped; this.jumped = false; this.themeJumped = false; this.prevT = rawT;
     const p = this.pointer; p.power = approach(p.power, p.down ? 1 : 0, dt, p.down ? 0.06 : 0.18);
-    this.leanStep(dt); const cur = cursorAt(this.song, t), beat = this.beats.step(dt, now, playing, cur), f: Frame = { t, dt, now, playing, seeked, cur, beat, pointer: p }; this.lastBeat = beat;
+    this.leanStep(dt); const rawCur = cursorAt(this.song, rawT), beat = this.beats.step(dt, now, playing, rawCur);
+    const lyricT = this.aligner.step(this.song, rawT, dt, playing, seeked, this.beats.live, this.beats.vocal);
+    const cur = Math.abs(lyricT - rawT) > 0.002 ? cursorAt(this.song, lyricT) : rawCur;
+    const f: Frame = { t: lyricT, dt, now, playing, seeked, cur, beat, pointer: p }; this.lastBeat = beat;
     if (this.resting) this.rest += dt; const awake = !this.resting || this.rest < 1.2;
     if (awake) {
       const sig = this.env.sig;
