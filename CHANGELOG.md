@@ -2,6 +2,14 @@
 
 All notable changes to Afterglow are documented in this file.
 
+## [Unreleased]
+
+### Added
+- Automated **GitHub Pages** live web demo & installable PWA deployment (`.github/workflows/pages.yml`).
+- Offline app-shell service worker (`web/public/sw.js`, registered only on web origins — never inside Android WebView).
+- Automated release APK attachment on `v*` tag pushes in `.github/workflows/android.yml`.
+- Visual style gallery showcase, live demo badge, and Discussions link in `README.md`.
+
 ## [1.4.8] - 2026-12-31
 
 ### Performance
