@@ -1,0 +1,43 @@
+name: Bug report
+description: Report a lyric sync issue, crash, visual glitch, or layout bug.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Briefly describe the bug and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Play a song in Spotify
+        2. Switch to theme ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Afterglow version
+      placeholder: "e.g. 1.4.8"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device, OS, and screen size/ratio
+      placeholder: "e.g. Galaxy Tab S9 Ultra (Android 15, 16:10) or Chrome on Windows laptop (1366x768)"
+  - type: input
+    id: theme
+    attributes:
+      label: Lyric style / language (if relevant)
+      placeholder: "e.g. Story / Punjabi / Smart Shuffle"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Screenshots or logs (optional)
+      description: Please remove any personal tokens or private info before posting.

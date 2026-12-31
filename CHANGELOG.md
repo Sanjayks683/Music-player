@@ -1,0 +1,45 @@
+# Changelog
+
+All notable changes to Afterglow are documented in this file.
+
+## [1.4.8] - 2026-12-31
+
+### Performance
+- Added a bounded in-memory LRU lyrics cache (`120` entries, keyed by track and script preference) with automatic invalidation on edits, pastes, nudges, clears, and shelf refreshes.
+- Triggered immediate `MediaHub` refresh on genuine metadata track changes (bypassing debounce) and lowered general debounce to `60 ms`.
+- Hydrated LRCLIB `v2/search` word-sync stubs in parallel during the first wave instead of waiting for fallback searches, tightened interactive timeouts/retries (`3500 ms` / `120 ms`), added a short straggler deadline after a strong synced hit, and skipped unnecessary fallback searches.
+- Prefetched upcoming **Spotify queue** tracks into offline storage without letting empty `MediaSession` queues clobber them, and kept background prefetch paused until active lookups fully settle.
+
+### Added
+- Unified `--safe-t`, `--safe-r`, `--safe-b`, and `--safe-l` inset handling across stage chrome, overlays, gallery, settings, and Spotify hub.
+- Responsive tuning across tall phones (`9:21`), foldables, `4:3`/`3:2` tablets (compact `196 px` Spotify rail between `781–1080 px`), laptops (`#app.beside` fluid `min(680px, 48vw)` settings split with horizontal tabs from `1120–1380 px`), short/DeX windows, and ultrawides (`21:9` / `32:9`).
+- Desktop/laptop keyboard shortcuts (`Shift+←/→` seek ±10 s, `↑/↓` volume, `M` mute, `F` fullscreen, `S` Spotify, `G` Gallery, `L` All lyrics, `T` Smart/Manual toggle).
+- Vector SVG app icon (`icon.svg`) and PWA manifest (`manifest.webmanifest`).
+- Open-source documentation, MIT `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue/PR templates, and PR CI workflow.
+
+## [1.4.7] - 2026-12-31
+
+### Added
+- Spotify top time ranges (`short_term` / `medium_term` / `long_term`), batch saved-track heart checks, playlist edit & follow, one-tap create-and-add, Liked Songs view, in-collection filter/sort, artist albums/genres/Radio, mood grid, and bedtime sleep timer.
+- 120 FPS Spotify UI optimizations: `content-visibility: auto`, CSS containment, async image decoding, collection/search caches, scroll memoization, and skeleton shimmers.
+
+### Performance
+- Dedicated HTTP thread pools (`apiPool` / `controlPool`), synchronized token refresh, stream draining, and ~300 px thumbnail selection in `SpotifyAccount`.
+
+## [1.4.6] - 2026-12-30
+
+### Added
+- `SongSignature` palette shifts, beat-locked GPU camera movement, and Smart Shuffle theme pool exclusions.
+- S Pen per-song light doodle replay and 10 s WebM lyric clip export.
+- Opt-in PIN-protected phone-to-tablet Party Remote LAN server.
+- Full Spotify playlist CRUD, Saved Albums, Followed Artists, and 500-track pagination.
+- Storyboard mood timeline strip in the vinyl deck, AMOLED bedside charging ring, specular spring buttons, and `.lrc` import.
+
+### Performance
+- Removed expensive `destination-out` top fades and live blurs from hot themes.
+
+## [1.4.5] - 2026-12-30
+
+### Added
+- Lyric waveform scrubbing deck with vinyl jacket sleeve and race guards.
+- Default `quality: 'auto'` stage resolution scaling.

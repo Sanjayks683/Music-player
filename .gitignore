@@ -1,0 +1,29 @@
+# OS & editors
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+*.iml
+
+# Logs & local environment
+*.log
+.env
+.env.*
+!.env.example
+
+# Android / Gradle
+android/.gradle/
+android/local.properties
+android/captures/
+android/**/build/
+*.hprof
+*.jks.local
+*.keystore.local
+
+# Web
+web/node_modules/
+web/dist/
+web/shots/
+web/.vite/

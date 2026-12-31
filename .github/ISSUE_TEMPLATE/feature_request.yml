@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest a new lyric style, Spotify feature, language, or device improvement.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to see?
+      description: Describe the feature, workflow, or visual idea.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Why would it help?
+      description: Share devices, languages, or music habits this improves.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or references (optional)

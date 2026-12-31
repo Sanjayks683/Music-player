@@ -28,9 +28,9 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      - name: Build the web engine
+      - name: Check, test, and build the web engine
         working-directory: web
-        run: npm ci && npm run build
+        run: npm ci && npm run check && npm run test && npm run build
 
       - uses: actions/setup-java@v4
         with:

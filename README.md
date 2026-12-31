@@ -1,66 +1,129 @@
 # Afterglow
 
-An always-on music display for the Samsung Galaxy Tab S9 Ultra. It follows whatever you play in Spotify, YouTube Music, JioSaavn, Samsung Music or any other player, finds the lyrics, and performs them word by word: in the app, over the lock screen when the display turns off, and as a screensaver on the charger.
+[![License: MIT](https://img.shields.io/badge/License-MIT-1ed760.svg)](./LICENSE)
+[![CI](https://github.com/Sanjayks683/Music-player/actions/workflows/ci.yml/badge.svg)](https://github.com/Sanjayks683/Music-player/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/badge/Afterglow-1.4.8-blue.svg)](./CHANGELOG.md)
+[![Android](https://img.shields.io/badge/Android-10%2B%20(API%2029)-3ddc84.svg)](#install-on-android)
 
-- **Story**: every word acts out what it means, in a world made for that one song.
-- **21 more lyric styles**: neon signs, ink in water, kinetic type, motion scenes, magnetic dots, phone screens.
-- **Scenery** behind them all: rain falls when they sing about rain.
-- **7 cover styles** and an **edge light** that moves with the beat and flows around the camera notch.
-- **Opening titles** for songs with an intro, and a **living sky** behind the clock with the real sun, moon and stars of the moment.
-- **Made for the tablet**: the S Pen paints with light, tilting it moves the layers behind each other.
-- **All lyrics as a list**: tap a line and the music goes there. Works on the lock screen too.
-- **Translation**: the meaning of each line under the lyrics, in English or 58 other languages, translated on the tablet itself.
-- **Saved lyrics**: songs coming up, songs on the tablet and playlists you paste or share are kept for when there is no internet.
-- **Every language**: Tamil, Hindi, Telugu, Malayalam, Kannada, Bengali, Punjabi, Arabic, Japanese, Korean, Chinese, Thai and more, including right-to-left and joined scripts.
-- Real word-by-word timing where the lyrics service has it, estimated inside each line where it doesn't.
+An open-source, live word-by-word lyric display and Spotify companion built for **every screen** — Android tablets, phones, foldables, laptops, desktops, and ultrawide monitors. It runs in the app, over the lock screen when the display turns off, and as an always-on screensaver on a charger.
 
-## Install on the tablet
+## Features
 
-1. Open `release/Afterglow.apk` from this repository on the tablet and allow your browser to install apps when asked.
-2. Open Afterglow. It shows **Player status** with what still needs allowing:
+- **22 Lyric Styles**: **Story** (every word acts out what it means in a world crafted for the song), plus Neon, Ink, Ship, Fisheye, Visual, Fisheye Visual, Wall, Butter, Slot Machine, Silk, Codestyle, Codestyle Visual, Branches, Web, Constellation, Record, Magnetic Rose, Messages, Money, Map, and Notifications.
+- **Smart Shuffle & Song Storyboard**: Automatically picks from the full 22-theme pool based on song mood and lyrics, shifting themes mid-song across an interactive Storyboard timeline strip — or lock any theme in **Manual** mode.
+- **Fast Lyrics & Tight Sync Engine**:
+  - Bounded in-memory LRU cache, parallel LRCLIB `v2/search` + `search` + `get` first wave, early word-sync YAML stub hydration, and automatic soft deadlines so midway song skips load fast.
+  - Immediate track-switch emission on Android (`MediaHub` / `RemoteSource`) with monotonic `elapsedRealtime()` anchoring and stale backward-jump protection.
+  - Upcoming **Spotify queue prefetching** into IndexedDB alongside MediaSession queues, offline saved lists, and `.lrc` import.
+- **Seamless Spotify Encore Hub** *(optional, PKCE OAuth with your own Client ID)*:
+  - Home, Recents, Top Tracks & Artists (short / medium / long term), Liked Songs, Saved Albums, Followed Artists, Playlists (create, edit, follow, add tracks, 500-track pagination), Queue, Devices, row hearts, in-collection filter/sort, and Sleep Timer.
+- **Responsive Across All Devices & Aspect Ratios**:
+  - Fluid layouts and safe-area notch insets for tall phones (`9:19.5` / `9:21`), foldables, `4:3` / `3:4` tablets, `3:2` / `16:10` laptops, short split-screen/DeX windows, and `21:9` / `32:9` ultrawides.
+  - Installable web/PWA shell metadata (`icon.svg` + `manifest.webmanifest`) and desktop keyboard shortcuts.
+- **Create, Control & Ambient Extras**:
+  - **7 Cover Styles**, beat-synced **Edge Light**, **Opening Titles**, **Living Sky**, AMOLED bedside charging ring, **S Pen** per-song light doodles, **10 s WebM lyric clip export**, and opt-in PIN-protected **Party Remote** LAN server.
+  - **On-device Translation** (58+ languages via ML Kit; Punjabi cached via Google Translate) and sing-along romanization.
+  - **Every Language**: Tamil, Hindi, Telugu, Malayalam, Kannada, Bengali, Punjabi, Arabic, Japanese, Korean, Chinese, Thai, and more, preserving ligatures and right-to-left scripts.
 
-| Allow | Why | Where it is |
+## Install on Android
+
+1. Download [`release/Afterglow.apk`](./release/Afterglow.apk) (Afterglow **1.4.8**, `versionCode 15`, Android 10 / API 29+) and allow installing from your browser when prompted.
+2. Open Afterglow and grant the permissions shown under **Player status**:
+
+| Permission | Why | Notes |
 |---|---|---|
-| Notification access | To see which song is playing. Needed. | The button opens it. **If it is greyed out**: Settings → Apps → Afterglow → ⋮ → *Allow restricted settings*, then try again. |
-| Display over other apps | So lyrics can come up when the screen turns off | The button opens it |
-| Microphone ("record audio") | Android's name for reading the sound the tablet plays, for the beat. The microphone is never used. | A prompt |
-| Unrestricted battery | So One UI doesn't put it to sleep | A prompt |
-| Music and audio | Only for playing files stored on the tablet | A prompt |
+| Notification access | Reads the active Spotify session for track info and playback timing. **Required.** | If greyed out: *Settings → Apps → Afterglow → ⋮ → Allow restricted settings*, then try again. |
+| Display over other apps | Shows lyrics over the lock screen when the display turns off. | Optional. |
+| Microphone ("record audio") | Reads system playback spectrum for beat sync. The microphone itself is never used. | Optional. |
+| Unrestricted battery | Prevents background throttling while running as a display. | Recommended. |
+| Music and audio | Only for playing local audio files stored on the device. | Optional. |
 
-3. Play a song in any music app and press the power button once: the lyrics take over. Press it again to really turn the screen off.
-4. For the charger or a dock: Settings → Display → Screen saver → **Afterglow lyrics**.
+3. Start a song in Spotify and tap the screen for controls. For docked/charger mode, enable *Settings → Display → Screen saver → **Afterglow lyrics***.
 
-Android doesn't let any app replace Samsung's own Always On Display. Afterglow appears over the lock screen instead.
+> **Optional Spotify Account Connection (PKCE):** Create a free app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), add redirect URI `afterglow-spotify://callback`, copy your **Client ID**, and paste it inside Afterglow's Spotify hub. No client secret is required or stored.
 
-## Using it
+## Keyboard Shortcuts (Laptop / Desktop)
 
-Tap for controls. Flick sideways or use the arrows for the next style, flick up for the whole song as a list. In the magnetic styles, hover the S Pen over the dots. **Settings → Extras** has the titles, light pen, depth, sky and a sing-along line that spells lyrics in Latin letters. **Settings → Lyrics and timing** shifts the words for Bluetooth delay, picks another version of the lyrics, or takes your own.
-
-**Settings → Translation** (or the translate button) switches the meaning line on. Most languages download once (about 30 MB, over Wi-Fi unless you allow mobile data) and translate on the tablet; Punjabi (Gurmukhi) translates online with no download and is saved on the tablet for offline replay. Malayalam is not available yet. Lyrics written in Latin letters are looked up in their own script first.
-
-**Settings → Saved lyrics** keeps lyrics for later: paste a list of songs, open or share a text, CSV or M3U file, or save every song stored on the tablet. A playlist link alone is not enough, because it doesn't contain the songs.
-
-**What goes online:** the names of songs go to the lyrics service LRCLIB, languages for the on-device translator are downloaded from Google, and Punjabi lines are translated through Google Translate (then cached on the tablet). Google's usage reports are switched off.
-
-## How it is made
-
-| Folder | What |
+| Key | Action |
 |---|---|
-| `web/src/core` | Lyrics search, timing, text in every script, meaning, colours, beat, the stage |
-| `web/src/themes`, `covers`, `rim`, `scenery`, `titles`, `pen` | Everything you see |
-| `web/src/app`, `ui` | The player, gallery, settings |
-| `android` | The Android app that hosts it: media sessions, lock screen, screensaver, beat capture, local files |
-| `docs` | Engine contract, style spec, bridge between the two halves |
+| `Space` | Play / Pause |
+| `←` / `→` | Previous / Next lyric style |
+| `Shift` + `←` / `→` | Seek −10 s / +10 s |
+| `↑` / `↓` | Volume ±5% |
+| `M` | Mute / Unmute |
+| `T` | Toggle Smart Shuffle / Manual mode |
+| `S` | Open Spotify hub |
+| `G` | Open Style Gallery |
+| `L` | Open All Lyrics list |
+| `F` | Toggle Fullscreen |
+| `Esc` | Close active sheet / hide controls |
+
+## Build & Run Locally
+
+### Web engine (demo mode in any browser)
 
 ```sh
-cd web && npm ci && npm run build        # the engine
-cd ../android && ./gradlew assembleRelease   # the APK, with the engine inside
+cd web
+npm ci
+npm run dev          # http://localhost:5199 (built-in demo songs, no Spotify login needed)
 ```
 
-Tests: `npx vitest run` and `node tools/audit.mjs` in `web/` (every style in 20 languages), `node tools/bridge-test.mjs` (the built app against a stand-in tablet), `node tools/saved-test.mjs` (saved lyrics without a network), `./gradlew test` in `android/`. `npm run dev` runs it in a browser with demo songs.
+### Tests & typecheck
 
-The APK is signed with a personal key kept in this repository so that new versions install over old ones. Don't use that key for anything you publish.
+```sh
+cd web
+npm run check        # tsc --noEmit
+npm run test         # vitest run
+npm run build        # production bundle -> web/dist/
+```
+
+Additional browser/tooling scripts live in `web/tools/` (`audit.mjs`, `bridge-test.mjs`, `saved-test.mjs`).
+
+### Android APK
+
+Requires JDK 17+ and Android SDK 35 (`platforms;android-35`, `build-tools;35.0.0`). Build the web engine first so Gradle bundles `web/dist/` into `assets/web/`:
+
+```sh
+cd web && npm ci && npm run build
+cd ../android && ./gradlew test assembleRelease
+```
+
+The release APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
+
+> **Signing key notice:** `android/keystore/afterglow-debug.jks` is a public sideload keystore with well-known passwords (`android` / `android`) so local and CI builds upgrade cleanly over earlier sideloaded APKs. **Do not reuse it for any public store release or fork distribution** — see [SECURITY.md](./SECURITY.md).
+
+## Project Layout
+
+| Path | Description |
+|---|---|
+| `web/src/core/` | Lyrics search & caching, timing, multi-script text, meaning, palettes, beat tracker, stage engine |
+| `web/src/themes/` | All 22 lyric visual themes (plus `_example/` starter template) |
+| `web/src/covers/`, `rim/`, `scenery/`, `titles/`, `pen/` | Cover art shaders, edge light, reactive scenery, opening titles, S Pen doodles |
+| `web/src/app/`, `ui/` | Player state, Smart Shuffle director, offline prefetch, responsive deck, gallery, settings, Spotify hub |
+| `android/` | Kotlin Android host: media listener, lock screen, screensaver, beat capture, Spotify PKCE client, Party Remote server |
+| `docs/` | Architecture docs: [ENGINE.md](./docs/ENGINE.md), [STYLES.md](./docs/STYLES.md), [BRIDGE.md](./docs/BRIDGE.md) |
+
+## Privacy & Network
+
+- **LRCLIB (`lrclib.net`)**: Track title, artist, album, and duration are sent to fetch synced lyrics.
+- **Spotify Web API** *(optional, only after you sign in)*: Direct OAuth PKCE requests from your device using your own Client ID. Tokens stay on device.
+- **Translation** *(optional)*: ML Kit downloads language models once (~30 MB); Punjabi (Gurmukhi) falls back to Google Translate and caches results locally.
+- **Party Remote** *(off by default)*: Local-network-only server protected by a pairing PIN.
+- No analytics, ads, or Afterglow backend servers.
+
+## Contributing
+
+Contributions of all kinds — new lyric themes, language/script improvements, sync fixes, device ratio tweaks, and bug reports — are welcome! Please read [CONTRIBUTING.md](./CONTRIBUTING.md) and our [Code of Conduct](./CODE_OF_CONDUCT.md) before opening a PR.
 
 ## Credits
 
-The look of many styles follows two desktop apps by the same developer, [Verci](https://verci.xyz) and [Lumn](https://trylumn.xyz); if you use a Mac or PC, they are worth buying. This is an independent personal project with its own code and artwork, not connected to them. Lyrics come from [LRCLIB](https://lrclib.net). Icons: Phosphor (MIT). Fonts: Inter, Nunito, Source Serif, Arimo, Figtree, Jost, Bodoni Moda, JetBrains Mono, Noto (SIL OFL / Apache). Word data: Unicode CLDR.
+The visual spirit of several styles was inspired by [Verci](https://verci.xyz) and [Lumn](https://trylumn.xyz); Afterglow is an independent open-source project with its own code and artwork, unaffiliated with them.
+
+- Lyrics: [LRCLIB](https://lrclib.net)
+- Icons: [Phosphor Icons](https://github.com/phosphor-icons/core) (MIT) — see [web/src/core/icons/LICENSES.md](./web/src/core/icons/LICENSES.md)
+- Fonts: Inter, Nunito, Source Serif 4, Arimo, Figtree, Jost, Bodoni Moda, JetBrains Mono, and Noto Sans variable fonts (SIL OFL / Apache 2.0)
+- Word data: [Unicode CLDR](https://cldr.unicode.org/) (Unicode License v3)
+
+## License
+
+Released under the [MIT License](./LICENSE).
