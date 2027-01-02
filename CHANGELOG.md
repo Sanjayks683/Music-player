@@ -2,6 +2,17 @@
 
 All notable changes to Afterglow are documented in this file.
 
+## [1.4.14] - 2027-01-02
+
+### Fixed
+
+- **Lyric clip export on Android & WebGL2 themes:** Compositing now hooks synchronously into `Stage.tick()` via `addPostDraw` so WebGL2 themes (`Story`, `Neon`, `Ink`, shaders, edge light) never record black frames, and Android streams recorded clips natively into `Movies/Afterglow` via `MediaStore` instead of relying on ignored WebView `blob:` downloads.
+
+### Added
+
+- **Vertical 9:16 clip export & Android Share sheet:** Choose **Full screen** or **Vertical 9:16** (center-cropped without stretching, with a subtle song caption) in **Settings → Sharing**, plus one-tap **Record & Share**.
+- **Malayalam (`ml`) & romanized Punjabi/Indian translation fallback:** Added Malayalam alongside Punjabi in `OnlineFallbackEngine` (cached locally for offline replay), distinct romanized Punjabi detection (`pa-Latn`), and online transliteration + translation fallback (including `pa-Latn → pa` Gurmukhi) when no native-script twin exists on LRCLIB.
+
 ## [1.4.13] - 2026-12-31
 
 ### Fixed

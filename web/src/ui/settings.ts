@@ -1,7 +1,7 @@
 /** Settings: a short page list on the left, one page at a time on the right. The stage keeps playing behind it. */
 import { COVERS } from '../core/catalog';
 import type { LrcHit } from '../core/lyrics';
-import { canExportClip, exportStageClip } from '../app/clipExport';
+import { canExportClip, exportStageClip, type ClipAspect } from '../app/clipExport';
 import type { Player } from '../app/player';
 import { DEFAULTS, store, type Settings } from '../app/settings';
 import { button, h, icon } from './dom';
@@ -17,13 +17,13 @@ const head = (t: string) => h('h3', {}, t);
 const S = () => store.s, set = (p: Partial<Settings>) => store.set(p);
 
 export class SettingsSheet {
-  readonly el = h('div', { class: 'sheet settings', role: 'dialog', 'aria-label': 'Settings' }); private nav = h('nav'); private body = h('div', { class: 'page' }); private page = 'look'; private off = () => {}; private drawn = ''; private res = h('div', { class: 'hits' }); private ta = h('textarea', { rows: 5, dir: 'auto', placeholder: '[00:12.30] Timed lines (LRC) or plain text', 'aria-label': 'Lyrics text' }); private forSong = ''; private recording = false; private recMsg = '';
+  readonly el = h('div', { class: 'sheet settings', role: 'dialog', 'aria-label': 'Settings' }); private nav = h('nav'); private body = h('div', { class: 'page' }); private page = 'look'; private off = () => {}; private drawn = ''; private res = h('div', { class: 'hits' }); private ta = h('textarea', { rows: 5, dir: 'auto', placeholder: '[00:12.30] Timed lines (LRC) or plain text', 'aria-label': 'Lyrics text' }); private forSong = ''; private recording = false; private recMsg = ''; private clipAspect: ClipAspect = 'full';
   /** What the live pages show. Scoped per page so Smart shuffle transitions never interrupt typing or scrolling elsewhere. */
   private sig() {
     const p = this.p, m = p.media;
     if (this.page === 'look') return JSON.stringify([store.s.rotate, store.s.cover, store.s.rim.on]);
     if (this.page === 'lyrics') return JSON.stringify([m?.title, m?.artist, p.status, p.song?.id, p.song?.sync, p.offset, p.bt]);
-    if (this.page === 'extras') return JSON.stringify([p.remoteState.running, p.remoteState.url, p.remoteState.pin, this.recording, this.recMsg]);
+    if (this.page === 'extras') return JSON.stringify([p.remoteState.running, p.remoteState.url, p.remoteState.pin, this.recording, this.recMsg, this.clipAspect]);
     return JSON.stringify([m?.title, m?.artist, m?.appLabel, p.status, p.song?.sync, p.perms]);
   }
   private pages: [string, string, () => Kid[]][] = [
@@ -89,18 +89,35 @@ export class SettingsSheet {
       head('Extras'), line(P.overlay, 'Can appear over the lock screen', '“Display over other apps” lets lyrics come up by themselves.', 'overlay'), line(P.audio, 'Can feel the beat', 'Reads the sound the tablet is playing so the light can move with it. Nothing is recorded or sent.', 'audio'), line(P.library, 'Can play music on this tablet', 'Lets the Library open your own files.', 'library'), line(P.battery, 'Won’t be put to sleep', 'Stops One UI from pausing Afterglow in the background.', 'battery')];
   }
   private extras(): Kid[] {
-    const rs = this.p.remoteState;
-    const startClip = async () => {
+    const rs = this.p.remoteState, nat = this.p.source.native;
+    const startClip = async (share: boolean) => {
       if (this.recording) return;
       this.recording = true; this.recMsg = 'Recording 0%…'; this.draw();
-      const res = await exportStageClip({ root: this.p.stage.root, title: this.p.media?.title || 'afterglow', durationSec: 10, onProgress: pct => { this.recMsg = `Recording ${Math.round(pct * 100)}%…`; const el = this.body.querySelector('.rec-msg'); if (el) el.textContent = this.recMsg; } });
+      const res = await exportStageClip({
+        root: this.p.stage.root,
+        stage: this.p.stage,
+        title: this.p.media?.title || 'afterglow',
+        artist: this.p.media?.artist || '',
+        aspect: this.clipAspect,
+        durationSec: 10,
+        share,
+        saveNative: nat ? (blob, name, mime, sh) => this.p.saveClip(blob, name, mime, sh) : undefined,
+        onProgress: pct => {
+          this.recMsg = pct >= 1 && nat ? 'Saving clip…' : `Recording ${Math.round(pct * 100)}%…`;
+          const el = this.body.querySelector('.rec-msg');
+          if (el) el.textContent = this.recMsg;
+        },
+      });
       this.recording = false; this.recMsg = res.msg; this.draw();
     };
     return [
-    canExportClip() && row('Animated lyric clip', this.recMsg || 'Capture a 10-second WebM clip of the live stage.', h('button', { type: 'button', class: 'btn wide', disabled: this.recording, onclick: () => void startClip() }, h('span', { class: 'rec-msg' }, this.recording ? this.recMsg : 'Record 10 s'))),
-    this.p.source.native && head('Phone remote'),
-    this.p.source.native && toggle('Control from your phone', 'Open the address below on a phone on the same Wi-Fi and enter the PIN.', () => rs.running, v => this.p.send('remoteToggle', { on: v })),
-    this.p.source.native && rs.running && h('div', { class: 'remote-card' }, h('div', {}, h('small', {}, 'Open on phone'), h('code', {}, rs.url || 'http://…:8787')), h('div', {}, h('small', {}, 'Pairing PIN'), h('b', { class: 'pin-num' }, rs.pin))),
+    canExportClip() && choice('Clip format', 'Vertical (9:16) center-crops the stage for Reels, Stories, and Shorts.', [['full', 'Full screen'], ['vertical', 'Vertical 9:16']], () => this.clipAspect, v => { this.clipAspect = v; }),
+    canExportClip() && row('Animated lyric clip', this.recMsg || (nat ? 'Saves a 10-second WebM clip to Movies/Afterglow.' : 'Capture a 10-second WebM clip of the live stage.'),
+      h('button', { type: 'button', class: 'btn wide', disabled: this.recording, onclick: () => void startClip(false) }, h('span', { class: 'rec-msg' }, this.recording ? this.recMsg : 'Record 10 s')),
+      nat && !this.recording && h('button', { type: 'button', class: 'btn wide', onclick: () => void startClip(true) }, 'Record & Share')),
+    nat && head('Phone remote'),
+    nat && toggle('Control from your phone', 'Open the address below on a phone on the same Wi-Fi and enter the PIN.', () => rs.running, v => this.p.send('remoteToggle', { on: v })),
+    nat && rs.running && h('div', { class: 'remote-card' }, h('div', {}, h('small', {}, 'Open on phone'), h('code', {}, rs.url || 'http://…:8787')), h('div', {}, h('small', {}, 'Pairing PIN'), h('b', { class: 'pin-num' }, rs.pin))),
   ]; }
   private screen(): Kid[] { return [
     choice('Quality', '', [['auto', 'Automatic'], ['save', 'Save power'], ['high', 'High'], ['4k', '4K']], () => S().quality, v => set({ quality: v })),

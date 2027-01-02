@@ -77,7 +77,10 @@ export class Stage {
   private pendingTheme: { i: ThemeInstance; h: HTMLElement; tok: number } | null = null;
   private auraKey = ''; private lastBeat: Frame['beat'] | null = null; private baseColors: Colors = { ...DEFAULT_COLORS }; private camScale = 1; private camLast = '';
   private aligner = new VocalAligner();
+  private postDraw = new Set<() => void>();
   private img: ImageBitmap | null = null; private raf = 0; private last = 0; private start = 0; private prevT = 0; private jumped = true; private themeJumped = false; private slow = 0; private calm = 20; private adapt = 1; private ro: ResizeObserver; private tok = 0; private ctok = 0; private idle = 0;
+  /** Runs synchronously right after all WebGL2/2D layers draw a frame (before swap clears GL buffers). */
+  addPostDraw(fn: () => void): () => void { this.postDraw.add(fn); return () => { this.postDraw.delete(fn); }; }
 
   constructor(readonly root: HTMLElement, init: Partial<Env> = {}) {
     if (getComputedStyle(root).position === 'static') root.style.position = 'relative'; root.style.overflow = 'hidden';
@@ -340,6 +343,7 @@ export class Stage {
       if (Math.abs(v - this.veil) > 0.004) { this.veil = v; this.lyricL.style.setProperty('opacity', this.resting ? '0' : v.toFixed(3)); }
     }
     this.pen.frame(f); this.rim?.frame(f);
+    if (this.postDraw.size) for (const fn of this.postDraw) fn();
     this.onFrame?.(f);
   }
   /** Only a handful of GL contexts may be open at once (8 on Android, shared by the app and the lock screen). Rebuild a layer whose context was taken. */
@@ -352,7 +356,7 @@ export class Stage {
     if (this.raf || this.held) return; this.heal(); this.start ||= performance.now() / 1000; this.last = performance.now() / 1000; let median = 0.012, frames = 0;
     const loop = () => {
       this.raf = requestAnimationFrame(loop); const now = performance.now() / 1000, raw = now - this.last;
-      this.idle = this.clock.playing || this.pointer.power > 0.02 || this.pen.busy ? 0 : this.idle + raw;
+      this.idle = this.clock.playing || this.pointer.power > 0.02 || this.pen.busy || this.postDraw.size > 0 ? 0 : this.idle + raw;
       const cap = this.idle > 6 ? (this.resting ? 12 : 24) : this.fps; if (cap && raw < 1 / cap - 0.003) return; this.last = now;
       this.tick(this.clock.get(now), clamp(raw, 0, 0.1), now - this.start, this.clock.playing);
       // Too slow for the panel in Automatic mode? Draw fewer pixels rather than drop frames (4K Ultra & High stay locked).

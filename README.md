@@ -3,12 +3,12 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-1ed760.svg)](./LICENSE)
 [![CI](https://github.com/Sanjayks683/Music-player/actions/workflows/ci.yml/badge.svg)](https://github.com/Sanjayks683/Music-player/actions/workflows/ci.yml)
 [![Web Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0a0b10.svg?logo=github)](https://sanjayks.com/Music-player/)
-[![Android build](https://img.shields.io/badge/APK-v1.4.13-blue.svg)](./release/Afterglow.apk)
+[![Android build](https://img.shields.io/badge/APK-v1.4.14-blue.svg)](./release/Afterglow.apk)
 [![Android](https://img.shields.io/badge/Android-10%2B%20(API%2029)-3ddc84.svg)](#install-on-android)
 
 An open-source, live word-by-word lyric display and Spotify companion built for **every screen** — Android tablets, phones, foldables, laptops, desktops, and ultrawide monitors. It runs in the app, over the lock screen when the display turns off, and as an always-on screensaver on a charger.
 
-**[Try the Live Web Demo](https://sanjayks.com/Music-player/)** · **[Download APK (v1.4.13)](https://github.com/Sanjayks683/Music-player/raw/main/release/Afterglow.apk)** · **[Discussions](https://github.com/Sanjayks683/Music-player/discussions)** · **[Report a Bug](https://github.com/Sanjayks683/Music-player/issues/new/choose)**
+**[Try the Live Web Demo](https://sanjayks.com/Music-player/)** · **[Download APK (v1.4.14)](https://github.com/Sanjayks683/Music-player/raw/main/release/Afterglow.apk)** · **[Discussions](https://github.com/Sanjayks683/Music-player/discussions)** · **[Report a Bug](https://github.com/Sanjayks683/Music-player/issues/new/choose)**
 
 ## Style Gallery
 
@@ -34,8 +34,8 @@ An open-source, live word-by-word lyric display and Spotify companion built for 
   - Fluid layouts and safe-area notch insets for tall phones (`9:19.5` / `9:21`), foldables, `4:3` / `3:4` tablets, `3:2` / `16:10` laptops, short split-screen/DeX windows, and `21:9` / `32:9` ultrawides.
   - Installable web/PWA shell metadata (`icon.svg` + `manifest.webmanifest`) and desktop keyboard shortcuts.
 - **Create, Control & Ambient Extras**:
-  - **7 Cover Styles**, beat-synced **Edge Light**, **Opening Titles**, **Living Sky**, AMOLED bedside charging ring, **S Pen** per-song light doodles, **10 s WebM lyric clip export**, and opt-in PIN-protected **Party Remote** LAN server.
-  - **On-device Translation** (58+ languages via ML Kit; Punjabi cached via Google Translate) and sing-along romanization.
+  - **7 Cover Styles**, beat-synced **Edge Light**, **Opening Titles**, **Living Sky**, AMOLED bedside charging ring, **S Pen** per-song light doodles, **10 s WebM lyric clip export** (Full screen or 9:16 vertical crop, saved to `Movies/Afterglow` with Android Share sheet), and opt-in PIN-protected **Party Remote** LAN server.
+  - **On-device Translation** (58+ languages via ML Kit; Punjabi, Malayalam, and romanized fallback cached locally via Google Translate / Input Tools) and sing-along romanization.
   - **Every Language**: Tamil, Hindi, Telugu, Malayalam, Kannada, Bengali, Punjabi, Arabic, Japanese, Korean, Chinese, Thai, and more, preserving ligatures and right-to-left scripts.
 
 ## Install on Android
@@ -126,7 +126,7 @@ The release APK is written to `android/app/build/outputs/apk/release/app-release
 
 - **LRCLIB (`lrclib.net`)**: Track title, artist, album, and duration are sent to fetch synced lyrics.
 - **Spotify Web API** *(optional, only after you sign in)*: Direct OAuth PKCE requests from your device using your own Client ID. Tokens stay on device.
-- **Translation** *(optional)*: ML Kit downloads language models once (~30 MB); Punjabi (Gurmukhi) falls back to Google Translate and caches results locally.
+- **Translation** *(optional)*: ML Kit downloads language models once (~30 MB); Punjabi, Malayalam, and romanized fallback use Google Translate / Input Tools and cache results locally.
 - **Party Remote** *(off by default)*: Local-network-only server protected by a pairing PIN.
 - No analytics, ads, or Afterglow backend servers.
 

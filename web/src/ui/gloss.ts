@@ -39,10 +39,10 @@ export class GlossLine {
 }
 
 /** What the translator knows, for when there is no tablet to ask. */
-const KNOWN = 'af ar be bg bn ca cs cy da de el en eo es et fa fi fr ga gl gu he hi hr ht hu id is it ja ka kn ko lt lv mk mr ms mt nl no pa pl pt ro ru sk sl sq sv sw ta te th tl tr uk ur vi zh'.split(' ');
+const KNOWN = 'af ar be bg bn ca cs cy da de el en eo es et fa fi fr ga gl gu he hi hr ht hu id is it ja ka kn ko lt lv mk ml mr ms mt nl no pa pl pt ro ru sk sl sq sv sw ta te th tl tr uk ur vi zh'.split(' ');
 /** English first, then what this tablet and its songs speak, then the rest by name. */
 export function inOrder(all: string[], mine: readonly string[] = navigator.languages): { likely: string[]; rest: string[] } {
-  const likely = [...new Set(['en', ...mine.map(l => l.toLowerCase().split('-')[0]).map(l => ({ iw: 'he', nb: 'no', fil: 'tl' } as Record<string, string>)[l] ?? l), 'pa', 'ta', 'hi', 'te', 'kn', 'ko', 'es'])].filter(c => all.includes(c)); return { likely, rest: all.filter(c => !likely.includes(c)).sort((a, b) => nameOf(a).localeCompare(nameOf(b))) };
+  const likely = [...new Set(['en', ...mine.map(l => l.toLowerCase().split('-')[0]).map(l => ({ iw: 'he', nb: 'no', fil: 'tl' } as Record<string, string>)[l] ?? l), 'pa', 'ta', 'hi', 'te', 'kn', 'ml', 'ko', 'es'])].filter(c => all.includes(c)); return { likely, rest: all.filter(c => !likely.includes(c)).sort((a, b) => nameOf(a).localeCompare(nameOf(b))) };
 }
 
 export function glossPage(p: Player): HTMLElement {
@@ -66,7 +66,7 @@ export function glossPage(p: Player): HTMLElement {
   const unknown = ['ml', 'pa'].filter(c => !(g.tongue?.all.length ? g.tongue.all : KNOWN).includes(c)).map(nameOf);
   el.append(toggle('Translation line', 'The meaning of each line, quietly under the lyrics. Lines already in that language are left alone.', 'gloss'), now, h('div', { class: 'srow wrap' }, h('div', { class: 'sl' }, h('div', {}, 'Translate to')), to),
     ...(native ? [h('h3', {}, 'Languages on this tablet'), list, h('h3', {}, 'Get another one'), get, toggle('Use mobile data', 'Otherwise languages are downloaded over Wi-Fi only.', 'glossCell')] : []),
-    h('p', { class: 'note' }, `Most languages translate on the tablet once downloaded from Google and work offline afterwards. Punjabi (Gurmukhi) translates online with no download and is saved on the tablet for offline replay. A machine is no poet: take its lines as a hint at what is sung.${unknown.length ? ` It doesn’t know ${unknown.join(' and ')} yet.` : ''} Lyrics in Latin letters can’t be translated, so Afterglow looks for the same song in its own script.`));
+    h('p', { class: 'note' }, `Most languages translate on the tablet once downloaded from Google and work offline afterwards. Punjabi and Malayalam translate online with no download and are saved on the tablet for offline replay. A machine is no poet: take its lines as a hint at what is sung.${unknown.length ? ` It doesn’t know ${unknown.join(' and ')} yet.` : ''} For lyrics in Latin letters, Afterglow looks for the original script first and falls back to online transliteration when needed.`));
   if (native) p.send('languages'); draw();
   // The sheet throws pages away without a word: stop listening once this one has gone.
   const off = [store.on(() => tick())], on = (t: EventTarget, n: string) => { t.addEventListener(n, tick); off.push(() => t.removeEventListener(n, tick)); }; let shown = false;

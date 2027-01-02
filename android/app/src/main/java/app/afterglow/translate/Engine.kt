@@ -22,6 +22,9 @@ interface Engine {
     /** Likely languages of a short text with how sure it is, 0..1. */
     fun identify(text: String, then: (Map<String, Float>) -> Unit)
 
+    /** Whether this engine can translate from [from] to [to]. */
+    fun supports(from: String, to: String): Boolean = from in all && to in all
+
     /** Whether translating [from] to [to] requires local models to be downloaded first. */
     fun needsModel(from: String, to: String): Boolean = true
 

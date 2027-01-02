@@ -174,11 +174,39 @@ export class Player extends EventTarget {
         if (c.cmd === 'theme' && c.theme) store.set({ theme: c.theme, rotate: 'off', lyricsOn: true });
         else if (c.cmd === 'rotate' && (c.mode === 'song' || c.mode === 'off')) store.set({ rotate: c.mode });
       },
+      clipSaved: r => {
+        const cb = this.clipWaiters.get(r.id);
+        if (cb) { this.clipWaiters.delete(r.id); cb({ ok: r.ok, msg: r.msg }); }
+      },
       visible: on => { this.offline.visible(on); if (on) store.reload(); on ? this.stage.run() : this.stage.pause(); this.say(); },
     });
     this.stage.run();
     // Silently pre-download pinned & popular themes during idle frames so switching never stalls.
     warmThemePool([...store.s.pinned, 'story', 'neon', 'ink', 'constellation', 'silk', 'butter', 'wall', 'codestyle', 'record', 'rose', 'messages', 'map', 'fisheye-visual', 'slot', ...THEMES.map(t => t.id)]);
+  }
+  private clipSeq = 0;
+  private clipWaiters = new Map<number, (r: { ok: boolean; msg: string }) => void>();
+  /** Streams a recorded WebM clip to Android MediaStore (Movies/Afterglow) and optionally opens Share sheet. */
+  async saveClip(blob: Blob, name: string, mime: string, share: boolean): Promise<{ ok: boolean; msg: string }> {
+    const id = ++this.clipSeq;
+    const done = new Promise<{ ok: boolean; msg: string }>(resolve => {
+      const timer = window.setTimeout(() => {
+        if (this.clipWaiters.delete(id)) resolve({ ok: false, msg: 'Timed out saving clip.' });
+      }, 30_000);
+      this.clipWaiters.set(id, r => { clearTimeout(timer); resolve(r); });
+    });
+    this.send('clipStart', { id, name, mime, share });
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const STEP = 192 * 1024;
+    for (let o = 0; o < bytes.length; o += STEP) {
+      const slice = bytes.subarray(o, Math.min(o + STEP, bytes.length));
+      let bin = '';
+      for (let i = 0; i < slice.length; i += 0x8000) bin += String.fromCharCode(...slice.subarray(i, Math.min(i + 0x8000, slice.length)));
+      this.send('clipChunk', { id, data: btoa(bin) });
+      if (o + STEP < bytes.length) await new Promise(r => setTimeout(r, 0));
+    }
+    this.send('clipEnd', { id });
+    return done;
   }
   send(name: string, data?: object) { this.source.send(name, data); }
   /** Go to a moment of the lyrics. `t` is song time as the lines have it. */

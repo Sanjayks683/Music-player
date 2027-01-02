@@ -24,6 +24,7 @@ export interface SpotifyResults { ok: boolean; query: string; error?: string; tr
 export interface SpotifyMutation { kind: string; ok: boolean; name?: string; description?: string; isPublic?: boolean | null; id?: string; uri?: string; save?: boolean; follow?: boolean; added?: boolean; playlist?: SpotifyPlaylist | null }
 export interface RemoteState { running: boolean; url: string; pin: string }
 export interface RemoteCmd { cmd: string; theme?: string; mode?: string }
+export interface ClipSaved { id: number; ok: boolean; msg: string; uri?: string }
 export interface Handlers {
   translated(t: Translated): void; translator(t: Tongues): void; queue(q: { key: string; tracks: Queued[] }): void; shared(s: { text: string; name: string }): void;
   media(m: Media | null): void; spectrum(b: Float32Array): void; perms(p: Perms): void; battery(b: { level: number; charging: boolean }): void;
@@ -31,7 +32,7 @@ export interface Handlers {
   spotify(s: SpotifyAccountState): void; spotifyHome(h: SpotifyHome): void; spotifyTop(t: SpotifyTop): void; spotifySavedMap(m: { map: Record<string, boolean> }): void; spotifyResults(r: SpotifyResults): void;
   spotifyPlayback(pb: Partial<SpotifyPlaybackState>): void; spotifyQueue(q: SpotifyQueueState): void;
   spotifyDevices(d: { ok: boolean; devices: SpotifyDevice[] }): void; spotifyCollection(col: SpotifyCollection): void;
-  spotifyMutated(m: SpotifyMutation): void; remoteState(st: RemoteState): void; remoteCmd(cmd: RemoteCmd): void;
+  spotifyMutated(m: SpotifyMutation): void; remoteState(st: RemoteState): void; remoteCmd(cmd: RemoteCmd): void; clipSaved(r: ClipSaved): void;
 }
 export interface Source { readonly native: boolean; start(h: Handlers): void; send(name: string, data?: object): void; /** Players seen so far. */ apps(): { app: string; label: string }[] }
 

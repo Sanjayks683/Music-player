@@ -37,6 +37,13 @@ const texts = (ws: Word[]) => ws.filter(w => w.script === 'latin').map(w => w.te
 export interface Group { /** language, or '' for the tablet to find out */ from: string; /** what it looks like */ guess: string; at: number[] }
 export interface Plan { groups: Group[]; /** language of a song that is written in Latin letters but shouldn't be, or '' */ letters: string; /** the lines that wait for its own script */ spelled: number[]; /** its everyday words leave no doubt */ sure: boolean; /** what else it could be */ guess: string }
 /** Which lines need translating, and from what. Judged over the whole song; a line in the wanted language is left alone. */
+const PA_LATN = /^(?:tainu|tenu|mainu|menu|sanu|saanu|sadda|saada|saade|saadi|vich|naal|kudi|kudiye|kudiyan|munda|munde|jatt|jatti|gabru|sohniye|sohneya|kinna|kinni|kinne|gallan|changa|changi|mada|maada|aiven|rakane|mitran|yaaran|velly|pind|bhangra|gidda|hanju|supna|udeek|tuhada|tuada|sade|nu|da|di|de|si|ve|ni)$/;
+const PA_STRONG = /^(?:tainu|tenu|mainu|menu|sanu|saanu|sadda|saada|saade|saadi|vich|naal|kudi|kudiye|kudiyan|munda|munde|jatt|jatti|gabru|sohniye|sohneya|kinna|kinni|kinne|gallan|changa|changi|mada|maada|aiven|rakane|mitran|yaaran|velly|pind|bhangra|gidda|hanju|supna|udeek|tuhada|tuada|sade|nu)$/;
+function looksPunjabi(words: string[]): boolean {
+  let strong = 0, any = 0;
+  for (const w of words) { const k = plain(w); if (PA_STRONG.test(k)) { strong++; any++; } else if (PA_LATN.test(k)) any++; }
+  return strong >= 2 || (strong >= 1 && any >= 3);
+}
 export function plan(song: Song, to: string, have: string[] = []): Plan {
   const by = new Map<Script, number[]>(), T = tongueOf(song), out: Plan = { groups: [], letters: '', spelled: [], sure: true, guess: '' }; for (const l of song.lines) { const s = carrier(l); if (s) by.set(s, [...(by.get(s) ?? []), l.i]); }
   const latin = by.get('latin') ?? []; by.delete('latin'); const own = [...by.values()].reduce((a, x) => a + x.length, 0), total = own + latin.length;
@@ -47,8 +54,8 @@ export function plan(song: Song, to: string, have: string[] = []): Plan {
   if (latin.length) {
     if (own >= latin.length * 0.3) add('en', '', latin.filter(i => english(i)));
     else {
-      const L = [...T.latin].sort((a, b) => b[1] - a[1]), rom = L.filter(x => x[0].endsWith('-latn')), share = rom.reduce((a, x) => a + x[1], 0), top = L[0]?.[0] ?? '', eng = speaks('en', latin.flatMap(said));
-      if (rom.length && (top.endsWith('-latn') || share > 0.28)) { out.letters = rom[0][0].slice(0, -5); out.sure = rom[0][1] >= 0.5 || speaks(rom[0][0], latin.flatMap(said)) >= 0.25; out.spelled = latin.filter(i => !english(i, speaks(rom[0][0], said(i)))); add('en', '', latin.filter(i => english(i, speaks(rom[0][0], said(i))))); }
+      const L = [...T.latin].sort((a, b) => b[1] - a[1]), rom = L.filter(x => x[0].endsWith('-latn')), share = rom.reduce((a, x) => a + x[1], 0), top = L[0]?.[0] ?? '', allLatin = latin.flatMap(said), eng = speaks('en', allLatin);
+      if (rom.length && (top.endsWith('-latn') || share > 0.28)) { const raw = rom[0][0].slice(0, -5); out.letters = raw === 'hi' && looksPunjabi(allLatin) ? 'pa' : raw; out.sure = rom[0][1] >= 0.5 || speaks(rom[0][0], allLatin) >= 0.25; out.spelled = latin.filter(i => !english(i, speaks(rom[0][0], said(i)))); add('en', '', latin.filter(i => english(i, speaks(rom[0][0], said(i))))); }
       else if (top === 'en' && eng >= 0.2) add('en', '', latin);
       else {
         const main = top === 'en' ? '' : top, foreign = main ? latin.filter(i => english(i, speaks(main, said(i)))) : [], rest = latin.filter(i => !foreign.includes(i)); add('en', '', foreign);
@@ -57,7 +64,7 @@ export function plan(song: Song, to: string, have: string[] = []): Plan {
       }
     }
   }
-  if (out.letters === to) { out.letters = ''; out.spelled = []; } for (const g of out.groups) g.at.sort((a, b) => a - b); return out;
+  if (out.letters === to && to !== 'pa') { out.letters = ''; out.spelled = []; } for (const g of out.groups) g.at.sort((a, b) => a - b); return out;
 }
 
 /** The translation that stands in the lyrics themselves, if it is in the wanted language. */
@@ -143,12 +150,13 @@ export class Gloss extends EventTarget {
     if (!this.p.source.native) return this.tell('browser'); if (this.tongue && !this.tongue.all.length) return this.tell('absent'); this.kept = kept;
     /** One group through the translator. `say` gives the words to translate where they are not the line's own. What comes of a `last` try is not kept: an original may turn up later. */
     const speak = async (g: Group, say?: (i: number) => string, last = false): Promise<string> => {
-      if (g.from && this.tongue?.all.length && !this.tongue.all.includes(g.from)) { bad.why ??= ['unable', g.from]; return ''; }
+      const fromBase = g.from.replace(/-latn$/i, '');
+      if (fromBase && this.tongue?.all.length && !this.tongue.all.includes(fromBase)) { bad.why ??= ['unable', fromBase]; return ''; }
       const now = this.p.stage.clock.get() + this.p.stage.offset, at = open(g.at), first = at.findIndex(i => L[i].end >= now), order = first > 0 ? [...at.slice(first), ...at.slice(0, first)] : at, ask = new Map<string, number[]>();
       const code = g.from || g.guess; for (const i of order) { const x = written(say?.(i) ?? L[i].text, code); ask.set(x, [...(ask.get(x) ?? []), i]); } if (!ask.size) return '';
-      this.busy(g.from || g.guess); const lines = [...ask.keys()], take = (t: Translated) => { t.lines.forEach((x, k) => { if (x === null || !lines[k]) return; for (const i of ask.get(lines[k])!) { const s = tidy(x, say?.(i) ?? L[i].text); if (!last) kept.lines[L[i].text] = s; this.put(i, s || null); } }); this.show(); };
-      const end = await new Promise<Translated | null>(res => { const n = ++this.last; this.job = { id: n, lines, end: res, part: t => { if (t.from) this.busy(t.from); take(t); } }; this.p.send('translate', { id: n, from: g.from, guess: g.guess, to, lines, anyNetwork: store.s.glossCell, installedOnly: last }); }); if (!end || !live()) return ''; take(end);
-      if (end.error && last) { bad.why = ['letters', P.letters]; return end.from; }
+      this.busy(fromBase || g.guess.replace(/-latn$/i, '')); const lines = [...ask.keys()], take = (t: Translated) => { t.lines.forEach((x, k) => { if (x === null || !lines[k]) return; for (const i of ask.get(lines[k])!) { const s = tidy(x, say?.(i) ?? L[i].text); if (!last) kept.lines[L[i].text] = s; this.put(i, s || null); } }); this.show(); };
+      const end = await new Promise<Translated | null>(res => { const n = ++this.last; this.job = { id: n, lines, end: res, part: t => { if (t.from) this.busy(t.from.replace(/-latn$/i, '')); take(t); } }; this.p.send('translate', { id: n, from: g.from, guess: g.guess, to, lines, anyNetwork: store.s.glossCell, installedOnly: last }); }); if (!end || !live()) return ''; take(end);
+      if (end.error && (last || /-latn$/i.test(g.from))) { bad.why = ['letters', P.letters]; return end.from; }
       if (end.error) { const f = end.from || g.guess, lang = [f, to].find(c => this.tongue?.errors[c]) ?? f; bad.why = this.tongue && !this.tongue.all.length ? ['absent', ''] : end.error === 'unsupported' ? [/-latn$/i.test(f) ? 'letters' : 'unable', f] : end.error === 'download' ? [this.tongue?.errors[lang] === 'space' ? 'space' : 'failed', lang] : ['broken', f]; return end.from; }
       done = end.from; if (last) return end.from; kept.from = end.from; if (end.from === to) for (const i of order) kept.lines[L[i].text] ??= ''; this.keep(); return end.from;
     };
@@ -160,6 +168,7 @@ export class Gloss extends EventTarget {
     if (!through()) {
       const t = await this.twin(song, P.letters, kept, live); if (!live()) return;
       if (t === 'letters' && !P.sure) { bad.why = null; /* Written as the tablet writes it. */ await speak({ from: '', guess: P.letters ? P.letters + '-Latn' : P.guess, at: P.spelled }, undefined, true); if (!live()) return; }
+      else if (t === 'letters' && P.letters) { bad.why = null; /* No native twin: transliterate and translate online, then cache locally. */ await speak({ from: `${P.letters}-Latn`, guess: '', at: P.spelled }); if (!live()) return; }
       else if (typeof t === 'string') { if (!bad.why || bad.why[0] === 'letters') bad.why = [t, P.letters]; }
       else {
         // A Hindi song may have a verse in Punjabi, in letters of its own.

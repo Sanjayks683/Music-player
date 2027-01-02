@@ -95,14 +95,30 @@ describe('with the tablet', () => {
   it('a verse in a language nobody knows does not stop the rest', async () => { g.follow(song([...HI, 'ਦਿਲ ਮੇਰਾ ਗਾਉਂਦਾ ਰਿਹਾ', 'ਤਾਰੇ ਸਾਰੀ ਰਾਤ ਜਾਗਦੇ ਰਹੇ'])); await wait(); await reply({ lines: last().lines.map(l => en(l) + '.') }); expect(asks()).toHaveLength(1); expect(g.lines.slice(0, 4)).toEqual(HI.map(en)); expect(g.state).toEqual({ kind: 'ready', code: 'hi' }); });
   it('and says so when there is no original', async () => { g.follow(song(TANGLISH)); await wait(); await wait(); await reply({ from: 'ta-latn', lines: TANGLISH.slice(0, 6).map(() => null), error: 'unsupported' }); expect(g.state.kind).toBe('letters'); expect(g.more()).toContain('These lyrics are in Latin letters'); expect(g.lines.every(l => l === null)).toBe(true); });
   it('needs no tablet for lyrics that bring their own, and does nothing when off', async () => { p.source.native = false; g.follow(FIXTURES.ta()); expect(g.lines[1]).toBe('Softly, my heart is singing'); expect(g.state.kind).toBe('supplied'); g.follow({ ...bare(FIXTURES.ta()), id: 'other' }); await wait(); expect(g.note()).toBe('Works in the tablet app'); store.s = { ...store.s, gloss: false }; g.changed(); expect(g.lines.some(Boolean)).toBe(false); expect(asks()).toHaveLength(0); });
-  it('translates to and from Punjabi (Gurmukhi)', async () => {
-    expect(scriptFor('pa')).toBe('gurmukhi'); expect(inOrder(['de', 'en', 'pa', 'ta'], ['en-US']).likely).toEqual(['en', 'pa', 'ta']);
-    tongues({ all: ['en', 'hi', 'pa', 'ta'], have: ['en', 'pa'] });
+  it('translates to and from Punjabi (Gurmukhi) and Malayalam', async () => {
+    expect(scriptFor('pa')).toBe('gurmukhi'); expect(scriptFor('ml')).toBe('malayalam');
+    expect(inOrder(['de', 'en', 'ml', 'pa', 'ta'], ['en-US']).likely).toEqual(['en', 'pa', 'ta', 'ml']);
+    tongues({ all: ['en', 'hi', 'ml', 'pa', 'ta'], have: ['en', 'ml', 'pa'] });
     store.s = { ...store.s, glossTo: 'pa' }; g.follow(song(['My heart sings', 'Under the moon'])); await wait();
     expect(last()).toMatchObject({ from: 'en', to: 'pa' });
     g.answer({ id: last().id, from: 'en', to: 'pa', lines: ['ਮੇਰਾ ਦਿਲ ਗਾਉਂਦਾ ਹੈ', 'ਚੰਨ ਹੇਠਾਂ'], done: true }); await wait();
     expect(g.lines).toEqual(['ਮੇਰਾ ਦਿਲ ਗਾਉਂਦਾ ਹੈ', 'ਚੰਨ ਹੇਠਾਂ']); expect(g.state).toEqual({ kind: 'ready', code: 'en' });
     store.s = { ...store.s, glossTo: 'en' }; g.follow(song(['ਦਿਲ ਮੇਰਾ ਗਾਉਂਦਾ ਰਿਹਾ', 'ਤਾਰੇ ਸਾਰੀ ਰਾਤ ਜਾਗਦੇ ਰਹੇ'], 'pa1')); await wait();
     expect(last()).toMatchObject({ from: 'pa', to: 'en' });
+    g.follow(bare(FIXTURES.ml())); await wait();
+    expect(last()).toMatchObject({ from: 'ml', to: 'en' });
+  });
+  it('detects romanized Punjabi and falls back to pa-Latn when no Gurmukhi twin exists', async () => {
+    const paRom = ['Tainu kinna chaun da haan main kudiye', 'Dil da ni mada tera yaar bolda', 'Tere naal saade supne ne saare', 'Vich pind munde nachde ne'];
+    expect(plan(song(paRom), 'en')).toMatchObject({ letters: 'pa', sure: true });
+    expect(plan(song(paRom), 'pa')).toMatchObject({ letters: 'pa', spelled: [0, 1, 2, 3] });
+    tongues({ all: ['en', 'hi', 'ml', 'pa', 'ta'], have: ['en', 'ml', 'pa'] });
+    store.s = { ...store.s, glossTo: 'pa' };
+    await again(paRom);
+    expect(last()).toMatchObject({ from: 'pa-Latn', to: 'pa' });
+    g.answer({ id: last().id, from: 'pa-Latn', to: 'pa', lines: ['ਤੈਨੂੰ ਕਿੰਨਾ ਚਾਹੁੰਦਾ ਹਾਂ ਮੈਂ ਕੁੜੀਏ', 'ਦਿਲ ਦਾ ਨੀ ਮਾੜਾ ਤੇਰਾ ਯਾਰ ਬੋਲਦਾ', 'ਤੇਰੇ ਨਾਲ ਸਾਡੇ ਸੁਪਨੇ ਨੇ ਸਾਰੇ', 'ਵਿੱਚ ਪਿੰਡ ਮੁੰਡੇ ਨੱਚਦੇ ਨੇ'], done: true });
+    await settle();
+    expect(g.lines[0]).toBe('ਤੈਨੂੰ ਕਿੰਨਾ ਚਾਹੁੰਦਾ ਹਾਂ ਮੈਂ ਕੁੜੀਏ');
+    expect(g.state).toEqual({ kind: 'ready', code: 'pa-Latn' });
   });
 });

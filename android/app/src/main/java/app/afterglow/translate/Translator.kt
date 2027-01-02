@@ -108,7 +108,7 @@ class Translator(private val engine: Engine, net: Net, room: () -> Long, private
     private fun settle(job: Job, from: String) {
         job.from = from
         if (from == job.to) return end(job)
-        if (from !in engine.all || job.to !in engine.all) return end(job, "unsupported")
+        if (!engine.supports(from, job.to)) return end(job, "unsupported")
         if (job.installedOnly) {
             return models.ready {
                 if (job.over) return@ready

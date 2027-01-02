@@ -51,6 +51,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 class StageHost(private val context: Context, private val mode: Mode, private val shell: Shell) {
     private val app = context.app
+    private val clipSaver = ClipSaver(context)
     val view = StageFrame(context, swipeLeaves = mode != Mode.APP)
     val screen = StageWindow(shell, view, mode) { app.config.value.pauseLimitMs }
 
@@ -158,6 +159,7 @@ class StageHost(private val context: Context, private val mode: Mode, private va
         app.library.offChange(onLibrary)
         app.translator.offChange(onTongues)
         app.spotify.offChange(onSpotify)
+        clipSaver.close()
         dropWeb()
     }
 
@@ -598,6 +600,35 @@ class StageHost(private val context: Context, private val mode: Mode, private va
             "languages" -> app.translator.list()
             "languageGet" -> app.translator.fetch(data.optString("code"), anyNetwork = data.optBoolean("anyNetwork"))
             "languageDrop" -> app.translator.drop(data.optString("code"))
+            "clipStart" -> clipSaver.start(
+                id = data.optInt("id"),
+                name = data.optString("name", "afterglow-clip.webm"),
+                mime = data.optString("mime", "video/webm"),
+                share = data.optBoolean("share", false),
+            )
+            "clipChunk" -> clipSaver.chunk(data.optInt("id"), data.optString("data"))
+            "clipEnd" -> clipSaver.finish(
+                id = data.optInt("id"),
+                onShare = { uri, mime, name ->
+                    shell.openScreen { ctx ->
+                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = mime
+                            putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                            putExtra(android.content.Intent.EXTRA_TITLE, name)
+                            clipData = android.content.ClipData.newRawUri(name, uri)
+                            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        val chooser = android.content.Intent.createChooser(send, "Share lyric clip")
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        try {
+                            ctx.startActivity(chooser)
+                        } catch (e: RuntimeException) {
+                            Log.w(TAG, "ClipSaver: share sheet failed", e)
+                        }
+                    }
+                },
+                onDone = { res -> push("clipSaved", res) },
+            )
             "haptic" -> view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             else -> Log.w(TAG, "Unknown message $name")
         }
